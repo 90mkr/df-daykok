@@ -423,6 +423,35 @@ class Store extends ChangeNotifier {
     onChanged?.call();
   }
 
+  // ── 음성 안내 (대표님 11-30): 기본 꺼짐. 켠 사람만.
+  bool voice = false;
+  bool voiceBrief = false; // 아침 보고 읽기
+  bool voiceAlarm = false; // 알람 내용 읽기
+  int voiceRate = 1; // 0 느리게 · 1 보통 · 2 빠르게
+  String briefRead = ''; // 아침 보고를 읽어 준 날
+
+  void setVoice({bool? on, bool? brief, bool? alarm, int? rate}) {
+    voice = on ?? voice;
+    voiceBrief = brief ?? voiceBrief;
+    voiceAlarm = alarm ?? voiceAlarm;
+    voiceRate = rate ?? voiceRate;
+    try {
+      _sp?.setBool('dk_voice', voice);
+      _sp?.setBool('dk_vbrief', voiceBrief);
+      _sp?.setBool('dk_valarm', voiceAlarm);
+      _sp?.setInt('dk_vrate', voiceRate);
+    } catch (_) {}
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  void markBriefRead(String day) {
+    briefRead = day;
+    try {
+      _sp?.setString('dk_vread', day);
+    } catch (_) {}
+  }
+
   double font = 1.0; // 글자 크기 배율
 
   /// 화면만 다시 그리기 (저장하지 않음)
@@ -449,6 +478,11 @@ class Store extends ChangeNotifier {
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
       brief = _sp!.getBool('dk_brief') ?? true;
+      voice = _sp!.getBool('dk_voice') ?? false;
+      voiceBrief = _sp!.getBool('dk_vbrief') ?? false;
+      voiceAlarm = _sp!.getBool('dk_valarm') ?? false;
+      voiceRate = _sp!.getInt('dk_vrate') ?? 1;
+      briefRead = _sp!.getString('dk_vread') ?? '';
       briefAt = _sp!.getInt('dk_briefat') ?? 480;
       planLead = _sp!.getInt('dk_planlead') ?? 60;
       annivLead = _sp!.getInt('dk_annivlead') ?? 3;

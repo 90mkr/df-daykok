@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/feature.dart';
 import '../core/notes.dart';
+import '../core/speak.dart';
 import '../core/store.dart';
 import 'lock.dart';
 import 'skins.dart';
@@ -125,6 +126,8 @@ class _MoreState extends State<_More> {
       const LockSettings(),
       const SizedBox(height: 18),
       const NoteSettings(),
+      const SizedBox(height: 18),
+      const VoiceSettings(),
       const SizedBox(height: 18),
       Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
@@ -265,4 +268,97 @@ class _NoteSettingsState extends State<NoteSettings> {
       Text(ka(tr('잠가 둔 기능은 알림에 내용을 적지 않고 건수만 알립니다. 알림은 휴대폰 앱에서만 옵니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
     ]);
   }
+}
+
+
+/// 음성 안내 설정 (대표님 11-30). 기본은 꺼짐 — 켠 사람만 쓴다.
+class VoiceSettings extends StatefulWidget {
+  const VoiceSettings({super.key});
+  @override
+  State<VoiceSettings> createState() => _VoiceSettingsState();
+}
+
+class _VoiceSettingsState extends State<VoiceSettings> {
+  bool? _has; // 이 언어 목소리가 휴대폰에 있는가
+
+  @override
+  void initState() {
+    super.initState();
+    Speak.hasVoice(again: true).then((v) {
+      if (mounted) setState(() => _has = v);
+    });
+  }
+
+  Widget _onOff(bool v, void Function(bool) pick) => Container(
+        width: 92,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+        child: Row(children: [
+          for (final w in [(true, tr('켬')), (false, tr('끔'))])
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => pick(w.$1)),
+                behavior: HitTestBehavior.opaque,
+                child: Container(height: 32, alignment: Alignment.center, color: v == w.$1 ? kInk : null, child: Text(w.$2, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: v == w.$1 ? FontWeight.w700 : FontWeight.w400, color: v == w.$1 ? kOnInk : kSub))),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _row(String t, String thin, bool v, void Function(bool) pick) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(t, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk)),
+              if (thin.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(ka(thin), style: TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w300, color: kMute))),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          _onOff(v, pick),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('음성 안내'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 10),
+        _row(tr('글자 읽어 주기'), tr('휴대폰에 들어 있는 목소리로 읽습니다. 인터넷이 없어도 됩니다.'), store.voice, (v) => store.setVoice(on: v)),
+        if (store.voice && _has == false)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+            decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine, width: 1)),
+            child: Text(ka(tr('이 휴대폰에 이 언어로 읽어 줄 목소리가 없어 읽지 않습니다. 휴대폰 설정의 「글자 읽어 주기(TTS)」에서 목소리를 받아 주세요.')), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kSub)),
+          ),
+        if (store.voice) ...[
+          _row(tr('아침 보고 읽기'), tr('아침 보고 시각에 오늘 일정과 할 일을 읽습니다.'), store.voiceBrief, (v) => store.setVoice(brief: v)),
+          _row(tr('알람 내용 읽기'), tr('알람 시각에 알람 이름을 읽습니다.'), store.voiceAlarm, (v) => store.setVoice(alarm: v)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(child: Text(tr('읽는 속도'), style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk))),
+            Container(
+              width: 190,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+              child: Row(children: [
+                for (final w in [(0, tr('느리게')), (1, tr('보통 속도')), (2, tr('빠르게'))])
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() => store.setVoice(rate: w.$1));
+                        Speak.say(tr('이 속도로 읽어 드립니다.'));
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(height: 32, alignment: Alignment.center, color: store.voiceRate == w.$1 ? kInk : null, child: Text(w.$2, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: store.voiceRate == w.$1 ? FontWeight.w700 : FontWeight.w400, color: store.voiceRate == w.$1 ? kOnInk : kSub))),
+                    ),
+                  ),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(ka(tr('앱이 켜져 있을 때 읽습니다. 잠가 둔 기능과 보관함은 읽지 않습니다. 읽는 중에 화면을 누르면 바로 멈춥니다. 메모·일정을 열면 「듣기」 단추가 보입니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+        ],
+      ]);
 }

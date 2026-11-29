@@ -1,6 +1,7 @@
 // 일정 — 달력은 뒤쪽 탭. 날짜를 누르고 아래 칸에 바로 적는다.
 import 'package:flutter/material.dart';
 
+import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -298,6 +299,7 @@ class _PlanSheetState extends State<PlanSheet> {
         Act(Icons.calendar_today_outlined, tr('{0}월 {1}일 {2}', [d.month, d.day, wk(d)]), onTap: _pickDay),
         Act(Icons.schedule_rounded, _time.isEmpty ? tr('시간 없음') : _time, on: _time.isNotEmpty, onTap: _pickTime),
         if (_time.isNotEmpty) Act(Icons.close_rounded, tr('시간 빼기'), onTap: () => setState(() => _time = '')),
+        if (store.voice && _c.text.trim().isNotEmpty && !store.lockedCfg('cal')) Act(Icons.volume_up_outlined, tr('듣기'), onTap: () => Speak.say('${tr('{0}월 {1}일 {2}', [d.month, d.day, wk(d)])}${_time.isEmpty ? '' : ', ${Speak.clock(_time)}'}, ${_c.text.trim()}')),
       ]),
       const SizedBox(height: 18),
       Row(children: [

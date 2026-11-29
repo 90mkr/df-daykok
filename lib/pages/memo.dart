@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/att.dart';
+import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -386,6 +387,8 @@ class _MemoSheetState extends State<MemoSheet> {
             Act(Icons.calendar_today_outlined, tr('일정으로'), onTap: _toPlan),
             Act(Icons.folder_outlined, tr('보관함으로'), onTap: _toKeep),
             if (_text.isNotEmpty) Act(Icons.copy_rounded, tr('복사'), onTap: () => copyText(context, _text)),
+            // 듣기: 음성 안내를 켠 사람만. 잠근 메모는 읽지 않는다
+            if (store.voice && _text.isNotEmpty && !store.lockedCfg('memo')) Act(Icons.volume_up_outlined, tr('듣기'), onTap: () => Speak.say(_text)),
           ]),
           const SizedBox(height: 18),
           Row(children: [

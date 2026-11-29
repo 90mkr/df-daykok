@@ -17,6 +17,13 @@ if "android.speech.RecognitionService" not in s:
         s = s.replace("<queries>", "<queries>" + q, 1)
     else:
         s = s.replace("</manifest>", "    <queries>" + q + "\n    </queries>\n</manifest>", 1)
+# 음성 안내: 읽어 주기(TTS) 서비스 조회
+if "android.intent.action.TTS_SERVICE" not in s:
+    q = '\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>'
+    if "<queries>" in s:
+        s = s.replace("<queries>", "<queries>" + q, 1)
+    else:
+        s = s.replace("</manifest>", "    <queries>" + q + "\n    </queries>\n</manifest>", 1)
 s = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', s, count=1)
 # 알림(flutter_local_notifications) · 시계 앱 알람: 권한·받개
 for perm in ("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"):

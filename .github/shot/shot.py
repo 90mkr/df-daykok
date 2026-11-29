@@ -235,6 +235,13 @@ with sync_playwright() as p:
     shot(b, "phone_t_날씨_미국", 390, 844, "tab=home", locale="en-US", tz="America/New_York")
     shot(b, "phone_t_날씨_한국폰_해외", 390, 844, "tab=home", tz="America/Los_Angeles")
     shot(b, "phone_t_날씨_일본", 390, 844, "tab=home", locale="ja-JP", tz="Asia/Tokyo")
+    # 홈 새 배치 · 접는 폰 폭 · 여러 달 달력 · 음성 안내
+    shot(b, "phone_u_홈_아이콘", 390, 844, "tab=home&icons=shop,dday,alarm,card,diary,money")
+    shot(b, "phone_u_홈_폴드", 344, 882, "tab=home&icons=shop,dday,alarm,card,diary")
+    shot(b, "phone_u_달력창", 390, 844, "tab=home&demo=months")
+    shot(b, "phone_u_달력창_검정", 390, 844, "tab=home&demo=months&skin=noir")
+    shot(b, "phone_u_달력창_영어", 390, 844, "tab=home&demo=months&lang=en")
+    shot(b, "phone_u_음성설정", 390, 844, "tab=home&demo=voice&voice=1")
     shot(b, "phone_s_알림설정", 390, 844, "all=1&tab=home&demo=notes")
     shot(b, "phone_s_알림설정_영어", 390, 844, "all=1&tab=home&demo=notes&lang=en")
     shot(b, "phone_s_알림설정_검정", 390, 844, "all=1&tab=home&demo=notes&skin=noir")

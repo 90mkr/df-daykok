@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/feature.dart';
 import 'core/frame.dart';
 import 'core/notes.dart';
+import 'core/speak.dart';
 import 'core/store.dart';
 import 'core/theme.dart';
 import 'core/ui.dart';
@@ -19,6 +20,7 @@ import 'pages/keep.dart';
 import 'pages/lock.dart';
 import 'pages/memo.dart';
 import 'pages/money.dart';
+import 'pages/months.dart';
 import 'pages/more.dart';
 import 'pages/shop.dart';
 import 'pages/skins.dart';
@@ -30,8 +32,13 @@ Future<void> main() async {
   wxRegionOverride = Uri.base.queryParameters['region']; // 화면 확인용 ?region=US
   store.langOverride = Uri.base.queryParameters['lang']; // 화면 확인용 ?lang=en
   await store.load();
-  store.onChanged = syncNotesSoon; // 자료가 바뀌면 알림 예약을 다시 맞춘다
+  // 자료가 바뀌면 알림 예약과 읽어 줄 때를 다시 맞춘다
+  store.onChanged = () {
+    syncNotesSoon();
+    Speak.arm();
+  };
   syncNotesSoon();
+  Speak.arm();
   WidgetsBinding.instance.addObserver(_LockWatch()); // 앱을 내려놓으면 다시 잠근다
   runApp(const DayApp());
 }
@@ -58,7 +65,8 @@ class DayApp extends StatelessWidget {
           return ListenableBuilder(
             listenable: store,
             builder: (c, _) {
-              final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!);
+              // 읽어 주는 중에 화면을 누르면 바로 멈춘다
+              final w = Listener(onPointerDown: (_) => Speak.stop(), behavior: HitTestBehavior.translucent, child: MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!));
               // 앱 전체 잠금: 무엇이 열려 있든 그 위를 덮는다
               return store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w;
             },
@@ -171,6 +179,9 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         });
       }
     }
+    if (q['voice'] == '1') store.setVoice(on: true, brief: true);
+    if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));
+    if (q['demo'] == 'months') WidgetsBinding.instance.addPostFrameCallback((_) => openMonths(context));
     if (q['demo'] == 'notes') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('알림'), children: const [NoteSettings()])));
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
@@ -317,5 +328,6 @@ class _LockWatch with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) store.relock();
+    if (state == AppLifecycleState.resumed) Speak.arm();
   }
 }
