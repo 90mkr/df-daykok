@@ -325,7 +325,7 @@ const _en = <String, String>{
   '들어온 돈 ': "Income ",
   '들어온 돈': "Income",
   '남은 돈 ': "Left ",
-  '위 칸에 「점심 8000」처럼 적어 보세요.\n끝의 숫자가 금액이 됩니다.': "Type something like "lunch 8000" above.\nThe number at the end becomes the amount.",
+  '위 칸에 「점심 8000」처럼 적어 보세요.\n끝의 숫자가 금액이 됩니다.': "Type something like 'lunch 8000' above.\nThe number at the end becomes the amount.",
   '이 달에 적은 것이 없어요.': "Nothing recorded this month.",
   '들어온 돈 적기': "Add income",
   '금액을 적어 주세요': "Please enter an amount",
