@@ -232,6 +232,9 @@ class Store extends ChangeNotifier {
   bool dark = false; // 바탕: 검정
   double font = 1.0; // 글자 크기 배율
 
+  /// 화면만 다시 그리기 (저장하지 않음)
+  void refresh() => notifyListeners();
+
   void setDark(bool v) {
     dark = v;
     try {

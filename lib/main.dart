@@ -86,6 +86,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (q['dark'] == '1') store.dark = true;
     final fs = double.tryParse(q['font'] ?? '');
     if (fs != null) store.font = fs;
+    if (q['dark'] == '1' || fs != null) WidgetsBinding.instance.addPostFrameCallback((_) => store.refresh());
     if (q['flip'] == '1') {
       _prev = store.tabs.firstWhere((e) => e != _cur, orElse: () => _cur);
       _ac.value = 0.5;
