@@ -7,9 +7,7 @@ import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/weather.dart';
 import 'cal.dart';
-import 'diary.dart';
 import 'memo.dart';
-import 'money.dart';
 import 'todo.dart';
 import 'weather.dart';
 
@@ -172,27 +170,13 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
 
-              // 장보기·가계부 (탭을 켠 경우에만 한 줄씩)
+              // 장보기 (쓰는 경우에만 한 줄)
               if (store.shows('shop') && store.shops.any((s) => !s.done)) ...[
                 Sec(tr('장보기'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
                 _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
               ],
-              if (store.shows('money')) ...[
-                Sec(tr('가계부'), thin: monthName(now.month), more: tr('전체'), onMore: () => jumpTo('money')),
-                _Line(left: tr('쓴 돈'), leftColor: kBlue, text: cur(store.spentIn(now)), onTap: () => jumpTo('money')),
-              ],
 
-              // 오늘 일기 (일기 탭을 켠 경우)
-              if (store.shows('diary')) ...[
-                Sec(tr('오늘 일기'), more: tr('전체'), onMore: () => jumpTo('diary')),
-                _Line(
-                  left: store.diaryOn(today) == null ? tr('쓰기') : tr('일기'),
-                  leftColor: kBlue,
-                  leftBold: true,
-                  text: store.diaryOn(today) == null ? tr('오늘 하루는 어땠나요?') : (firstLine(store.diaryOn(today)!.text).isEmpty ? tr('사진·필기 일기') : firstLine(store.diaryOn(today)!.text)),
-                  onTap: () => openDiary(context, now),
-                ),
-              ],
+              // 가계부·일기는 홈에 내용을 보이지 않는다 (남이 볼 수 있는 화면 — 대표님 11-30)
 
               // 최근 메모
               if (!store.hidden('memo')) ...[

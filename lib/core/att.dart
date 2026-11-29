@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'blob.dart';
-import 'store.dart';
 import 'theme.dart';
 
 const kMaxAtts = 5; // 메모 한 개에 붙일 수 있는 장 수
