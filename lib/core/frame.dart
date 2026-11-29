@@ -93,7 +93,7 @@ class DayFrame extends StatelessWidget {
                         border: Border.all(color: kLine, width: 1),
                         boxShadow: kShadow,
                       ),
-                      child: sky ? CustomPaint(painter: _Sky(), child: child) : child,
+                      child: child,
                     ),
                   ),
                 ]);
@@ -102,6 +102,15 @@ class DayFrame extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// 종이 한 장의 바탕 (흰색 또는 하늘). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
+class PaperBg extends StatelessWidget {
+  final bool sky;
+  final Widget child;
+  const PaperBg({super.key, required this.sky, required this.child});
+  @override
+  Widget build(BuildContext context) => ColoredBox(color: Colors.white, child: sky ? CustomPaint(painter: _Sky(), child: child) : child);
 }
 
 // 하늘 바탕: 위쪽만 옅은 하늘색, 아래로 갈수록 흰색 + 흐린 구름 몇 점 (글 읽기를 방해하지 않게 아주 옅게)

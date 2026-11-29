@@ -41,6 +41,20 @@ with sync_playwright() as p:
         ctx.close()
     except Exception as e:
         log.append(f"[하늘] 오류: {e}")
+    try:
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR")
+        pg = ctx.new_page()
+        pg.goto(f"{URL}?tab=2&flip=1", wait_until="networkidle", timeout=90000)
+        time.sleep(8)
+        pg.screenshot(path=f"{OUT}/phone_8_넘김중간.png")
+        pg.goto(f"{URL}?tab=0", wait_until="networkidle", timeout=90000)
+        time.sleep(7)
+        pg.mouse.click(390 - 28, 96 + 82 * 3 + 38)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_9_넘긴뒤_보관.png")
+        ctx.close()
+    except Exception as e:
+        log.append(f"[넘김] 오류: {e}")
     b.close()
 open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
 print("\n".join(log))
