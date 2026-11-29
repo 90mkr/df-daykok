@@ -70,7 +70,7 @@ class _MoreState extends State<_More> {
               ),
             ),
             if (f.id == 'home')
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Text('늘 있음', style: TextStyle(fontSize: 11.5, color: kMute)))
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Text('고정', style: TextStyle(fontSize: 11.5, color: kMute)))
             else ...[
               if (store.hasTab(f.id)) ...[
                 GestureDetector(onTap: () => setState(() => store.moveTab(f.id, -1)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: kSub))),
