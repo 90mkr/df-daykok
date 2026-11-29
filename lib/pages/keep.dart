@@ -94,7 +94,7 @@ class _KeepPageState extends State<KeepPage> {
                         ),
                         child: Text.rich(TextSpan(children: [
                           TextSpan(text: shelves[i].name),
-                          TextSpan(text: '  ${shelves[i].items.length}', style: TextStyle(fontWeight: FontWeight.w300, color: shelves[i].id == cur?.id ? kOnInk70 : kMute)),
+                          TextSpan(text: '  ${shelves[i].items.length}', style: TextStyle(fontWeight: FontWeight.w300, color: shelves[i].id == cur?.id ? kOnInk.withValues(alpha: 0.7) : kMute)),
                         ]), style: TextStyle(fontSize: 13, fontWeight: shelves[i].id == cur?.id ? FontWeight.w700 : FontWeight.w400, color: shelves[i].id == cur?.id ? kOnInk : kInk, letterSpacing: -0.3)),
                       ),
                     ),

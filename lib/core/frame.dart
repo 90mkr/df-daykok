@@ -82,7 +82,7 @@ class _DayFrameState extends State<DayFrame> {
               final gap = sk.tabGap; // 탭 사이 (기본 테마 2픽셀 — 대표님 11-29)
               final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + gap : 0)) / rest - gap).clamp(38.0, 76.0);
               const dur = Duration(milliseconds: 260);
-              final paperTop = bleed ? (leather ? 10.0 : 6.0) : 12.0;
+              final paperTop = sk.clip ? 34.0 : (bleed ? (leather ? 10.0 : 6.0) : 12.0); // 집게가 있으면 집게 자리만큼 내린다
               final paperBottom = bleed ? (leather ? 16.0 : 6.0) : 12.0;
               Color fg(int i) => tab == i ? sk.tabOnFg : sk.tabFg;
               return Stack(clipBehavior: Clip.none, children: [

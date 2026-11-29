@@ -255,6 +255,7 @@ const kSkins = <Skin>[
     edge1: Color(0xFFEFEEE8),
     edge2: Color(0xFFDFE3DA),
     clip: true,
+    artTopW: 112,
     artTop: 'assets/skin/green_top.png',
     artBottom: 'assets/skin/green_bottom.png',
   ),

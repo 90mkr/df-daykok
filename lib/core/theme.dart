@@ -79,4 +79,4 @@ Color headInk(BuildContext c) => (gSkin.headInk != null && OnBand.of(c)) ? gSkin
 Color headSub(BuildContext c) => (gSkin.headSub != null && OnBand.of(c)) ? gSkin.headSub! : kSub;
 
 /// 띠 높이 (글자가 놓이는 짙은 부분). 그 아래로 조금 더 번지며 사라진다.
-const kBandH = 96.0;
+const kBandH = 90.0;
