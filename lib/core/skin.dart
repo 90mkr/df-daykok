@@ -294,7 +294,7 @@ const kSkins = <Skin>[
     moreTab: Color(0xFF233A6E),
     moreTabFg: Color(0xFFFFFFFF),
   ),
-  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 스프링 고리 + 만년필 + 별 책갈피 + 파스텔 탭
+  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 만년필 (스프링 고리는 뺌) + 별 책갈피 + 파스텔 탭
   Skin(
     id: 'note',
     name: '남색 노트',
@@ -314,7 +314,7 @@ const kSkins = <Skin>[
     coverTo: Color(0xFF22324F),
     tab: Color(0xFFE3EEFA),
     tabFg: Color(0xFF17233D),
-    tabOn: Color(0xFF24365A),
+    tabOn: Color(0xFF4C7FD6), // 고른 탭은 겉장(남색)보다 밝게 (대표님 11-29)
     tabOnFg: Color(0xFFFFFFFF),
     shadow: Color(0xFF0B1426),
     paperR: 24,
@@ -330,7 +330,6 @@ const kSkins = <Skin>[
     edge2: Color(0xFFDADFE7),
     ribbon: true,
     ribbonStar: true,
-    rings: true,
     secChip: true,
     artTop: 'assets/skin/note_top.png',
     artTopW: 92,

@@ -590,7 +590,7 @@ class _Rings extends CustomPainter {
   bool shouldRepaint(_Rings o) => false;
 }
 
-// 검정 테마 아래쪽: 어두운 언덕 두 겹 + 금빛 선 한 줄
+// 검정 테마 아래쪽: 어두운 언덕 두 겹 + 금빛 선 한 줄 — 살짝만 보이게 (대표님 11-29: 너무 잘 보이면 안 됨)
 class _Wave extends CustomPainter {
   const _Wave();
   @override
@@ -604,26 +604,26 @@ class _Wave extends CustomPainter {
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(back, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x05FFFFFF)]).createShader(Offset.zero & s));
+    canvas.drawPath(back, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x14FFFFFF), Color(0x03FFFFFF)]).createShader(Offset.zero & s));
     final front = Path()
       ..moveTo(0, h * 0.98)
       ..cubicTo(w * 0.35, h * 0.80, w * 0.55, h * 0.72, w, h * 0.16)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(front, Paint()..color = const Color(0xCC0E0E10));
+    canvas.drawPath(front, Paint()..color = const Color(0x660E0E10));
     final line = Path()
       ..moveTo(w * 0.05, h * 0.97)
       ..cubicTo(w * 0.38, h * 0.80, w * 0.56, h * 0.71, w, h * 0.16);
-    final g = const LinearGradient(colors: [Color(0x00E2B45C), Color(0xFFF1CF85), Color(0x66E2B45C)], stops: [0, 0.7, 1]).createShader(Offset.zero & s);
+    final g = const LinearGradient(colors: [Color(0x00E2B45C), Color(0x73F1CF85), Color(0x26E2B45C)], stops: [0, 0.7, 1]).createShader(Offset.zero & s);
     canvas.drawPath(line, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 3
       ..shader = g
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5));
     canvas.drawPath(line, Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
+      ..strokeWidth = 0.8
       ..shader = g);
   }
 
