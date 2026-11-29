@@ -52,7 +52,8 @@ class _MoreState extends State<_More> {
       Text(ka(tr('탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
       const SizedBox(height: 4),
       // 탭(순서대로) → 홈 아이콘 → 끈 것
-      for (final f in [for (final id in store.tabs) featOf(id), for (final id in store.icons) featOf(id), ...kFeats.where((f) => !store.uses(f.id))])
+      // 홈은 늘 맨 위 탭이라 고를 것이 없으므로 줄을 두지 않는다 (대표님 11-29)
+      for (final f in [for (final id in store.tabs) featOf(id), for (final id in store.icons) featOf(id), ...kFeats.where((f) => !store.uses(f.id))].where((f) => f.id != 'home'))
         Container(
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
           padding: const EdgeInsets.symmetric(vertical: 6),
