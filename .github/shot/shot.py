@@ -193,6 +193,28 @@ with sync_playwright() as p:
     shot(b, "phone_n_홈아이콘_가죽_영어", 390, 844, "tab=home&icons=shop,money,dday,alarm,diary&skin=leather&lang=en")
     shot(b, "phone_n_홈아이콘_검정", 390, 844, "tab=home&icons=shop,money,dday&skin=noir", after=None)
 
+    def unlock(pg):
+        for xy in [(95, 470), (195, 470), (295, 470), (95, 532)]:
+            pg.mouse.click(*xy)
+            time.sleep(0.3)
+        time.sleep(1.5)
+        pg.screenshot(path=f"{OUT}/phone_p_전체잠금_푼뒤.png")
+
+    shot(b, "phone_p_전체잠금", 390, 844, "tab=home&pin=1234&lock=all", after=unlock)
+    shot(b, "phone_p_일기잠금", 390, 844, "all=1&tab=diary&pin=1234&lock=diary,money")
+    shot(b, "phone_p_일기잠금_홈", 390, 844, "all=1&tab=home&pin=1234&lock=diary,money,memo")
+    shot(b, "phone_p_잠금_검정", 390, 844, "all=1&tab=money&pin=1234&lock=money&skin=noir")
+
+    def lockset(pg):
+        pg.mouse.click(390 - 28, 844 - 43)
+        time.sleep(2)
+        pg.mouse.wheel(0, 700)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_p_설정_잠금.png")
+
+    shot(b, "phone_p_설정_잠금전", 390, 844, "tab=home&pin=1234&lock=diary&icons=diary", after=None)
+    shot(b, "phone_p_설정_잠금0", 390, 844, "tab=home", after=lockset)
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

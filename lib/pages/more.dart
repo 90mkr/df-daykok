@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/feature.dart';
 import '../core/store.dart';
+import 'lock.dart';
 import 'skins.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -119,6 +120,8 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 8),
       // 테마는 따로 열리는 창에서 미리보기를 보고 고른다 (대표님 11-29)
       Align(alignment: Alignment.centerLeft, child: Act(Icons.palette_outlined, '${tr(gSkin.name)}  ›', onTap: () => openSkins(context).then((_) => setState(() {})))),
+      const SizedBox(height: 18),
+      const LockSettings(),
       const SizedBox(height: 18),
       Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),

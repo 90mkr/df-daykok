@@ -356,6 +356,9 @@ class Store extends ChangeNotifier {
       skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
+      _pin = _sp!.getString('dk_pin') ?? '';
+      lockAll = _sp!.getBool('dk_lockall') ?? false;
+      lockIds = _sp!.getStringList('dk_locks') ?? [];
       final tl = _sp!.getStringList('dk_tabs');
       if (tl != null && tl.isNotEmpty) {
         tabs = [if (!tl.contains('home')) 'home', ...tl];
@@ -473,12 +476,91 @@ class Store extends ChangeNotifier {
     onChanged?.call();
   }
 
+  // ── 잠금 (대표님 11-29): 비밀번호 네 자리. 앱 전체, 또는 기능별(일기처럼 남이 보면 곤란한 것).
+  String _pin = ''; // 비밀번호를 그대로 두지 않고 섞은 값만 둔다
+  bool lockAll = false;
+  List<String> lockIds = [];
+  bool _openAll = false; // 이번에 푼 것 (앱을 내려놓으면 다시 잠김)
+  final _open = <String>{};
+
+  bool get hasPin => _pin.isNotEmpty;
+  static String _mix(String pin) {
+    var h = 0x811c9dc5;
+    for (final c in 'daykok:$pin:lock:$pin'.codeUnits) {
+      h = ((h ^ c) * 16777619) & 0x7fffffff;
+    }
+    return h.toRadixString(16);
+  }
+
+  bool checkPin(String pin) => hasPin && _mix(pin) == _pin;
+
+  void _saveLock() {
+    try {
+      _sp?.setString('dk_pin', _pin);
+      _sp?.setBool('dk_lockall', lockAll);
+      _sp?.setStringList('dk_locks', lockIds);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void setPin(String pin) {
+    _pin = _mix(pin);
+    _openAll = true; // 방금 정한 사람은 풀린 상태로
+    _saveLock();
+  }
+
+  void clearPin() {
+    _pin = '';
+    lockAll = false;
+    lockIds = [];
+    _saveLock();
+  }
+
+  void setLockAll(bool v) {
+    lockAll = v;
+    _openAll = true;
+    _saveLock();
+  }
+
+  void toggleLock(String id) {
+    lockIds.contains(id) ? lockIds.remove(id) : lockIds.add(id);
+    _open.add(id); // 방금 잠근 사람은 이번에는 그대로 본다
+    _saveLock();
+  }
+
+  /// 앱 전체가 지금 잠겨 있나
+  bool get appLocked => hasPin && lockAll && !_openAll;
+
+  /// 이 기능이 지금 가려져 있나 (잠겼고 아직 안 풂)
+  bool hidden(String id) => hasPin && lockIds.contains(id) && !_open.contains(id);
+
+  void unlockAll() {
+    _openAll = true;
+    notifyListeners();
+  }
+
+  void unlock(String id) {
+    _open.add(id);
+    notifyListeners();
+  }
+
+  /// 다시 잠그기 (앱을 내려놓을 때)
+  void relock() {
+    if (!hasPin) return;
+    _openAll = false;
+    _open.clear();
+    notifyListeners();
+  }
+
   // ── 기능 놓는 곳: 탭(오른쪽 색인) · 홈(홈 화면 아이콘) · 끔  (대표님 11-29)
   List<String> icons = []; // 홈 화면에 아이콘으로 둔 기능
   bool hasTab(String id) => tabs.contains(id);
 
   /// 쓰는 기능인가 (탭이든 홈 아이콘이든)
   bool uses(String id) => tabs.contains(id) || icons.contains(id);
+
+  /// 홈 화면에 그 기능의 내용을 보여도 되나 (쓰는 기능이고, 잠겨 가려진 것이 아님)
+  bool shows(String id) => uses(id) && !hidden(id);
 
   /// tab · icon · off
   String placeOf(String id) => tabs.contains(id) ? 'tab' : (icons.contains(id) ? 'icon' : 'off');

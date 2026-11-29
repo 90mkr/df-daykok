@@ -14,6 +14,7 @@ import 'pages/dday.dart';
 import 'pages/diary.dart';
 import 'pages/home.dart';
 import 'pages/keep.dart';
+import 'pages/lock.dart';
 import 'pages/memo.dart';
 import 'pages/money.dart';
 import 'pages/more.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   await store.load();
   store.onChanged = syncNotesSoon; // 자료가 바뀌면 알림 예약을 다시 맞춘다
   syncNotesSoon();
+  WidgetsBinding.instance.addObserver(_LockWatch()); // 앱을 내려놓으면 다시 잠근다
   runApp(const DayApp());
 }
 
@@ -54,7 +56,8 @@ class DayApp extends StatelessWidget {
             listenable: store,
             builder: (c, _) {
               final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!);
-              return w;
+              // 앱 전체 잠금: 무엇이 열려 있든 그 위를 덮는다
+              return store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w;
             },
           );
         },
@@ -62,7 +65,10 @@ class DayApp extends StatelessWidget {
       ));
 }
 
-Widget pageOf(String id) => switch (id) {
+/// 기능 화면 (잠긴 기능이면 비밀번호부터)
+Widget pageOf(String id) => id == 'home' ? const HomePage() : LockGate(id: id, child: _page(id));
+
+Widget _page(String id) => switch (id) {
       'memo' => const MemoPage(),
       'diary' => const DiaryPage(),
       'shop' => const ShopPage(),
@@ -132,6 +138,18 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         if (q['demo'] == 'fixed') openSheet(context, const FixedListSheet());
         if (q['demo'] == 'moneyedit') openSheet(context, MoneySheet(store.moneys.firstWhere((m) => m.id == 'd2')));
       });
+    }
+    // 화면 확인용: ?pin=1234&lock=all 또는 lock=diary,money
+    if (q['pin'] != null) {
+      store.setPin(q['pin']!);
+      if (q['lock'] == 'all') {
+        store.setLockAll(true);
+      } else {
+        for (final i in (q['lock'] ?? '').split(',')) {
+          if (i.isNotEmpty) store.lockIds.add(i);
+        }
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) => store.relock());
     }
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
@@ -272,4 +290,11 @@ class FeatPage extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _LockWatch with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) store.relock();
+  }
 }
