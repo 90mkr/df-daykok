@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/feature.dart';
+import '../core/notes.dart';
 import '../core/store.dart';
 import 'lock.dart';
 import 'skins.dart';
@@ -123,6 +124,8 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 18),
       const LockSettings(),
       const SizedBox(height: 18),
+      const NoteSettings(),
+      const SizedBox(height: 18),
       Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
       // 가로로 밀어서 조절 (대표님 11-29). 밀면 뒤 화면 글자가 바로 따라 바뀐다.
@@ -164,6 +167,102 @@ class _MoreState extends State<_More> {
         const SizedBox(width: 10),
         Expanded(child: InkBtn(tr('가져오기'), line: true, onTap: () => _import(context))),
       ]),
+    ]);
+  }
+}
+
+
+/// 알림 설정 — 아침 보고 · 미리 챙기기 (대표님 11-30). 하나씩 끄고 켤 수 있게.
+class NoteSettings extends StatefulWidget {
+  const NoteSettings({super.key});
+  @override
+  State<NoteSettings> createState() => _NoteSettingsState();
+}
+
+class _NoteSettingsState extends State<NoteSettings> {
+  String get _time => '${two(store.briefAt ~/ 60)}:${two(store.briefAt % 60)}';
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: store.briefAt ~/ 60, minute: store.briefAt % 60), helpText: tr('몇 시에 알릴까요?'));
+    if (t == null || !mounted) return;
+    setState(() => store.setNote(briefAt: t.hour * 60 + t.minute));
+  }
+
+  /// 고르는 칸 한 줄 (값, 이름)
+  Widget _seg(List<(int, String)> items, int value, void Function(int) pick) => Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+        child: Row(children: [
+          for (final w in items)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => pick(w.$1)),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 32,
+                  alignment: Alignment.center,
+                  color: value == w.$1 ? kInk : null,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(w.$2, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: value == w.$1 ? FontWeight.w700 : FontWeight.w400, color: value == w.$1 ? kOnInk : kSub)))),
+                ),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _label(String t, String thin) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(text: t, style: TextStyle(fontWeight: FontWeight.w600, color: kInk)),
+          TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
+        ]), style: const TextStyle(fontSize: 13.5, letterSpacing: -0.3)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final b = briefOf(DateTime.now());
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr('알림'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      const SizedBox(height: 10),
+      // 아침 보고
+      Row(children: [
+        Expanded(child: _label(tr('아침 보고'), tr('오늘 챙길 것을 한 줄로'))),
+        if (store.brief) ...[
+          GestureDetector(
+            onTap: _pickTime,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 10, 6),
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: _time, style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                TextSpan(text: '  ${tr('시각 바꾸기')}', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kSub)),
+              ]), style: const TextStyle(fontSize: 14)),
+            ),
+          ),
+        ],
+        SizedBox(width: 92, child: Padding(padding: const EdgeInsets.only(bottom: 6), child: _seg([(1, tr('켬')), (0, tr('끔'))], store.brief ? 1 : 0, (v) => store.setNote(brief: v == 1)))),
+      ]),
+      if (store.brief)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine, width: 1)),
+          child: b == null
+              ? Text(tr('오늘은 알릴 것이 없어요. 그런 날은 보내지 않습니다.'), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kMute))
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(b.$1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kSub)),
+                  const SizedBox(height: 2),
+                  Text(b.$2, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600, color: kInk)),
+                ]),
+        ),
+      const SizedBox(height: 12),
+      _label(tr('일정 미리 알림'), tr('시간을 적은 일정')),
+      _seg([(0, tr('제시간')), (10, leadLabel(10)), (30, leadLabel(30)), (60, leadLabel(60))], store.planLead, (v) => store.setNote(planLead: v)),
+      const SizedBox(height: 14),
+      _label(tr('기념일 미리 알림'), tr('그날 아침 9시에도 알립니다')),
+      _seg([(0, tr('그날만')), (1, tr('하루 전')), (3, tr('사흘 전')), (7, tr('일주일 전'))], store.annivLead, (v) => store.setNote(annivLead: v)),
+      const SizedBox(height: 8),
+      Text(ka(tr('잠가 둔 기능은 알림에 내용을 적지 않고 건수만 알립니다. 알림은 휴대폰 앱에서만 옵니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
     ]);
   }
 }

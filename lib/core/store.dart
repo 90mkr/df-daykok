@@ -402,6 +402,27 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── 알림 (대표님 11-30): 아침 보고 · 미리 챙기기
+  bool brief = true; // 아침 보고
+  int briefAt = 480; // 아침 보고 시각 (자정부터 분)
+  int planLead = 60; // 일정 몇 분 전에 미리 알릴지 (0 = 제시간에만)
+  int annivLead = 3; // 기념일 며칠 전에 미리 알릴지 (0 = 그날만)
+
+  void setNote({bool? brief, int? briefAt, int? planLead, int? annivLead}) {
+    this.brief = brief ?? this.brief;
+    this.briefAt = briefAt ?? this.briefAt;
+    this.planLead = planLead ?? this.planLead;
+    this.annivLead = annivLead ?? this.annivLead;
+    try {
+      _sp?.setBool('dk_brief', this.brief);
+      _sp?.setInt('dk_briefat', this.briefAt);
+      _sp?.setInt('dk_planlead', this.planLead);
+      _sp?.setInt('dk_annivlead', this.annivLead);
+    } catch (_) {}
+    notifyListeners();
+    onChanged?.call();
+  }
+
   double font = 1.0; // 글자 크기 배율
 
   /// 화면만 다시 그리기 (저장하지 않음)
@@ -427,6 +448,10 @@ class Store extends ChangeNotifier {
       skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
+      brief = _sp!.getBool('dk_brief') ?? true;
+      briefAt = _sp!.getInt('dk_briefat') ?? 480;
+      planLead = _sp!.getInt('dk_planlead') ?? 60;
+      annivLead = _sp!.getInt('dk_annivlead') ?? 3;
       _pin = _sp!.getString('dk_pin') ?? '';
       lockAll = _sp!.getBool('dk_lockall') ?? false;
       lockIds = _sp!.getStringList('dk_locks') ?? [];
@@ -612,6 +637,8 @@ class Store extends ChangeNotifier {
   bool get appLocked => hasPin && lockAll && !_openAll;
 
   /// 이 기능이 지금 가려져 있나 (잠겼고 아직 안 풂)
+  /// 잠가 둔 기능인가 (지금 풀려 있어도) — 알림에 내용을 적지 않으려고 본다
+  bool lockedCfg(String id) => hasPin && (lockAll || lockIds.contains(id));
   bool hidden(String id) => hasPin && lockIds.contains(id) && !_open.contains(id);
 
   void unlockAll() {

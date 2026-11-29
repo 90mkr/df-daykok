@@ -169,6 +169,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         });
       }
     }
+    if (q['demo'] == 'notes') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('알림'), children: const [NoteSettings()])));
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
