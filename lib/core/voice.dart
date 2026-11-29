@@ -1,6 +1,8 @@
 // 말로 적기 — 휴대폰·크롬의 음성 인식을 빌려 쓴다 (대표님 11-29: 음성으로 메모 입력)
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'l10n.dart';
+
 class Voice {
   static final _stt = SpeechToText();
   static bool _ready = false;
@@ -21,7 +23,7 @@ class Voice {
         );
       }
       if (!_ready) return false;
-      await _stt.listen(onResult: (r) => onWords(r.recognizedWords), localeId: 'ko_KR');
+      await _stt.listen(onResult: (r) => onWords(r.recognizedWords), localeId: isKo ? 'ko_KR' : 'en_US');
       return true;
     } catch (_) {
       return false;

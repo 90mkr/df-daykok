@@ -31,12 +31,12 @@ String tr(String ko, [List<Object?>? a]) {
 
 const _wkLongEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _wkKo = ['월', '화', '수', '목', '금', '토', '일'];
-const _monthEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const _monthEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// 「일요일」 / Sunday
 String wkLong(DateTime d) => gLang == 'ko' ? '${_wkKo[d.weekday - 1]}요일' : _wkLongEn[d.weekday - 1];
 
-/// 「11월」 / November
+/// 「11월」 / Nov (큰 제목 자리가 좁아 줄임말)
 String monthName(int m) => gLang == 'ko' ? '$m월' : _monthEn[(m - 1) % 12];
 
 /// 낱말 사이를 띄어 쓰는 언어인가 (세로 글자·낱말 붙임 처리를 한국어에서만 하려고)
@@ -69,10 +69,10 @@ const _en = <String, String>{
   '새해 첫날': "New Year's Day",
   '설날': "Lunar New Year",
   '아침': "Morning",
-  '자주 꺼내 보는 것': "Things I look up often",
+  '자주 꺼내 보는 것': "Often used",
   '이렇게 써 보세요': "Try it like this",
   '지우지 않고 계속 두고 볼 것을 넣는 곳입니다.\n오른쪽 단추를 누르면 내용이 바로 복사돼요.': "This is for things you keep and come back to.\nTap the button on the right to copy the content.",
-  '번호·계정': "Numbers & accounts",
+  '번호·계정': "Numbers",
   '복사했어요': "Copied",
   '취소': "Cancel",
   '지우기': "Delete",
@@ -153,7 +153,7 @@ const _en = <String, String>{
   '{0}요일': "{0}",
   '{0} 날씨를 받아 오지 못했어요': "Couldn't load the weather for {0}",
   '{0} 날씨 받아 오는 중…': "Loading the weather for {0}…",
-  '  ·  {0}  ·  최고 {1}° 최저 {2}°': "  ·  {0}  ·  High {1}° Low {2}°",
+  '  ·  {0}  ·  최고 {1}° 최저 {2}°': "  ·  {0}  ·  {1}°/{2}°",
   '떠오른 것 적기': "Jot something down",
   '메모에 적었어요': "Added to memos",
   '일정 없음': "No plans",
@@ -266,4 +266,47 @@ const _en = <String, String>{
   '시간 맞춰 알려 주기': "Timed reminders",
   '언어': "Language",
   '자동': "Auto",
+  // 날씨 지역
+  '인천': "Incheon",
+  '인천 송도': "Songdo",
+  '수원': "Suwon",
+  '성남': "Seongnam",
+  '고양': "Goyang",
+  '용인': "Yongin",
+  '부천': "Bucheon",
+  '안산': "Ansan",
+  '화성': "Hwaseong",
+  '평택': "Pyeongtaek",
+  '의정부': "Uijeongbu",
+  '파주': "Paju",
+  '춘천': "Chuncheon",
+  '원주': "Wonju",
+  '강릉': "Gangneung",
+  '속초': "Sokcho",
+  '대전': "Daejeon",
+  '세종': "Sejong",
+  '청주': "Cheongju",
+  '천안': "Cheonan",
+  '충주': "Chungju",
+  '전주': "Jeonju",
+  '군산': "Gunsan",
+  '광주': "Gwangju",
+  '목포': "Mokpo",
+  '여수': "Yeosu",
+  '순천': "Suncheon",
+  '대구': "Daegu",
+  '포항': "Pohang",
+  '경주': "Gyeongju",
+  '안동': "Andong",
+  '구미': "Gumi",
+  '부산': "Busan",
+  '울산': "Ulsan",
+  '창원': "Changwon",
+  '김해': "Gimhae",
+  '양산': "Yangsan",
+  '진주': "Jinju",
+  '거제': "Geoje",
+  '제주': "Jeju",
+  '서귀포': "Seogwipo",
+  '울릉도': "Ulleungdo",
 };

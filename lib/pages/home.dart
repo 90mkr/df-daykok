@@ -64,13 +64,13 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 7),
                   Expanded(
                     child: w == null
-                        ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [store.placeName]) : tr('{0} 날씨 받아 오는 중…', [store.placeName]), style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
+                        ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [tr(store.placeName)]) : tr('{0} 날씨 받아 오는 중…', [tr(store.placeName)]), style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
                         : Text.rich(
                             TextSpan(children: [
                               TextSpan(text: '${w.temp.round()}°', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk)),
                               TextSpan(text: '  ${wxInfo(w.code).$1}', style: const TextStyle(fontWeight: FontWeight.w500, color: kInk)),
                               TextSpan(
-                                  text: w.days.isEmpty ? '  ·  ${store.placeName}' : tr('  ·  {0}  ·  최고 {1}° 최저 {2}°', [store.placeName, w.days.first.hi.round(), w.days.first.lo.round()]),
+                                  text: w.days.isEmpty ? '  ·  ${tr(store.placeName)}' : tr('  ·  {0}  ·  최고 {1}° 최저 {2}°', [tr(store.placeName), w.days.first.hi.round(), w.days.first.lo.round()]),
                                   style: const TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                             ]),
                             maxLines: 1,

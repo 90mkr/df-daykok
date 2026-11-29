@@ -41,7 +41,7 @@ class _WeatherPageState extends State<WeatherPage> {
             SimpleDialogOption(
               onPressed: () => Navigator.pop(c, p),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
-              child: Text(p.$1, style: TextStyle(fontSize: 15, color: kInk, fontWeight: p.$1 == store.placeName ? FontWeight.w700 : FontWeight.w400)),
+              child: Text(tr(p.$1), style: TextStyle(fontSize: 15, color: kInk, fontWeight: p.$1 == store.placeName ? FontWeight.w700 : FontWeight.w400)),
             ),
         ],
       ),
@@ -71,7 +71,7 @@ class _WeatherPageState extends State<WeatherPage> {
                       padding: const EdgeInsets.only(left: 11, right: 6),
                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(store.placeName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk)),
+                        Text(tr(store.placeName), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk)),
                         const Icon(Icons.expand_more_rounded, size: 17, color: kSub),
                       ]),
                     ),
