@@ -9,6 +9,7 @@ import '../core/weather.dart';
 import 'cal.dart';
 import 'memo.dart';
 import 'todo.dart';
+import 'shop.dart';
 import 'weather.dart';
 
 class HomePage extends StatefulWidget {
@@ -84,6 +85,13 @@ class _HomePageState extends State<HomePage> {
               ),
               SizedBox(height: !wxOn && gSkin.bandFrom != null ? 34 : 22),
               QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) {
+                // 「살 것 우유」「장보기 우유」처럼 적거나 말하면 살 것으로 보낸다 (대표님 11-30)
+                final buy = shopWords(t);
+                if (buy != null && store.uses('shop')) {
+                  store.addShop(buy);
+                  toast(context, tr('살 것에 적었어요'));
+                  return;
+                }
                 store.addMemo(t);
                 toast(context, tr('메모에 적었어요'));
               }),
@@ -171,9 +179,9 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
 
-              // 장보기 (쓰는 경우에만 한 줄)
+              // 살 것 (쓰는 경우에만 한 줄)
               if (store.shows('shop') && store.shops.any((s) => !s.done)) ...[
-                Sec(tr('장보기'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
+                Sec(tr('살 것'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
                 _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
               ],
 

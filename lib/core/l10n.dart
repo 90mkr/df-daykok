@@ -328,8 +328,8 @@ const _en = <String, String>{
   '탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀': "Tab = index on the right · Home = icon on the home screen · Off = not used",
   '탭': "Tab",
   '끔': "Off",
-  // 장보기·가계부
-  '장보기': "Shop",
+  // 살 것·가계부 ('장보기' 는 가계부 분류 이름으로만 남음)
+  '장보기': "Groceries",
   '가계부': "Money",
   '살 것 적고, 담으면 누르기': "List it, tap when in the cart",
   '쓴 돈 적고 달마다 보기': "Track spending by month",
@@ -341,7 +341,9 @@ const _en = <String, String>{
   '담은 것': "In cart",
   '담은 것 {0}개를 목록에서 지울까요?': "Remove the {0} items in the cart from the list?",
   '비우기': "Clear",
-  '살 것': "To buy",
+  '살 것': "Shopping list",
+  '살 물건': "Item",
+  '살 것에 적었어요': "Added to shopping list",
   '식비': "Food",
   '카페·간식': "Cafe",
   '교통': "Transport",

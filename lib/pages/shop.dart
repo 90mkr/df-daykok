@@ -1,4 +1,4 @@
-// 장보기 — 살 것을 탁 적고, 담으면 누른다. 담은 것은 아래로 접히고, 예전에 샀던 것은 「자주 사는 것」에서 한 번에 다시 넣는다.
+// 살 것(옛 이름 장보기) — 살 것을 탁 적고, 담으면 누른다. 담은 것은 아래로 접히고, 예전에 샀던 것은 「자주 사는 것」에서 한 번에 다시 넣는다.
 import 'package:flutter/material.dart';
 
 import '../core/store.dart';
@@ -24,7 +24,7 @@ class _ShopPageState extends State<ShopPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head(tr('장보기'), thin: open.isEmpty ? (done.isEmpty ? '' : tr('다 담았어요')) : tr('{0}개 남음', [open.length])),
+              Head(tr('살 것'), thin: open.isEmpty ? (done.isEmpty ? '' : tr('다 담았어요')) : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),
               QuickInput(hint: tr('예: 우유 2개'), onSubmit: (t) => store.addShop(t)),
               // 자주 사는 것: 누르면 바로 목록에
@@ -143,8 +143,8 @@ class _ShopSheetState extends State<_ShopSheet> {
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
-    return SheetBody(title: tr('장보기'), thin: t.done ? tr('담은 것') : null, children: [
-      Field(controller: _c, hint: tr('살 것'), autofocus: true),
+    return SheetBody(title: tr('살 것'), thin: t.done ? tr('담은 것') : null, children: [
+      Field(controller: _c, hint: tr('살 물건'), autofocus: true),
       const SizedBox(height: 18),
       Row(children: [
         InkBtn(tr('지우기'), line: true, color: kRed, onTap: () {
@@ -167,4 +167,13 @@ class _ShopSheetState extends State<_ShopSheet> {
       ]),
     ]);
   }
+}
+
+
+/// 「살 것 우유 2개」「장보기 우유」「shopping list milk」처럼 시작하면 뒤의 물건만 돌려준다 (아니면 null).
+/// 말로 적을 때는 띄어쓰기가 제각각이라 「살것」「장 보기」도 받는다.
+String? shopWords(String text) {
+  final m = RegExp(r'^\s*(살\s*것|살\s*거|장\s*보기|shopping\s*list|to\s*buy)\s*[:,·]?\s+(.+)$', caseSensitive: false, dotAll: true).firstMatch(text);
+  final rest = m?.group(2)?.trim() ?? '';
+  return rest.isEmpty ? null : rest;
 }

@@ -154,9 +154,9 @@ with sync_playwright() as p:
             time.sleep(0.6)
         pg.mouse.click(120, 222)
         time.sleep(1)
-        pg.screenshot(path=f"{OUT}/phone_m_장보기_적은뒤.png")
+        pg.screenshot(path=f"{OUT}/phone_m_살것_적은뒤.png")
 
-    shot(b, "phone_m_장보기", 390, 844, "all=1&tab=shop", after=shop)
+    shot(b, "phone_m_살것", 390, 844, "all=1&tab=shop", after=shop)
 
     def money(pg):
         for w in ["점심 8000", "커피 4500", "마트 32,400", "택시 1만"]:
@@ -188,7 +188,7 @@ with sync_playwright() as p:
     shot(b, "phone_m_가계부_고치기", 390, 844, "all=1&tab=money&demo=moneyedit")
     shot(b, "phone_m_가계부_예산_검정", 390, 844, "all=1&tab=money&demo=budget&skin=noir")
     shot(b, "phone_m_가계부_영어", 390, 844, "all=1&tab=money&lang=en", after=None)
-    shot(b, "phone_m_장보기_가죽", 390, 844, "all=1&tab=shop&skin=leather")
+    shot(b, "phone_m_살것_가죽", 390, 844, "all=1&tab=shop&skin=leather")
     shot(b, "phone_m_홈_전체탭", 390, 844, "all=1&tab=home")
 
     def place(pg):
