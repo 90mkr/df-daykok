@@ -173,6 +173,17 @@ with sync_playwright() as p:
     shot(b, "phone_m_가계부", 390, 844, "all=1&tab=money", after=money)
     shot(b, "phone_m_가계부_예산", 390, 844, "all=1&tab=money&demo=budget")
     shot(b, "phone_m_가계부_예산창", 390, 844, "all=1&tab=money&demo=moneyset")
+    def catsheet(pg):
+        pg.mouse.wheel(0, 300)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_m_가계부_설정2.png")
+        pg.mouse.wheel(0, -300)
+        time.sleep(1)
+        pg.mouse.click(120, 262)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_m_가계부_분류고치기.png")
+
+    shot(b, "phone_m_가계부_설정", 390, 844, "all=1&tab=money&demo=moneyset", after=catsheet)
     shot(b, "phone_m_가계부_고정", 390, 844, "all=1&tab=money&demo=fixed")
     shot(b, "phone_m_가계부_고치기", 390, 844, "all=1&tab=money&demo=moneyedit")
     shot(b, "phone_m_가계부_예산_검정", 390, 844, "all=1&tab=money&demo=budget&skin=noir")

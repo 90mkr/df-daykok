@@ -292,6 +292,28 @@ class Store extends ChangeNotifier {
   String lastPay = ''; // 마지막에 고른 결제 수단 (다음에 적을 때 그대로)
   static const defaultOutCats = ['식비', '카페·간식', '장보기', '교통', '생활', '쇼핑', '병원·약', '문화·여가', '기타'];
   List<String> outCats = [...defaultOutCats]; // 지출 분류 (고칠 수 있음)
+  static const defaultInCats = ['월급', '용돈', '기타'];
+  List<String> inCats = [...defaultInCats]; // 수입 분류
+  static const defaultPays = ['카드', '현금', '계좌'];
+  List<String> pays = [...defaultPays]; // 결제 수단
+  Map<String, String> catIcons = {}; // 분류 이름 → 그림 이름 (고른 것만)
+
+  /// 분류 이름 바꾸기: 이미 적은 내용·고정 지출도 함께 바뀐다
+  void renameCat(bool income, String from, String to) {
+    final l = income ? inCats : outCats;
+    final i = l.indexOf(from);
+    if (i < 0 || to.isEmpty || l.contains(to)) return;
+    l[i] = to;
+    for (final m in moneys.where((m) => m.income == income && m.cat == from)) {
+      m.cat = to;
+    }
+    for (final f in fixeds.where((f) => f.income == income && f.cat == from)) {
+      f.cat = to;
+    }
+    final ic = catIcons.remove(from);
+    if (ic != null) catIcons[to] = ic;
+    changed();
+  }
   final alarms = <Alarm>[];
 
   // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
@@ -419,6 +441,11 @@ class Store extends ChangeNotifier {
     lastPay = '${ms['lastPay'] ?? ''}';
     final oc = [for (final c in (ms['outCats'] as List? ?? const [])) '$c'];
     outCats = oc.isEmpty ? [...defaultOutCats] : oc;
+    final ic = [for (final c in (ms['inCats'] as List? ?? const [])) '$c'];
+    inCats = ic.isEmpty ? [...defaultInCats] : ic;
+    final ps = ms['pays'] as List?;
+    pays = ps == null ? [...defaultPays] : [for (final c in ps) '$c'];
+    catIcons = {for (final e in ((ms['catIcons'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'};
     shopHist
       ..clear()
       ..addAll({for (final e in ((j['shopHist'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toInt() ?? 0});
@@ -447,7 +474,7 @@ class Store extends ChangeNotifier {
         'shopHist': shopHist,
         'moneys': [for (final e in moneys) e.toJson()],
         'fixeds': [for (final e in fixeds) e.toJson()],
-        'moneySet': {'budget': budget, 'lastPay': lastPay, 'outCats': outCats},
+        'moneySet': {'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)

@@ -134,7 +134,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       ]);
       store.fixeds.addAll([Fixed(id: 'f1', memo: '월세', amount: 620000, cat: '생활', pay: '계좌', day: 3), Fixed(id: 'f2', memo: '통신비', amount: 55000, cat: '생활', pay: '카드', day: 28)]);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (q['demo'] == 'moneyset') openSheet(context, const MoneySetSheet());
+        if (q['demo'] == 'moneyset') openMoneySet(context);
         if (q['demo'] == 'fixed') openSheet(context, const FixedListSheet());
         if (q['demo'] == 'moneyedit') openSheet(context, MoneySheet(store.moneys.firstWhere((m) => m.id == 'd2')));
       });

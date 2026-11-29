@@ -21,10 +21,41 @@ const _catIcons = <String, IconData>{
   '월급': Icons.payments_outlined,
   '용돈': Icons.savings_outlined,
 };
-const kInCats = ['월급', '용돈', '기타'];
-const kPays = <(String, IconData)>[('카드', Icons.credit_card_outlined), ('현금', Icons.money_outlined), ('계좌', Icons.account_balance_outlined)];
+const _payIcons = <String, IconData>{'카드': Icons.credit_card_outlined, '현금': Icons.money_outlined, '계좌': Icons.account_balance_outlined};
 
-IconData catIconOf(String cat) => _catIcons[cat] ?? Icons.label_outline_rounded;
+/// 분류에 고를 수 있는 그림
+const kCatIconSet = <String, IconData>{
+  'food': Icons.restaurant_outlined,
+  'cafe': Icons.local_cafe_outlined,
+  'basket': Icons.shopping_basket_outlined,
+  'bus': Icons.directions_bus_outlined,
+  'car': Icons.directions_car_outlined,
+  'home': Icons.home_outlined,
+  'bag': Icons.shopping_bag_outlined,
+  'health': Icons.local_pharmacy_outlined,
+  'movie': Icons.movie_outlined,
+  'baby': Icons.child_care_outlined,
+  'pet': Icons.pets_outlined,
+  'school': Icons.school_outlined,
+  'gift': Icons.card_giftcard_outlined,
+  'phone': Icons.smartphone_outlined,
+  'bolt': Icons.bolt_outlined,
+  'beauty': Icons.content_cut_outlined,
+  'sport': Icons.fitness_center_outlined,
+  'trip': Icons.flight_outlined,
+  'book': Icons.menu_book_outlined,
+  'drink': Icons.local_bar_outlined,
+  'shield': Icons.shield_outlined,
+  'pay': Icons.payments_outlined,
+  'save': Icons.savings_outlined,
+  'work': Icons.work_outline_rounded,
+  'chart': Icons.trending_up_rounded,
+  'tag': Icons.label_outline_rounded,
+  'etc': Icons.more_horiz_rounded,
+};
+
+IconData catIconOf(String cat) => kCatIconSet[store.catIcons[cat]] ?? _catIcons[cat] ?? Icons.label_outline_rounded;
+IconData payIconOf(String pay) => _payIcons[pay] ?? Icons.account_balance_wallet_outlined;
 
 /// 1234567 → 1,234,567
 String won(int n) {
@@ -163,6 +194,8 @@ class _MoneyPageState extends State<MoneyPage> {
               Head(tr('가계부'), thin: '${_month.year}. ${_month.month}', right: Row(mainAxisSize: MainAxisSize.min, children: [
                 _Arrow(Icons.chevron_left_rounded, () => setState(() => _month = DateTime(_month.year, _month.month - 1))),
                 _Arrow(Icons.chevron_right_rounded, isNow ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1))),
+                // 가계부 전용 설정 (예산·분류·결제 수단·고정 지출)
+                _Arrow(Icons.settings_outlined, () => openMoneySet(context), size: 21),
               ])),
               const SizedBox(height: 22),
               QuickInput(hint: tr('예: 점심 8000'), voice: true, onSubmit: _quick),
@@ -225,9 +258,8 @@ class _MoneyPageState extends State<MoneyPage> {
               ...rows,
               const SizedBox(height: 18),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                Act(Icons.add_rounded, tr('들어온 돈 적기'), onTap: () => openSheet(context, MoneySheet(Money(id: store.newId(), day: ymd(isNow ? now : _month), amount: 0, income: true, cat: '월급', memo: '', at: now.millisecondsSinceEpoch), isNew: true))),
+                Act(Icons.add_rounded, tr('들어온 돈 적기'), onTap: () => openSheet(context, MoneySheet(Money(id: store.newId(), day: ymd(isNow ? now : _month), amount: 0, income: true, cat: store.inCats.isEmpty ? '기타' : store.inCats.first, memo: '', at: now.millisecondsSinceEpoch), isNew: true))),
                 Act(Icons.event_repeat_outlined, store.fixeds.isEmpty ? tr('고정 지출') : tr('고정 지출 {0}', [store.fixeds.length]), onTap: () => openSheet(context, const FixedListSheet())),
-                Act(Icons.tune_rounded, tr('예산·분류'), onTap: () => openSheet(context, const MoneySetSheet())),
               ]),
             ],
           );
@@ -238,12 +270,13 @@ class _MoneyPageState extends State<MoneyPage> {
 class _Arrow extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  const _Arrow(this.icon, this.onTap);
+  final double size;
+  const _Arrow(this.icon, this.onTap, {this.size = 24});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: SizedBox(width: 32, height: 34, child: Icon(icon, size: 24, color: onTap == null ? headSub(context).withValues(alpha: 0.45) : headInk(context))),
+        child: SizedBox(width: 32, height: 34, child: Icon(icon, size: size, color: onTap == null ? headSub(context).withValues(alpha: 0.45) : headInk(context))),
       );
 }
 
@@ -285,15 +318,16 @@ class _Picks extends StatelessWidget {
   const _Picks({required this.income, required this.cat, required this.pay, required this.onCat, required this.onPay});
   @override
   Widget build(BuildContext context) {
-    final cats = income ? kInCats : [...store.outCats, if (!store.outCats.contains(cat)) cat];
+    final base = income ? store.inCats : store.outCats;
+    final cats = [...base, if (!base.contains(cat)) cat];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in cats) Act(catIconOf(c), tr(c), on: cat == c, onTap: () => onCat(c)),
       ]),
-      if (!income) ...[
+      if (!income && store.pays.isNotEmpty) ...[
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final p in kPays) Act(p.$2, tr(p.$1), on: pay == p.$1, onTap: () => onPay(pay == p.$1 ? '' : p.$1)),
+          for (final p in store.pays) Act(payIconOf(p), tr(p), on: pay == p, onTap: () => onPay(pay == p ? '' : p)),
         ]),
       ],
     ]);
@@ -363,7 +397,7 @@ class _MoneySheetState extends State<MoneySheet> {
             })),
         Act(Icons.add_rounded, tr('들어온 돈'), on: _income, onTap: () => setState(() {
               _income = true;
-              _cat = '월급';
+              _cat = store.inCats.isEmpty ? '기타' : store.inCats.first;
             })),
         Act(Icons.calendar_today_outlined, tr('{0}월 {1}일', [d.month, d.day]), onTap: _pickDay),
       ]),
@@ -388,78 +422,219 @@ class _MoneySheetState extends State<MoneySheet> {
   }
 }
 
-/// 예산·분류
-class MoneySetSheet extends StatefulWidget {
-  const MoneySetSheet({super.key});
+/// 가계부 설정 (가계부 안의 톱니): 예산 · 지출 분류 · 수입 분류 · 결제 수단 · 고정 지출
+Future<void> openMoneySet(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const MoneySetPage()));
+
+class MoneySetPage extends StatefulWidget {
+  const MoneySetPage({super.key});
   @override
-  State<MoneySetSheet> createState() => _MoneySetSheetState();
+  State<MoneySetPage> createState() => _MoneySetPageState();
 }
 
-class _MoneySetSheetState extends State<MoneySetSheet> {
+class _MoneySetPageState extends State<MoneySetPage> {
   late final _b = TextEditingController(text: store.budget > 0 ? '${store.budget}' : '');
-  final _c = TextEditingController();
 
   @override
   void dispose() {
     _b.dispose();
-    _c.dispose();
     super.dispose();
   }
 
-  void _addCat() {
-    final v = _c.text.trim();
-    if (v.isEmpty) return;
-    if (store.outCats.contains(v)) {
-      toast(context, tr('이미 있는 분류예요'));
-      return;
+  void _saveBudget() {
+    final v = int.tryParse(_b.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    if (v == store.budget) return;
+    store.budget = v;
+    store.changed();
+  }
+
+  Widget _title(String t, String sub) => Padding(
+        padding: const EdgeInsets.only(top: 26, bottom: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+          if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(ka(sub), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300))),
+        ]),
+      );
+
+  // 분류 한 묶음: 줄마다 그림·이름·순서·고치기, 맨 아래 「추가」
+  List<Widget> _catList(bool income) {
+    final l = income ? store.inCats : store.outCats;
+    void move(int i, int by) {
+      final j = i + by;
+      if (j < 0 || j >= l.length) return;
+      setState(() => l.insert(j, l.removeAt(i)));
+      store.changed();
     }
-    setState(() {
-      // 「기타」는 늘 맨 끝에
-      final i = store.outCats.indexOf('기타');
-      i < 0 ? store.outCats.add(v) : store.outCats.insert(i, v);
-      _c.clear();
-    });
+
+    return [
+      for (var i = 0; i < l.length; i++)
+        Container(
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+          child: Row(children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => openSheet(context, CatSheet(income: income, name: l[i])).then((_) => setState(() {})),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(children: [
+                    Icon(catIconOf(l[i]), size: 19, color: kInk),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(tr(l[i]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                    Text(tr('{0}건', [store.moneys.where((m) => m.income == income && m.cat == l[i]).length]), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+                    const SizedBox(width: 6),
+                  ]),
+                ),
+              ),
+            ),
+            GestureDetector(onTap: () => move(i, -1), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: i == 0 ? kLineDark : kSub))),
+            GestureDetector(onTap: () => move(i, 1), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: i == l.length - 1 ? kLineDark : kSub))),
+          ]),
+        ),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerLeft, child: Act(Icons.add_rounded, tr('분류 추가'), onTap: () => openSheet(context, CatSheet(income: income, name: '')).then((_) => setState(() {})))),
+    ];
+  }
+
+  Future<void> _addPay() async {
+    final v = await askText(context, tr('결제 수단'), hint: tr('예: 체크카드'));
+    if (v == null || v.trim().isEmpty || store.pays.contains(v.trim())) return;
+    setState(() => store.pays.add(v.trim()));
     store.changed();
   }
 
   @override
-  Widget build(BuildContext context) => SheetBody(title: tr('가계부'), thin: tr('예산·분류'), children: [
-        Text(tr('한 달 예산'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-        const SizedBox(height: 3),
-        Text(ka(tr('정해 두면 남은 돈과 하루에 쓸 수 있는 돈을 보여 드려요. 비워 두면 쓴 돈만 보입니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
-        const SizedBox(height: 8),
-        Field(controller: _b, hint: tr('예: 1500000'), bold: true, number: true),
-        const SizedBox(height: 20),
-        Text(tr('지출 분류'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-        const SizedBox(height: 3),
-        Text(ka(tr('누르면 지워집니다. 지워도 이미 적은 내용은 그대로 남아요.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final c in store.outCats)
-            Act(c == '기타' ? catIconOf(c) : Icons.close_rounded, tr(c), onTap: () {
-              if (c == '기타') return;
-              setState(() => store.outCats.remove(c));
-              store.changed();
-            }),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Field(controller: _c, hint: tr('새 분류 (예: 육아)'))),
-          const SizedBox(width: 8),
-          InkBtn(tr('추가'), line: true, onTap: _addCat),
-        ]),
-        const SizedBox(height: 18),
-        Row(children: [
-          Expanded(
-            child: InkBtn(tr('저장'), onTap: () {
-              store.budget = int.tryParse(_b.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-              if (_c.text.trim().isNotEmpty) _addCat();
-              store.changed();
-              Navigator.pop(context);
-            }),
+  Widget build(BuildContext context) => PopScope(
+        onPopInvokedWithResult: (_, __) => _saveBudget(),
+        child: Scaffold(
+          backgroundColor: kPaper,
+          body: SafeArea(
+            child: ListenableBuilder(
+              listenable: store,
+              builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(22, 14, 22, 40), children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(tr('가계부 설정'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -1.1, height: 1.1)),
+                  const Spacer(),
+                  IconButton(
+                      onPressed: () {
+                        _saveBudget();
+                        Navigator.pop(context);
+                      },
+                      icon: Icon(Icons.close_rounded, color: kInk, size: 24)),
+                ]),
+                _title(tr('한 달 예산'), tr('정해 두면 남은 돈과 하루에 쓸 수 있는 돈을 보여 드려요. 비워 두면 쓴 돈만 보입니다.')),
+                Field(controller: _b, hint: tr('예: 1500000'), bold: true, number: true),
+                _title(tr('지출 분류'), tr('눌러서 이름·그림을 고치고, 화살표로 순서를 바꿉니다. 이름을 바꾸면 이미 적은 내용도 함께 바뀌어요.')),
+                ..._catList(false),
+                _title(tr('수입 분류'), ''),
+                ..._catList(true),
+                _title(tr('결제 수단'), tr('누르면 지워집니다. 가계부를 적을 때 고를 수 있어요.')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final p in store.pays)
+                    Act(payIconOf(p), tr(p), onTap: () async {
+                      if (!await confirm(context, tr('「{0}」을(를) 지울까요?', [tr(p)]))) return;
+                      setState(() => store.pays.remove(p));
+                      if (store.lastPay == p) store.lastPay = '';
+                      store.changed();
+                    }),
+                  Act(Icons.add_rounded, tr('추가'), onTap: _addPay),
+                ]),
+                _title(tr('고정 지출'), tr('월세·통신비처럼 매달 나가는 돈. 정한 날에 저절로 들어갑니다.')),
+                Align(alignment: Alignment.centerLeft, child: Act(Icons.event_repeat_outlined, store.fixeds.isEmpty ? tr('고정 지출 넣기') : tr('고정 지출 {0}', [store.fixeds.length]), onTap: () => openSheet(context, const FixedListSheet()))),
+              ]),
+            ),
           ),
-        ]),
-      ]);
+        ),
+      );
+}
+
+/// 분류 하나 고치기·새로 만들기: 이름 + 그림
+class CatSheet extends StatefulWidget {
+  final bool income;
+  final String name; // 빈칸이면 새로 만들기
+  const CatSheet({super.key, required this.income, required this.name});
+  @override
+  State<CatSheet> createState() => _CatSheetState();
+}
+
+class _CatSheetState extends State<CatSheet> {
+  late final _c = TextEditingController(text: widget.name.isEmpty ? '' : tr(widget.name));
+  late String? _icon = store.catIcons[widget.name];
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  bool get _isNew => widget.name.isEmpty;
+  List<String> get _list => widget.income ? store.inCats : store.outCats;
+
+  void _save() {
+    final v = _c.text.trim();
+    if (v.isEmpty) {
+      toast(context, tr('이름을 적어 주세요'));
+      return;
+    }
+    final same = !_isNew && (v == widget.name || v == tr(widget.name));
+    if (!same && _list.contains(v)) {
+      toast(context, tr('이미 있는 분류예요'));
+      return;
+    }
+    var name = widget.name;
+    if (_isNew) {
+      _list.add(v);
+      name = v;
+    } else if (!same) {
+      store.renameCat(widget.income, widget.name, v);
+      name = v;
+    }
+    if (_icon != null) store.catIcons[name] = _icon!;
+    store.changed();
+    Navigator.pop(context);
+  }
+
+  Future<void> _delete() async {
+    final n = store.moneys.where((m) => m.income == widget.income && m.cat == widget.name).length;
+    if (_list.length <= 1) {
+      toast(context, tr('분류는 하나 이상 있어야 해요'));
+      return;
+    }
+    if (!await confirm(context, n == 0 ? tr('「{0}」 분류를 지울까요?', [tr(widget.name)]) : tr('「{0}」 분류를 지울까요?\n이 분류로 적은 {1}건은 그대로 남습니다.', [tr(widget.name), n]))) return;
+    if (!mounted) return;
+    _list.remove(widget.name);
+    store.catIcons.remove(widget.name);
+    store.changed();
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = _icon == null ? catIconOf(widget.name) : kCatIconSet[_icon]!;
+    return SheetBody(title: widget.income ? tr('수입 분류') : tr('지출 분류'), thin: _isNew ? tr('새로 넣기') : null, children: [
+      Field(controller: _c, hint: tr('분류 이름'), bold: true, autofocus: _isNew),
+      const SizedBox(height: 14),
+      Text(tr('그림'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: kSub)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final e in kCatIconSet.entries)
+          GestureDetector(
+            onTap: () => setState(() => _icon = e.key),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(10), border: Border.all(color: e.value == cur ? kBlue : kLineDark, width: 1)),
+              child: Icon(e.value, size: 21, color: e.value == cur ? kBlue : kInk),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 18),
+      Row(children: [
+        if (!_isNew) ...[InkBtn(tr('지우기'), line: true, color: kRed, onTap: _delete), const SizedBox(width: 10)],
+        Expanded(child: InkBtn(tr('저장'), onTap: _save)),
+      ]),
+    ]);
+  }
 }
 
 /// 고정 지출 목록
@@ -549,7 +724,7 @@ class _FixedSheetState extends State<FixedSheet> {
               })),
           Act(Icons.add_rounded, tr('들어온 돈'), on: _income, onTap: () => setState(() {
                 _income = true;
-                _cat = '월급';
+                _cat = store.inCats.isEmpty ? '기타' : store.inCats.first;
               })),
         ]),
         const SizedBox(height: 12),
