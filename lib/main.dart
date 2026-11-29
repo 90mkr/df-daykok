@@ -8,6 +8,7 @@ import 'core/notes.dart';
 import 'core/store.dart';
 import 'core/theme.dart';
 import 'core/ui.dart';
+import 'core/weather.dart';
 import 'pages/alarm.dart';
 import 'pages/cal.dart';
 import 'pages/card.dart';
@@ -26,6 +27,7 @@ import 'pages/todo.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   store.skinOverride = Uri.base.queryParameters['skin'];
+  wxRegionOverride = Uri.base.queryParameters['region']; // 화면 확인용 ?region=US
   store.langOverride = Uri.base.queryParameters['lang']; // 화면 확인용 ?lang=en
   await store.load();
   store.onChanged = syncNotesSoon; // 자료가 바뀌면 알림 예약을 다시 맞춘다

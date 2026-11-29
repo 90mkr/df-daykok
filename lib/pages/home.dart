@@ -55,8 +55,9 @@ class _HomePageState extends State<HomePage> {
                 ),
               ]),
               // 날씨 한 줄 (누르면 자세히). 띠가 있는 테마에서는 띠 아래로 내린다
-              SizedBox(height: gSkin.bandFrom != null ? 32 : 16),
-              GestureDetector(
+              // 한국에서만 자동으로 나온다. 숨길 때는 빈칸 없이 아래를 당겨 올린다 (대표님 11-30)
+              if (wxOn) SizedBox(height: gSkin.bandFrom != null ? 32 : 16),
+              if (wxOn) GestureDetector(
                 onTap: () => openWeather(context),
                 behavior: HitTestBehavior.opaque,
                 child: Row(children: [
@@ -81,7 +82,7 @@ class _HomePageState extends State<HomePage> {
                   Icon(Icons.chevron_right_rounded, size: 17, color: kSub),
                 ]),
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: !wxOn && gSkin.bandFrom != null ? 34 : 22),
               QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) {
                 store.addMemo(t);
                 toast(context, tr('메모에 적었어요'));

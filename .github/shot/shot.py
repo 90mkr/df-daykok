@@ -11,9 +11,9 @@ log = []
 TABS = ["home", "memo", "todo", "cal", "keep", "dday", "alarm"]
 
 
-def shot(b, name, W, H, q, wait=8, after=None):
+def shot(b, name, W, H, q, wait=8, after=None, locale="ko-KR", tz="Asia/Seoul"):
     try:
-        ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+        ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale=locale, timezone_id=tz)
         pg = ctx.new_page()
         pg.on("console", lambda m: log.append(f"[{name} 콘솔] {m.text}"[:300]) if m.type == "error" else None)
         pg.goto(f"{URL}?open=1&{q}", wait_until="networkidle", timeout=90000)
@@ -230,6 +230,11 @@ with sync_playwright() as p:
         shot(b, f"phone_r_명함_{i}", 390, 844, f"all=1&tab=card&card={i}")
         shot(b, f"phone_r_명함로고_{i}", 390, 844, f"all=1&tab=card&card={i}&logo=1")
     shot(b, "phone_r_명함_빈", 390, 844, "all=1&tab=card")
+    # 날씨는 한국에서만: 한국 설정 · 미국 설정 · 한국 설정인데 해외에 있을 때
+    shot(b, "phone_t_날씨_한국", 390, 844, "tab=home")
+    shot(b, "phone_t_날씨_미국", 390, 844, "tab=home", locale="en-US", tz="America/New_York")
+    shot(b, "phone_t_날씨_한국폰_해외", 390, 844, "tab=home", tz="America/Los_Angeles")
+    shot(b, "phone_t_날씨_일본", 390, 844, "tab=home", locale="ja-JP", tz="Asia/Tokyo")
     shot(b, "phone_s_알림설정", 390, 844, "all=1&tab=home&demo=notes")
     shot(b, "phone_s_알림설정_영어", 390, 844, "all=1&tab=home&demo=notes&lang=en")
     shot(b, "phone_s_알림설정_검정", 390, 844, "all=1&tab=home&demo=notes&skin=noir")

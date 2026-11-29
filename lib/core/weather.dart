@@ -1,5 +1,6 @@
 // 날씨 — 고른 지역의 지금·시간별·이번 주. (시험 단계: 오픈메테오 무료 자료. 유료 출시 전 기상청 자료로 바꾼다)
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +21,26 @@ import 'store.dart';
   if (c >= 95) return (tr('천둥번개'), Icons.flash_on_outlined);
   return (tr('흐림'), Icons.cloud_outlined);
 }
+
+// ── 날씨를 보여 줄 곳 (대표님 11-30): 지금은 한국에서만, 전부 자동 (사용자가 켜거나 고를 것 없음).
+// 나중에 해외 날씨 제공처를 붙이면 kWxRegions 에 나라를 더하고, load() 에서 wxRegion() 값에 따라 제공처를 가른다.
+const kWxRegions = <String>{'KR'};
+String? wxRegionOverride; // 화면 확인용 (?region=US)
+
+/// 날씨를 보여 줄 나라 코드. 보여 주지 않을 곳이면 null.
+/// 휴대폰 나라 설정을 먼저 보고, 한국 설정이어도 지금 시각대가 한국(+9시간)이 아니면 한국 밖에 있는 것으로 본다(위치 권한 없이).
+String? wxRegion() {
+  final o = wxRegionOverride;
+  if (o != null) return kWxRegions.contains(o.toUpperCase()) ? o.toUpperCase() : null;
+  final l = PlatformDispatcher.instance.locale;
+  var c = (l.countryCode ?? '').toUpperCase();
+  if (c.isEmpty && l.languageCode == 'ko') c = 'KR'; // 나라 없이 언어만 주는 기기
+  if (!kWxRegions.contains(c)) return null;
+  if (c == 'KR' && DateTime.now().timeZoneOffset.inMinutes != 540) return null;
+  return c;
+}
+
+bool get wxOn => wxRegion() != null;
 
 class WxHour {
   final DateTime at;
@@ -70,6 +91,7 @@ class WxStore extends ChangeNotifier {
 
   /// 받아 오기 (같은 지역은 20분 안에 다시 받지 않음)
   Future<void> load({bool force = false}) async {
+    if (!wxOn) return; // 날씨를 보여 주지 않는 곳에서는 받아 오지도 않는다
     final key = '${store.placeLat},${store.placeLng}';
     if (loading) return;
     if (!force && data != null && key == _key && DateTime.now().difference(_at).inMinutes < 20) return;
