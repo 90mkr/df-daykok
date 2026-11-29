@@ -71,7 +71,9 @@ with sync_playwright() as p:
     shot(b, "phone_e_영어_알람", 390, 844, "all=1&tab=alarm&lang=en")
     pg = b.new_page(viewport={"width": 390, "height": 844})
     pg.goto(f"{URL}?all=1&tab=memo&lang=en", wait_until="networkidle", timeout=90000)
-    time.sleep(6)
+    time.sleep(4)
+    pg.mouse.click(150, 640)  # 내용을 만지면 탭이 줄어든다
+    time.sleep(1.5)
     pg.screenshot(path=f"{OUT}/phone_e_영어_접힘.png")
     pg.close()
     shot(b, "phone_f_가죽_홈", 390, 844, "all=1&tab=home&skin=leather")
@@ -83,7 +85,9 @@ with sync_playwright() as p:
     shot(b, "phone_f_가죽_알람", 390, 844, "all=1&tab=alarm&skin=leather")
     pg = b.new_page(viewport={"width": 390, "height": 844})
     pg.goto(f"{URL}?tab=memo&skin=leather", wait_until="networkidle", timeout=90000)
-    time.sleep(6)
+    time.sleep(4)
+    pg.mouse.click(150, 640)  # 내용을 만지면 탭이 줄어든다
+    time.sleep(1.5)
     pg.screenshot(path=f"{OUT}/phone_f_가죽_접힘.png")
     pg.close()
     shot(b, "tablet_f_가죽", 1180, 820, "all=1&tab=home&skin=leather")
@@ -104,7 +108,9 @@ with sync_playwright() as p:
     shot(b, "phone_h_파랑_일기", 390, 844, "all=1&tab=diary&skin=sky")
     pg = b.new_page(viewport={"width": 390, "height": 844})
     pg.goto(f"{URL}?tab=memo&skin=sky", wait_until="networkidle", timeout=90000)
-    time.sleep(6)
+    time.sleep(4)
+    pg.mouse.click(150, 640)  # 내용을 만지면 탭이 줄어든다
+    time.sleep(1.5)
     pg.screenshot(path=f"{OUT}/phone_h_파랑_접힘.png")
     pg.close()
 

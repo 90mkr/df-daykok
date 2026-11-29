@@ -22,7 +22,7 @@ class DayFrame extends StatefulWidget {
   State<DayFrame> createState() => _DayFrameState();
 }
 
-// 탭 숨김 (대표님 11-29): 탭은 손이 갈 때만 다 보이고, 잠깐 지나거나 종이를 만지면 종이가 넓어지며 탭은 반쯤만 남는다.
+// 탭 숨김 (대표님 11-29): 탭은 다 보이다가, 종이(내용)를 만지면 종이가 넓어지며 탭은 반쯤만 남는다. 저절로 줄지는 않는다.
 //   숨은 탭을 눌러도 한 번에 그 탭으로 가고, 그때 탭이 다시 다 나온다.
 class _DayFrameState extends State<DayFrame> {
   bool _open = true;
@@ -41,12 +41,9 @@ class _DayFrameState extends State<DayFrame> {
     super.dispose();
   }
 
+  // 시간이 지났다고 저절로 줄지는 않는다. 내용(종이)에 손이 갈 때만 줄어든다 (대표님 11-29)
   void _later() {
     _t?.cancel();
-    if (_keep) return;
-    _t = Timer(const Duration(milliseconds: 2600), () {
-      if (mounted) setState(() => _open = false);
-    });
   }
 
   void _show() {
