@@ -228,6 +228,7 @@ with sync_playwright() as p:
 
     for i in range(4):
         shot(b, f"phone_r_명함_{i}", 390, 844, f"all=1&tab=card&card={i}")
+        shot(b, f"phone_r_명함로고_{i}", 390, 844, f"all=1&tab=card&card={i}&logo=1")
     shot(b, "phone_r_명함_빈", 390, 844, "all=1&tab=card")
     shot(b, "phone_r_명함_영어", 390, 844, "all=1&tab=card&card=1&lang=en")
     shot(b, "phone_r_가계부_달러", 390, 844, "all=1&tab=money&cur=USD&lang=en", after=None)

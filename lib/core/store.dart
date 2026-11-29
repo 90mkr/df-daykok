@@ -100,8 +100,9 @@ class MyCard {
   String addr;
   List<String> links; // 홈페이지·SNS 주소
   int look; // 디자인 번호
-  MyCard({this.name = '', this.title = '', this.company = '', this.phone = '', this.email = '', this.addr = '', List<String>? links, this.look = 0}) : links = links ?? [];
-  Map<String, dynamic> toJson() => {'name': name, 'title': title, 'company': company, 'phone': phone, 'email': email, 'addr': addr, 'links': links, 'look': look};
+  String logo; // 로고 그림 (붙임 이름, 없으면 빈 글)
+  MyCard({this.name = '', this.title = '', this.company = '', this.phone = '', this.email = '', this.addr = '', List<String>? links, this.look = 0, this.logo = ''}) : links = links ?? [];
+  Map<String, dynamic> toJson() => {'name': name, 'title': title, 'company': company, 'phone': phone, 'email': email, 'addr': addr, 'links': links, 'look': look, 'logo': logo};
   static MyCard from(Map<String, dynamic> j) => MyCard(
       name: '${j['name'] ?? ''}',
       title: '${j['title'] ?? ''}',
@@ -110,7 +111,8 @@ class MyCard {
       email: '${j['email'] ?? ''}',
       addr: '${j['addr'] ?? ''}',
       links: [for (final l in (j['links'] as List? ?? const [])) '$l'],
-      look: (j['look'] as num?)?.toInt() ?? 0);
+      look: (j['look'] as num?)?.toInt() ?? 0,
+      logo: '${j['logo'] ?? ''}');
 }
 
 /// 장보기 한 줄

@@ -7,8 +7,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/att.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -43,20 +45,21 @@ class CardView extends StatelessWidget {
         final k = kCardLooks[c.look.clamp(0, kCardLooks.length - 1)];
         TextStyle st(double size, FontWeight wt, Color col, {double ls = -0.2}) => TextStyle(fontFamily: 'Pretendard', fontSize: size * u, fontWeight: wt, color: col, letterSpacing: ls * u * 0.1, height: 1.25, decoration: TextDecoration.none);
         final role = [c.title, c.company].where((e) => e.isNotEmpty).join(' · ');
-        Widget line(IconData i, String t) => Padding(
+        Widget line(int i, String t) => Padding(
               padding: EdgeInsets.only(top: 1.3 * u),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(i, size: 3.6 * u, color: k.accent),
+                CustomPaint(size: Size(3.6 * u, 3.6 * u), painter: _Mark(i, k.accent)),
                 SizedBox(width: 1.8 * u),
                 Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: st(3.5, FontWeight.w400, k.fg))),
               ]),
             );
         final contacts = <Widget>[
-          if (c.phone.isNotEmpty) line(Icons.call_outlined, c.phone),
-          if (c.email.isNotEmpty) line(Icons.mail_outline_rounded, c.email),
-          if (c.addr.isNotEmpty) line(Icons.place_outlined, c.addr),
-          for (final l in c.links.where((e) => e.isNotEmpty).take(2)) line(Icons.link_rounded, l.replaceFirst(RegExp(r'^https?://'), '')),
+          if (c.phone.isNotEmpty) line(0, fmtPhone(c.phone)),
+          if (c.email.isNotEmpty) line(1, c.email),
+          if (c.addr.isNotEmpty) line(2, c.addr),
+          for (final l in c.links.where((e) => e.isNotEmpty).take(2)) line(3, l.replaceFirst(RegExp(r'^https?://'), '')),
         ];
+        final hasLogo = c.logo.isNotEmpty;
         final head = Column(crossAxisAlignment: k.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(c.name.isEmpty ? tr('이름') : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: st(8.2, FontWeight.w700, c.name.isEmpty ? k.sub : k.fg, ls: -3)),
           if (role.isNotEmpty) Padding(padding: EdgeInsets.only(top: 0.8 * u), child: Text(role, maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: st(3.7, FontWeight.w300, k.sub))),
@@ -66,30 +69,142 @@ class CardView extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(color: k.bg, borderRadius: BorderRadius.circular(2.2 * u)),
             clipBehavior: Clip.antiAlias,
-            child: Row(children: [
-              if (k.band) Container(width: 3.2 * u, color: k.accent),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(7.5 * u, 7 * u, 7 * u, 6.5 * u),
-                  child: Column(crossAxisAlignment: k.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-                    head,
-                    const Spacer(),
-                    if (!k.band && !k.center) Container(width: 9 * u, height: 0.5 * u, color: k.accent, margin: EdgeInsets.only(bottom: 1.6 * u)),
-                    ...contacts,
-                  ]),
-                ),
+            child: Stack(children: [
+              Positioned.fill(
+                child: Row(children: [
+                  if (k.band) Container(width: 3.2 * u, color: k.accent),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(7.5 * u, 7 * u, 7 * u, 6.5 * u),
+                      child: Column(crossAxisAlignment: k.center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+                        // 로고가 있으면 이름이 로고와 겹치지 않게 자리를 비운다
+                        Padding(padding: EdgeInsets.only(right: hasLogo && !k.center ? 27 * u : 0, left: 0).add(EdgeInsets.symmetric(horizontal: hasLogo && k.center ? 22 * u : 0)), child: head),
+                        const Spacer(),
+                        if (!k.band && !k.center) Container(width: 9 * u, height: 0.5 * u, color: k.accent, margin: EdgeInsets.only(bottom: 1.6 * u)),
+                        ...contacts,
+                      ]),
+                    ),
+                  ),
+                ]),
               ),
+              // 로고 (오른쪽 위)
+              if (hasLogo) Positioned(top: 6.5 * u, right: 7 * u, width: 24 * u, height: 12 * u, child: _Logo(c.logo)),
             ]),
           ),
         );
       });
 }
 
+/// 전화번호를 보기 좋게 끊는다 (숫자만 적은 한국 번호일 때만 · 그 밖은 적은 그대로)
+String fmtPhone(String s) {
+  final t = s.trim();
+  if (!RegExp(r'^\d{8,11}$').hasMatch(t)) return t;
+  String cut(int a, int b) => '${t.substring(0, a)}-${t.substring(a, b)}-${t.substring(b)}';
+  if (t.length == 8 && RegExp(r'^1[5-8]').hasMatch(t)) return '${t.substring(0, 4)}-${t.substring(4)}';
+  if (t.startsWith('02')) {
+    if (t.length == 9) return cut(2, 5);
+    if (t.length == 10) return cut(2, 6);
+    return t;
+  }
+  if (t.startsWith('0')) {
+    if (t.length == 10) return cut(3, 6);
+    if (t.length == 11) return cut(3, 7);
+  }
+  return t;
+}
+
+/// 명함의 작은 그림 (가는 선으로 직접 그린다 — 그림으로 보낼 때도 빠지지 않게). 0 전화 · 1 메일 · 2 위치 · 3 홈페이지
+class _Mark extends CustomPainter {
+  final int kind;
+  final Color color;
+  const _Mark(this.kind, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.075
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    Offset o(double x, double y) => Offset(w * x, w * y);
+    switch (kind) {
+      case 0: // 휴대폰
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(w * 0.27, w * 0.08, w * 0.73, w * 0.92), Radius.circular(w * 0.1)), p);
+        canvas.drawLine(o(0.44, 0.76), o(0.56, 0.76), p);
+        break;
+      case 1: // 봉투
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(w * 0.08, w * 0.2, w * 0.92, w * 0.8), Radius.circular(w * 0.07)), p);
+        canvas.drawPath(Path()..moveTo(w * 0.12, w * 0.28)..lineTo(w * 0.5, w * 0.56)..lineTo(w * 0.88, w * 0.28), p);
+        break;
+      case 2: // 위치 핀
+        canvas.drawPath(
+            Path()
+              ..moveTo(w * 0.5, w * 0.94)
+              ..cubicTo(w * 0.3, w * 0.7, w * 0.18, w * 0.56, w * 0.18, w * 0.4)
+              ..arcToPoint(o(0.82, 0.4), radius: Radius.circular(w * 0.32))
+              ..cubicTo(w * 0.82, w * 0.56, w * 0.7, w * 0.7, w * 0.5, w * 0.94)
+              ..close(),
+            p);
+        canvas.drawCircle(o(0.5, 0.4), w * 0.1, p);
+        break;
+      default: // 지구 (홈페이지)
+        canvas.drawCircle(o(0.5, 0.5), w * 0.41, p);
+        canvas.drawLine(o(0.09, 0.5), o(0.91, 0.5), p);
+        canvas.drawOval(Rect.fromLTRB(w * 0.32, w * 0.09, w * 0.68, w * 0.91), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Mark old) => old.kind != kind || old.color != color;
+}
+
+/// 명함 로고 (칸 안에서 오른쪽 위에 맞춰, 잘리지 않게)
+class _Logo extends StatefulWidget {
+  final String id;
+  const _Logo(this.id);
+  @override
+  State<_Logo> createState() => _LogoState();
+}
+
+class _LogoState extends State<_Logo> {
+  late Future<Uint8List?> _f = getAtt(widget.id);
+  @override
+  void didUpdateWidget(_Logo old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) _f = getAtt(widget.id);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+        future: _f,
+        builder: (c, s) {
+          final b = s.data;
+          if (b == null) return const SizedBox.shrink();
+          return Image.memory(b, fit: BoxFit.contain, alignment: Alignment.topRight, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink());
+        },
+      );
+}
+
+/// 화면 확인용 예시 로고
+Future<String?> demoLogo() async {
+  final r = ui.PictureRecorder();
+  final cv = Canvas(r);
+  cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 20, 120, 120), const Radius.circular(26)), Paint()..color = const Color(0xFF2456E6));
+  cv.drawCircle(const Offset(60, 80), 30, Paint()..color = const Color(0xFFFFFFFF));
+  final tp = TextPainter(text: const TextSpan(text: 'MOA', style: TextStyle(fontSize: 86, fontWeight: FontWeight.w800, color: Color(0xFF1B2437), letterSpacing: -3)), textDirection: TextDirection.ltr)..layout();
+  tp.paint(cv, const Offset(140, 26));
+  final img = await r.endRecording().toImage(360, 160);
+  final d = await img.toByteData(format: ui.ImageByteFormat.png);
+  if (d == null) return null;
+  return putAtt(d.buffer.asUint8List(), 'p');
+}
+
 /// 글로 보낼 때의 내용 (전화·주소가 눌린다)
 String cardText(MyCard c) => [
       [c.name, if (c.title.isNotEmpty) c.title].join(' '),
       if (c.company.isNotEmpty) c.company,
-      if (c.phone.isNotEmpty) c.phone,
+      if (c.phone.isNotEmpty) fmtPhone(c.phone),
       if (c.email.isNotEmpty) c.email,
       if (c.addr.isNotEmpty) c.addr,
       ...c.links.where((e) => e.isNotEmpty),
@@ -267,8 +382,62 @@ class _CardSheetState extends State<CardSheet> {
     Navigator.pop(context);
   }
 
+  bool _picking = false;
+
+  Future<void> _pickLogo() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      // 줄이기만 하고 다시 눌러 담지 않는다 (바탕이 투명한 로고가 그대로 남게)
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900);
+      final b = await x?.readAsBytes();
+      if (b != null) {
+        final id = await putAtt(b, 'p');
+        if (!mounted) return;
+        if (id == null) {
+          toast(context, tr('저장하지 못했어요'));
+        } else {
+          final old = c.logo;
+          setState(() => c.logo = id);
+          store.changed();
+          if (old.isNotEmpty) dropAtt(old);
+        }
+      }
+    } catch (_) {
+      if (mounted) toast(context, tr('사진을 불러오지 못했어요'));
+    }
+    _picking = false;
+  }
+
+  void _dropLogo() {
+    final old = c.logo;
+    setState(() => c.logo = '');
+    store.changed();
+    if (old.isNotEmpty) dropAtt(old);
+  }
+
   @override
   Widget build(BuildContext context) => SheetBody(title: tr('명함'), thin: tr('내 정보'), children: [
+        // 로고
+        Row(children: [
+          GestureDetector(
+            onTap: _pickLogo,
+            child: Container(
+              width: 92,
+              height: 52,
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+              alignment: Alignment.center,
+              child: c.logo.isEmpty ? Text(tr('로고'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: kMute)) : AttImage(c.logo, fit: BoxFit.contain),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Act(Icons.image_outlined, c.logo.isEmpty ? tr('로고 넣기') : tr('로고 바꾸기'), onTap: _pickLogo),
+          if (c.logo.isNotEmpty) ...[const SizedBox(width: 8), Act(Icons.close_rounded, tr('빼기'), onTap: _dropLogo)],
+        ]),
+        const SizedBox(height: 6),
+        Text(tr('로고는 명함 오른쪽 위에 들어갑니다. 바탕이 투명한 그림이 가장 깔끔해요.'), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kMute)),
+        const SizedBox(height: 14),
         Field(controller: _name, hint: tr('이름'), bold: true, autofocus: c.name.isEmpty),
         const SizedBox(height: 8),
         Row(children: [

@@ -159,7 +159,15 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       gCur = curOf(store.curCode);
     }
     if (q['demo'] == 'card' || q['card'] != null) {
-      store.card = MyCard(name: '홍길동', title: '대표', company: '모아상사', phone: '010-1234-5678', email: 'hello@example.com', addr: '서울 중구 세종대로 1', links: ['https://example.com', 'https://instagram.com/example'], look: int.tryParse(q['card'] ?? '') ?? 0);
+      store.card = MyCard(name: '홍길동', title: '대표', company: '모아상사', phone: '01012345678', email: 'hello@example.com', addr: '서울 중구 세종대로 1', links: ['https://example.com', 'https://instagram.com/example'], look: int.tryParse(q['card'] ?? '') ?? 0);
+      if (q['logo'] == '1') {
+        demoLogo().then((id) {
+          if (id != null) {
+            store.card.logo = id;
+            store.changed();
+          }
+        });
+      }
     }
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
