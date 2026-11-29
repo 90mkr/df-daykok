@@ -21,7 +21,7 @@ class DayFrame extends StatefulWidget {
 }
 
 // 탭 숨김 (대표님 11-29): 탭은 손이 갈 때만 다 보이고, 잠깐 지나거나 종이를 만지면 종이가 넓어지며 탭은 반쯤만 남는다.
-//   숨은 탭 쪽을 누르면 먼저 다시 나오고(이때는 넘어가지 않음), 나온 상태에서 누르면 그 탭으로 간다.
+//   숨은 탭을 눌러도 한 번에 그 탭으로 가고, 그때 탭이 다시 다 나온다.
 class _DayFrameState extends State<DayFrame> {
   bool _open = true;
   Timer? _t;
@@ -87,12 +87,9 @@ class _DayFrameState extends State<DayFrame> {
                     for (var i = 0; i < tabs.length; i++)
                       GestureDetector(
                         onTap: () {
-                          if (!_open) {
-                            _show();
-                            return;
-                          }
+                          // 숨어 있어도 한 번에: 탭이 다시 나오면서 그 탭으로 넘어간다 (대표님 11-29)
+                          _show();
                           widget.onTab(i);
-                          _later();
                         },
                         behavior: HitTestBehavior.opaque,
                         child: AnimatedContainer(
@@ -127,12 +124,8 @@ class _DayFrameState extends State<DayFrame> {
                   bottom: 18,
                   child: GestureDetector(
                     onTap: () {
-                      if (!_open) {
-                        _show();
-                        return;
-                      }
+                      _show();
                       widget.onMore();
-                      _later();
                     },
                     behavior: HitTestBehavior.opaque,
                     child: Container(
