@@ -184,7 +184,7 @@ class _MoneyPageState extends State<MoneyPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head(tr('가계부'), thin: '${_month.year}. ${_month.month}', right: Row(mainAxisSize: MainAxisSize.min, children: [
+              Head(tr('입출금'), thin: '${_month.year}. ${_month.month}', right: Row(mainAxisSize: MainAxisSize.min, children: [
                 _Arrow(Icons.chevron_left_rounded, () => setState(() => _month = DateTime(_month.year, _month.month - 1))),
                 _Arrow(Icons.chevron_right_rounded, isNow ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1))),
                 // 가계부 전용 설정 (예산·분류·결제 수단·고정 지출)
@@ -383,7 +383,7 @@ class _MoneySheetState extends State<MoneySheet> {
   @override
   Widget build(BuildContext context) {
     final d = parseYmd(_day);
-    return SheetBody(title: tr('가계부'), thin: _income ? tr('들어온 돈') : tr('쓴 돈'), children: [
+    return SheetBody(title: tr('입출금'), thin: _income ? tr('들어온 돈') : tr('쓴 돈'), children: [
       Wrap(spacing: 8, runSpacing: 8, children: [
         Act(Icons.remove_rounded, tr('쓴 돈'), on: !_income, onTap: () => setState(() {
               _income = false;
@@ -506,7 +506,7 @@ class _MoneySetPageState extends State<MoneySetPage> {
               listenable: store,
               builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(22, 14, 22, 40), children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(tr('가계부 설정'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -1.1, height: 1.1)),
+                  Text(tr('입출금 설정'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -1.1, height: 1.1)),
                   const Spacer(),
                   IconButton(
                       onPressed: () {
@@ -531,7 +531,7 @@ class _MoneySetPageState extends State<MoneySetPage> {
                 ..._catList(false),
                 _title(tr('수입 분류'), ''),
                 ..._catList(true),
-                _title(tr('결제 수단'), tr('누르면 지워집니다. 가계부를 적을 때 고를 수 있어요.')),
+                _title(tr('결제 수단'), tr('누르면 지워집니다. 입출금을 적을 때 고를 수 있어요.')),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final p in store.pays)
                     Act(payIconOf(p), tr(p), onTap: () async {
@@ -651,7 +651,7 @@ class FixedListSheet extends StatelessWidget {
           final list = [...store.fixeds]..sort((a, b) => a.day.compareTo(b.day));
           final sum = list.where((f) => !f.income).fold<int>(0, (s, f) => s + f.amount);
           return SheetBody(title: tr('고정 지출'), thin: list.isEmpty ? null : tr('매달 {0}', [won(sum)]), children: [
-            Text(ka(tr('월세·통신비·보험처럼 매달 나가는 돈을 넣어 두세요. 정한 날이 되면 가계부에 저절로 들어갑니다.')), style: TextStyle(fontSize: 12, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+            Text(ka(tr('월세·통신비·보험처럼 매달 나가는 돈을 넣어 두세요. 정한 날이 되면 입출금에 저절로 들어갑니다.')), style: TextStyle(fontSize: 12, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
             const SizedBox(height: 8),
             for (final f in list)
               GestureDetector(

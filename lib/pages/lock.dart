@@ -212,7 +212,7 @@ class _LockSettingsState extends State<LockSettings> {
         Text(
             ka(store.hasPin
                 ? tr('잠근 것은 비밀번호를 눌러야 보입니다. 앱을 내려놓으면 다시 잠겨요. 비밀번호는 이 기기에만 있어서, 잊으면 찾아 드릴 수 없어요.')
-                : tr('비밀번호를 정하면 앱 전체나, 일기·가계부처럼 고른 기능만 잠글 수 있어요.')),
+                : tr('비밀번호를 정하면 앱 전체나, 일기·입출금처럼 고른 기능만 잠글 수 있어요.')),
             style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
         const SizedBox(height: 8),
         if (!store.hasPin)
