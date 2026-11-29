@@ -57,25 +57,17 @@ const kCatIconSet = <String, IconData>{
 IconData catIconOf(String cat) => kCatIconSet[store.catIcons[cat]] ?? _catIcons[cat] ?? Icons.label_outline_rounded;
 IconData payIconOf(String pay) => _payIcons[pay] ?? Icons.account_balance_wallet_outlined;
 
-/// 1234567 → 1,234,567
-String won(int n) {
-  final s = n.abs().toString();
-  final b = StringBuffer(n < 0 ? '-' : '');
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
-
 /// 「점심 8000」「8,000 점심」「택시 1만」… 에서 금액과 글을 나눈다. 숫자가 없으면 null.
 (int, String)? parseMoney(String raw) {
-  final m = RegExp(r'(\d[\d,]*)\s*(만|천)?\s*(원)?').allMatches(raw).toList();
+  final m = RegExp(r'(\d[\d.,]*)\s*(만|천)?\s*(원)?').allMatches(raw).toList();
   if (m.isEmpty) return null;
   final hit = m.last;
-  var n = int.tryParse(hit.group(1)!.replaceAll(',', '')) ?? 0;
-  if (hit.group(2) == '만') n *= 10000;
-  if (hit.group(2) == '천') n *= 1000;
+  var n = parseAmt(hit.group(1)!);
+  // 「1만」「5천」은 원화에서만
+  if (gCur.code == 'KRW') {
+    if (hit.group(2) == '만') n *= 10000;
+    if (hit.group(2) == '천') n *= 1000;
+  }
   if (n <= 0) return null;
   final text = (raw.substring(0, hit.start) + raw.substring(hit.end)).trim();
   return (n, text);
@@ -83,23 +75,24 @@ String won(int n) {
 
 /// 적은 글로 분류 짐작 (틀리면 눌러서 바꾸면 된다). 지운 분류로는 짐작하지 않는다.
 String guessCat(String t) {
-  bool has(List<String> w) => w.any(t.contains);
+  final low = t.toLowerCase();
+  bool has(List<String> w) => w.any(low.contains);
   String g = '기타';
-  if (has(['커피', '카페', '빵', '간식', '음료', '디저트'])) {
+  if (has(['커피', '카페', '빵', '간식', '음료', '디저트', 'coffee', 'cafe', 'snack', 'tea', 'bakery', 'dessert'])) {
     g = '카페·간식';
-  } else if (has(['마트', '장보기', '시장', '편의점'])) {
+  } else if (has(['마트', '장보기', '시장', '편의점', 'grocer', 'market', 'supermarket'])) {
     g = '장보기';
-  } else if (has(['버스', '지하철', '택시', '주유', '기름', '주차', '교통'])) {
+  } else if (has(['버스', '지하철', '택시', '주유', '기름', '주차', '교통', 'bus', 'subway', 'metro', 'taxi', 'uber', 'gas', 'fuel', 'parking', 'train'])) {
     g = '교통';
-  } else if (has(['병원', '약국', '약', '치과'])) {
+  } else if (has(['병원', '약국', '약', '치과', 'doctor', 'pharmacy', 'dentist', 'hospital', 'medicine'])) {
     g = '병원·약';
-  } else if (has(['영화', '책', '공연', '여행', '게임'])) {
+  } else if (has(['영화', '책', '공연', '여행', '게임', 'movie', 'book', 'concert', 'trip', 'game'])) {
     g = '문화·여가';
-  } else if (has(['옷', '신발', '쇼핑'])) {
+  } else if (has(['옷', '신발', '쇼핑', 'clothes', 'shoes', 'shopping'])) {
     g = '쇼핑';
-  } else if (has(['관리비', '전기', '가스', '수도', '통신', '월세', '세제', '휴지'])) {
+  } else if (has(['관리비', '전기', '가스', '수도', '통신', '월세', '세제', '휴지', 'rent', 'electric', 'water', 'internet', 'phone', 'utilit'])) {
     g = '생활';
-  } else if (has(['점심', '저녁', '아침', '밥', '식사', '배달', '치킨', '회식'])) {
+  } else if (has(['점심', '저녁', '아침', '밥', '식사', '배달', '치킨', '회식', 'lunch', 'dinner', 'breakfast', 'meal', 'pizza', 'restaurant', 'food'])) {
     g = '식비';
   }
   // 내가 만든 분류 이름이 글에 들어 있으면 그것이 먼저
@@ -205,8 +198,9 @@ class _MoneyPageState extends State<MoneyPage> {
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(children: [
+                  if (gCur.before) TextSpan(text: '${gCur.sym} ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w300, color: kSub)),
                   TextSpan(text: won(budget > 0 ? left : out), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.6)),
-                  TextSpan(text: tr(' 원'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
+                  if (!gCur.before) TextSpan(text: ' ${gCur.sym}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
                 ]),
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(color: budget > 0 && left < 0 ? kRed : kInk, height: 1.1),
@@ -343,7 +337,7 @@ class MoneySheet extends StatefulWidget {
 }
 
 class _MoneySheetState extends State<MoneySheet> {
-  late final _amt = TextEditingController(text: widget.m.amount > 0 ? '${widget.m.amount}' : '');
+  late final _amt = TextEditingController(text: editAmt(widget.m.amount));
   late final _memo = TextEditingController(text: widget.m.memo);
   late bool _income = widget.m.income;
   late String _cat = widget.m.cat;
@@ -364,7 +358,7 @@ class _MoneySheetState extends State<MoneySheet> {
   }
 
   void _save() {
-    final n = int.tryParse(_amt.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final n = parseAmt(_amt.text);
     if (n <= 0) {
       toast(context, tr('금액을 적어 주세요'));
       return;
@@ -432,7 +426,7 @@ class MoneySetPage extends StatefulWidget {
 }
 
 class _MoneySetPageState extends State<MoneySetPage> {
-  late final _b = TextEditingController(text: store.budget > 0 ? '${store.budget}' : '');
+  late final _b = TextEditingController(text: editAmt(store.budget));
 
   @override
   void dispose() {
@@ -441,7 +435,7 @@ class _MoneySetPageState extends State<MoneySetPage> {
   }
 
   void _saveBudget() {
-    final v = int.tryParse(_b.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final v = parseAmt(_b.text);
     if (v == store.budget) return;
     store.budget = v;
     store.changed();
@@ -521,8 +515,18 @@ class _MoneySetPageState extends State<MoneySetPage> {
                       },
                       icon: Icon(Icons.close_rounded, color: kInk, size: 24)),
                 ]),
+                _title(tr('통화'), tr('처음에는 휴대폰 지역에 맞춰 잡습니다. 바꿔도 적어 둔 숫자는 그대로예요.')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final c in kCurs)
+                    Act(Icons.payments_outlined, '${c.sym} ${tr(c.name)}', on: store.curCode == c.code, onTap: () {
+                      _saveBudget();
+                      store.setCur(c.code);
+                      _b.text = editAmt(store.budget);
+                      setState(() {});
+                    }),
+                ]),
                 _title(tr('한 달 예산'), tr('정해 두면 남은 돈과 하루에 쓸 수 있는 돈을 보여 드려요. 비워 두면 쓴 돈만 보입니다.')),
-                Field(controller: _b, hint: tr('예: 1500000'), bold: true, number: true),
+                Field(controller: _b, hint: cur(parseAmt(gCur.dec == 0 ? (gCur.code == 'KRW' ? '1500000' : '200000') : '2000')), bold: true, number: true),
                 _title(tr('지출 분류'), tr('눌러서 이름·그림을 고치고, 화살표로 순서를 바꿉니다. 이름을 바꾸면 이미 적은 내용도 함께 바뀌어요.')),
                 ..._catList(false),
                 _title(tr('수입 분류'), ''),
@@ -681,7 +685,7 @@ class FixedSheet extends StatefulWidget {
 }
 
 class _FixedSheetState extends State<FixedSheet> {
-  late final _amt = TextEditingController(text: widget.f.amount > 0 ? '${widget.f.amount}' : '');
+  late final _amt = TextEditingController(text: editAmt(widget.f.amount));
   late final _memo = TextEditingController(text: widget.f.memo);
   late bool _income = widget.f.income;
   late String _cat = widget.f.cat;
@@ -696,7 +700,7 @@ class _FixedSheetState extends State<FixedSheet> {
   }
 
   void _save() {
-    final n = int.tryParse(_amt.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final n = parseAmt(_amt.text);
     if (n <= 0) {
       toast(context, tr('금액을 적어 주세요'));
       return;

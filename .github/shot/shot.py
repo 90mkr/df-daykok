@@ -226,9 +226,34 @@ with sync_playwright() as p:
     shot(b, "phone_p_설정_잠금전", 390, 844, "tab=home&pin=1234&lock=diary&icons=diary", after=None)
     shot(b, "phone_p_설정_잠금0", 390, 844, "tab=home", after=lockset)
 
-    shot(b, "phone_q_인트로", 390, 844, "intro=1")
-    shot(b, "small_q_인트로", 360, 640, "intro=1")
-    shot(b, "tablet_q_인트로", 1180, 820, "intro=1")
+    for i in range(4):
+        shot(b, f"phone_r_명함_{i}", 390, 844, f"all=1&tab=card&card={i}")
+    shot(b, "phone_r_명함_빈", 390, 844, "all=1&tab=card")
+    shot(b, "phone_r_명함_영어", 390, 844, "all=1&tab=card&card=1&lang=en")
+    shot(b, "phone_r_가계부_달러", 390, 844, "all=1&tab=money&cur=USD&lang=en", after=None)
+    shot(b, "phone_r_가계부_유로", 390, 844, "all=1&tab=money&cur=EUR&lang=en", after=None)
+
+    def usd(pg):
+        for w in ["lunch 12.50", "coffee 4.5", "rent 1,200"]:
+            pg.mouse.click(150, 113)
+            pg.keyboard.type(w, delay=5)
+            pg.keyboard.press("Enter")
+            time.sleep(0.6)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_r_가계부_달러_적은뒤.png")
+
+    shot(b, "phone_r_가계부_달러0", 390, 844, "all=1&tab=money&cur=USD&lang=en", after=usd)
+
+    def eur(pg):
+        for w in ["lunch 12,50", "taxi 1.234,5"]:
+            pg.mouse.click(150, 113)
+            pg.keyboard.type(w, delay=5)
+            pg.keyboard.press("Enter")
+            time.sleep(0.6)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_r_가계부_유로_적은뒤.png")
+
+    shot(b, "phone_r_가계부_유로0", 390, 844, "all=1&tab=money&cur=EUR&lang=en", after=eur)
 
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)

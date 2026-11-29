@@ -1,13 +1,15 @@
-// 데이콕 자료 — 지금은 이 기기 안에만 저장한다 (PC·휴대폰 맞추기는 다음 단계)
+// 모아비즈 자료 — 지금은 이 기기 안에만 저장한다 (PC·휴대폰 맞추기는 다음 단계)
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cur.dart';
 import 'l10n.dart';
 import 'lunar.dart';
 import 'skin.dart';
 
+export 'cur.dart';
 export 'l10n.dart';
 
 // ── 날짜 도우미
@@ -86,6 +88,29 @@ class Diary {
   Map<String, dynamic> toJson() => {'id': id, 'day': day, 'text': text, 'mood': mood, 'at': at, if (atts.isNotEmpty) 'atts': atts};
   static Diary from(Map<String, dynamic> j) => Diary(
       id: '${j['id']}', day: '${j['day'] ?? ''}', text: '${j['text'] ?? ''}', mood: (j['mood'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt() ?? 0, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
+}
+
+/// 내 명함
+class MyCard {
+  String name;
+  String title;
+  String company;
+  String phone;
+  String email;
+  String addr;
+  List<String> links; // 홈페이지·SNS 주소
+  int look; // 디자인 번호
+  MyCard({this.name = '', this.title = '', this.company = '', this.phone = '', this.email = '', this.addr = '', List<String>? links, this.look = 0}) : links = links ?? [];
+  Map<String, dynamic> toJson() => {'name': name, 'title': title, 'company': company, 'phone': phone, 'email': email, 'addr': addr, 'links': links, 'look': look};
+  static MyCard from(Map<String, dynamic> j) => MyCard(
+      name: '${j['name'] ?? ''}',
+      title: '${j['title'] ?? ''}',
+      company: '${j['company'] ?? ''}',
+      phone: '${j['phone'] ?? ''}',
+      email: '${j['email'] ?? ''}',
+      addr: '${j['addr'] ?? ''}',
+      links: [for (final l in (j['links'] as List? ?? const [])) '$l'],
+      look: (j['look'] as num?)?.toInt() ?? 0);
 }
 
 /// 장보기 한 줄
@@ -287,7 +312,28 @@ class Store extends ChangeNotifier {
   final shops = <Shop>[];
   final shopHist = <String, int>{}; // 산 적 있는 것: 이름 → 횟수
   final moneys = <Money>[];
+  MyCard card = MyCard();
   final fixeds = <Fixed>[];
+  String curCode = guessCur(); // 통화 (cur.dart). 처음에는 휴대폰 지역으로 짐작
+
+  /// 통화 바꾸기. 소수 자리가 다르면 이미 적은 금액의 자릿수를 맞춘다 (8000원 → 8000.00달러가 아니라 숫자는 그대로 8,000)
+  void setCur(String code) {
+    final from = gCur;
+    final to = curOf(code);
+    if (from.code == to.code) return;
+    int conv(int v) => to.unit >= from.unit ? v * (to.unit ~/ from.unit) : v ~/ (from.unit ~/ to.unit);
+    for (final m in moneys) {
+      m.amount = conv(m.amount);
+    }
+    for (final f in fixeds) {
+      f.amount = conv(f.amount);
+    }
+    budget = conv(budget);
+    curCode = code;
+    gCur = to;
+    changed();
+  }
+
   int budget = 0; // 한 달 예산 (0 = 안 정함)
   String lastPay = ''; // 마지막에 고른 결제 수단 (다음에 적을 때 그대로)
   static const defaultOutCats = ['식비', '카페·간식', '장보기', '교통', '생활', '쇼핑', '병원·약', '문화·여가', '기타'];
@@ -374,6 +420,7 @@ class Store extends ChangeNotifier {
     try {
       _sp = await SharedPreferences.getInstance();
       lang = langOverride ?? _sp!.getString('dk_lang') ?? 'auto';
+      gCur = curOf(curCode);
       gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
       skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
       gSkin = skinOf(skin);
@@ -432,11 +479,14 @@ class Store extends ChangeNotifier {
     moneys
       ..clear()
       ..addAll(mo);
+    card = MyCard.from(Map<String, dynamic>.from((j['card'] as Map?) ?? const {}));
     final fx = rows('fixeds').map(Fixed.from).toList();
     fixeds
       ..clear()
       ..addAll(fx);
     final ms = Map<String, dynamic>.from((j['moneySet'] as Map?) ?? const {});
+    curCode = '${ms['cur'] ?? (moneys.isEmpty && fixeds.isEmpty ? guessCur() : 'KRW')}';
+    gCur = curOf(curCode);
     budget = (ms['budget'] as num?)?.toInt() ?? 0;
     lastPay = '${ms['lastPay'] ?? ''}';
     final oc = [for (final c in (ms['outCats'] as List? ?? const [])) '$c'];
@@ -473,8 +523,9 @@ class Store extends ChangeNotifier {
         'shops': [for (final e in shops) e.toJson()],
         'shopHist': shopHist,
         'moneys': [for (final e in moneys) e.toJson()],
+        'card': card.toJson(),
         'fixeds': [for (final e in fixeds) e.toJson()],
-        'moneySet': {'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
+        'moneySet': {'cur': curCode, 'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
@@ -819,20 +870,20 @@ class Store extends ChangeNotifier {
     final n = DateTime.now();
     final t = n.millisecondsSinceEpoch;
     memos.addAll([
-      Memo(id: newId(), text: tr('데이콕에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
+      Memo(id: newId(), text: tr('모아비즈에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
       Memo(id: newId(), text: tr('메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.'), at: t - 2 * 60000),
       Memo(id: newId(), text: tr('오른쪽 색인 탭으로 할 일, 일정, 보관함을 오갑니다.'), at: t - 60000),
     ]);
     todos.addAll([
       Todo(id: newId(), text: tr('첫 메모 적어 보기'), at: t - 3000),
       Todo(id: newId(), text: tr('보관함에 자주 꺼내 보는 것 넣기'), at: t - 2000),
-      Todo(id: newId(), text: tr('데이콕 설치하기'), at: t - 4000, done: true, doneAt: t - 1000),
+      Todo(id: newId(), text: tr('모아비즈 설치하기'), at: t - 4000, done: true, doneAt: t - 1000),
     ]);
     plans.addAll([
-      Plan(id: newId(), title: tr('데이콕 쓰기 시작한 날'), day: ymd(n)),
+      Plan(id: newId(), title: tr('모아비즈 쓰기 시작한 날'), day: ymd(n)),
     ]);
     annivs.addAll([
-      Anniv(id: newId(), title: tr('데이콕 시작한 날'), day: ymd(n), yearly: true),
+      Anniv(id: newId(), title: tr('모아비즈 시작한 날'), day: ymd(n), yearly: true),
       Anniv(id: newId(), title: tr('새해 첫날'), day: '${n.year + 1}-01-01', yearly: true),
       Anniv(id: newId(), title: tr('설날'), day: '2000-01-01', yearly: true, lunar: true),
     ]);

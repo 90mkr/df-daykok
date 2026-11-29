@@ -179,7 +179,7 @@ class _HomePageState extends State<HomePage> {
               ],
               if (store.shows('money')) ...[
                 Sec(tr('가계부'), thin: monthName(now.month), more: tr('전체'), onMore: () => jumpTo('money')),
-                _Line(left: tr('쓴 돈'), leftColor: kBlue, text: '${won(store.spentIn(now))}${tr(' 원')}', onTap: () => jumpTo('money')),
+                _Line(left: tr('쓴 돈'), leftColor: kBlue, text: cur(store.spentIn(now)), onTap: () => jumpTo('money')),
               ],
 
               // 오늘 일기 (일기 탭을 켠 경우)

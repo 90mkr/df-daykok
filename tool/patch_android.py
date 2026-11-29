@@ -4,7 +4,7 @@ import re
 import sys
 
 path = "android/app/src/main/AndroidManifest.xml"
-label = sys.argv[1] if len(sys.argv) > 1 else "데이콕"
+label = sys.argv[1] if len(sys.argv) > 1 else "모아비즈"
 s = open(path, encoding="utf-8").read()
 if "android.permission.INTERNET" not in s:
     s = s.replace("<application", '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)

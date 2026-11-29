@@ -122,7 +122,7 @@ class Field extends StatelessWidget {
           autofocus: autofocus,
           minLines: minLines,
           maxLines: maxLines,
-          keyboardType: number ? TextInputType.number : (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
+          keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
           style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
           decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: TextStyle(color: kMute, fontWeight: FontWeight.w400)),
         ),

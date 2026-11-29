@@ -19,6 +19,7 @@ const kFeats = <Feat>[
   Feat('keep', '보관', '지우지 않고 꺼내 보는 것', Icons.folder_outlined, Color(0xFFE4D4F4)),
   Feat('shop', '장보기', '살 것 적고, 담으면 누르기', Icons.shopping_basket_outlined, Color(0xFFFCE3A6)),
   Feat('money', '가계부', '쓴 돈 적고 달마다 보기', Icons.account_balance_wallet_outlined, Color(0xFFC9EBE4)),
+  Feat('card', '명함', '내 명함 만들어 보내기', Icons.badge_outlined, Color(0xFFD6E4F7)),
   Feat('dday', '기념일', '생일·디데이 남은 날', Icons.cake_outlined, Color(0xFFFFDDBF)),
   Feat('alarm', '알람', '시간 맞춰 알려 주기', Icons.notifications_none_rounded, Color(0xFFD3DBF6)),
 ];

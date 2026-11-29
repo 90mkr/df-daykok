@@ -6,7 +6,7 @@ import shutil
 import sys
 
 what = set(sys.argv[1:]) or {"web", "android"}
-APP = "데이콕"
+APP = "모아비즈"
 BG = "#F0F1F3"  # 첫 화면 바탕
 
 if "web" in what and os.path.isdir("web"):
