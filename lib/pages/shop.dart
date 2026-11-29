@@ -26,7 +26,7 @@ class _ShopPageState extends State<ShopPage> {
             children: [
               Head(tr('장보기'), thin: open.isEmpty ? (done.isEmpty ? '' : tr('다 담았어요')) : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),
-              QuickInput(hint: tr('살 것 적기 (예: 우유 2개)'), onSubmit: (t) => store.addShop(t)),
+              QuickInput(hint: tr('예: 우유 2개'), onSubmit: (t) => store.addShop(t)),
               // 자주 사는 것: 누르면 바로 목록에
               if (often.isNotEmpty) ...[
                 const SizedBox(height: 12),

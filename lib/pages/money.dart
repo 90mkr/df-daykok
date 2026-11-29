@@ -134,7 +134,7 @@ class _MoneyPageState extends State<MoneyPage> {
                 _Arrow(Icons.chevron_right_rounded, isNow ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1))),
               ])),
               const SizedBox(height: 22),
-              QuickInput(hint: tr('쓴 돈 적기 (예: 점심 8000)'), voice: true, onSubmit: _quick),
+              QuickInput(hint: tr('예: 점심 8000'), voice: true, onSubmit: _quick),
               const SizedBox(height: 22),
               // 이번 달: 쓴 돈은 크게, 들어온 돈·남은 돈은 작게
               Text(tr('쓴 돈'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: kSub)),
