@@ -58,11 +58,11 @@ class _AttImageState extends State<AttImage> {
         builder: (c, s) {
           final b = s.data;
           if (b == null) {
-            return Container(color: const Color(0xFFF3F4F6), alignment: Alignment.center, child: Icon(s.connectionState == ConnectionState.done ? Icons.broken_image_outlined : Icons.image_outlined, size: 18, color: kMute));
+            return Container(color: kSoft, alignment: Alignment.center, child: Icon(s.connectionState == ConnectionState.done ? Icons.broken_image_outlined : Icons.image_outlined, size: 18, color: kMute));
           }
           // 필기는 선이 잘리지 않게 통째로, 사진은 칸을 채움
           final fit = (widget.fit == BoxFit.cover && widget.id.startsWith('d')) ? BoxFit.contain : widget.fit;
-          final img = Image.memory(b, fit: fit, gaplessPlayback: true, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFF3F4F6)));
+          final img = Image.memory(b, fit: fit, gaplessPlayback: true, errorBuilder: (_, __, ___) => Container(color: kSoft));
           // 검정 바탕에서 사진은 원래 색으로 (필기는 화면처럼 어둡게 둔다)
           return (store.dark && widget.id.startsWith('p')) ? ColorFiltered(colorFilter: kDarkFilter, child: img) : img;
         },

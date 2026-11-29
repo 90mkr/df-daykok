@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n.dart';
 import 'lunar.dart';
+import 'skin.dart';
 
 export 'l10n.dart';
 
@@ -234,7 +235,19 @@ class Store extends ChangeNotifier {
   SharedPreferences? _sp;
   int _seq = 0;
   bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
+  String skin = 'basic'; // 테마 (skin.dart 의 id)
+
+  void setSkin(String v) {
+    skin = v;
+    gSkin = skinOf(v);
+    try {
+      _sp?.setString('dk_skin', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   String lang = 'auto'; // 언어: auto(휴대폰 따라) · ko · en
+  String? skinOverride; // 화면 확인용 (?skin=leather)
   String? langOverride; // 화면 확인용 (?lang=en)
 
   void setLang(String v) {
@@ -284,6 +297,8 @@ class Store extends ChangeNotifier {
       _sp = await SharedPreferences.getInstance();
       lang = langOverride ?? _sp!.getString('dk_lang') ?? 'auto';
       gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
+      skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
+      gSkin = skinOf(skin);
       sky = _sp!.getBool('dk_sky') ?? false;
       dark = _sp!.getBool('dk_dark') ?? false;
       font = _sp!.getDouble('dk_font') ?? 1.0;

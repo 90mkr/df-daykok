@@ -33,10 +33,10 @@ Future<bool> confirm(BuildContext context, String msg, {String? yes}) async {
     builder: (c) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentPadding: const EdgeInsets.fromLTRB(24, 26, 24, 8),
-      content: Text(msg, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk)),
+      content: Text(msg, style: TextStyle(fontSize: 15, height: 1.4, color: kInk)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('취소'), style: TextStyle(color: kSub))),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes ?? tr('지우기'), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes ?? tr('지우기'), style: TextStyle(color: kRed, fontWeight: FontWeight.w700))),
       ],
     ),
   );
@@ -50,13 +50,13 @@ Future<String?> askText(BuildContext context, String title, {String init = '', S
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+      title: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
       content: TextField(
         controller: c,
         autofocus: true,
         maxLength: 14,
-        style: const TextStyle(fontSize: 15, color: kInk),
-        decoration: InputDecoration(hintText: hint, hintStyle: const TextStyle(color: kMute), counterText: ''),
+        style: TextStyle(fontSize: 15, color: kInk),
+        decoration: InputDecoration(hintText: hint, hintStyle: TextStyle(color: kMute), counterText: ''),
         onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
       ),
       actions: [
@@ -71,7 +71,7 @@ Future<String?> askText(BuildContext context, String title, {String init = '', S
 Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: kPaper,
       barrierColor: const Color(0x551B2437),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       constraints: const BoxConstraints(maxWidth: 560),
@@ -95,8 +95,8 @@ class SheetBody extends StatelessWidget {
           const SizedBox(height: 16),
           Text.rich(TextSpan(children: [
             TextSpan(text: title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (thin != null) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 13, color: kSub)),
-          ]), style: const TextStyle(fontSize: 18, letterSpacing: -0.5, color: kInk)),
+            if (thin != null) TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 13, color: kSub)),
+          ]), style: TextStyle(fontSize: 18, letterSpacing: -0.5, color: kInk)),
           const SizedBox(height: 14),
           ...children,
         ]),
@@ -114,7 +114,7 @@ class Field extends StatelessWidget {
   const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false});
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         child: TextField(
           controller: controller,
@@ -123,7 +123,7 @@ class Field extends StatelessWidget {
           maxLines: maxLines,
           keyboardType: maxLines == 1 ? TextInputType.text : TextInputType.multiline,
           style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
-          decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: const TextStyle(color: kMute, fontWeight: FontWeight.w400)),
+          decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: TextStyle(color: kMute, fontWeight: FontWeight.w400)),
         ),
       );
 }
@@ -145,7 +145,7 @@ class InkBtn extends StatelessWidget {
         height: 46,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(color: line ? Colors.white : c, borderRadius: BorderRadius.circular(12), border: Border.all(color: line ? kLineDark : c, width: 1)),
+        decoration: BoxDecoration(color: line ? kField : c, borderRadius: BorderRadius.circular(12), border: Border.all(color: line ? kLineDark : c, width: 1)),
         child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: line ? c : Colors.white, letterSpacing: -0.2)),
       ),
     );
@@ -169,7 +169,7 @@ class Act extends StatelessWidget {
       child: Container(
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: 13),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? kBlue : kLineDark, width: 1)),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? kBlue : kLineDark, width: 1)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 16, color: c),
           const SizedBox(width: 6),
@@ -254,7 +254,7 @@ class _QuickInputState extends State<QuickInput> {
     final has = _c.text.trim().isNotEmpty;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: kField,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : kLineDark), width: 1),
         boxShadow: kShadow,
@@ -270,7 +270,7 @@ class _QuickInputState extends State<QuickInput> {
             keyboardType: widget.multi ? TextInputType.multiline : TextInputType.text,
             textInputAction: widget.multi ? TextInputAction.newline : TextInputAction.done,
             onSubmitted: widget.multi ? null : (_) => _send(),
-            style: const TextStyle(fontSize: 15, height: 1.45, color: kInk),
+            style: TextStyle(fontSize: 15, height: 1.45, color: kInk),
             decoration: InputDecoration(
               border: InputBorder.none,
               isDense: true,
@@ -292,7 +292,7 @@ class _QuickInputState extends State<QuickInput> {
                 duration: const Duration(milliseconds: 160),
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: _hear ? kRed : Colors.white, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(10)),
                 child: Icon(_hear ? Icons.stop_rounded : Icons.mic_none_rounded, size: 20, color: _hear ? Colors.white : kSub),
               ),
             ),
@@ -305,7 +305,7 @@ class _QuickInputState extends State<QuickInput> {
               duration: const Duration(milliseconds: 160),
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: has ? kInk : const Color(0xFFEFF0F3), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: has ? kInk : kSoft, borderRadius: BorderRadius.circular(10)),
               child: Icon(Icons.arrow_upward_rounded, size: 19, color: has ? Colors.white : kMute),
             ),
           ),
@@ -328,9 +328,9 @@ class Head extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             TextSpan(children: [
               TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 36, letterSpacing: -1.4)),
-              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 18, color: kSub, letterSpacing: -0.3)),
+              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 18, color: kSub, letterSpacing: -0.3)),
             ]),
-            style: const TextStyle(color: kInk, height: 1.1),
+            style: TextStyle(color: kInk, height: 1.1),
           ),
         ),
         if (right != null) right!,
@@ -344,7 +344,7 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 34),
-        child: Text(_ka(text), style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
+        child: Text(_ka(text), style: TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
       );
 }
 
@@ -359,13 +359,13 @@ class Sec extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 4),
         child: Row(children: [
-          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
           if (thin.isNotEmpty) ...[
             const SizedBox(width: 7),
-            Text(thin, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+            Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
           ],
           const SizedBox(width: 10),
-          const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+          Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
           if (more != null)
             GestureDetector(
               onTap: onMore,
@@ -373,8 +373,8 @@ class Sec extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(left: 10, top: 4, bottom: 4),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(more!, style: const TextStyle(fontSize: 11.5, color: kSub)),
-                  const Icon(Icons.chevron_right_rounded, size: 15, color: kSub),
+                  Text(more!, style: TextStyle(fontSize: 11.5, color: kSub)),
+                  Icon(Icons.chevron_right_rounded, size: 15, color: kSub),
                 ]),
               ),
             ),
@@ -399,7 +399,7 @@ class Toggle extends StatelessWidget {
             height: 24,
             padding: const EdgeInsets.all(3),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(color: on ? kInk : const Color(0xFFD9DCE2), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: on ? kInk : kOff, borderRadius: BorderRadius.circular(12)),
             child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
           ),
         ),

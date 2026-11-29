@@ -97,14 +97,14 @@ class MemoPage extends StatelessWidget {
             children: [
               // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('${now.year}. ${now.month}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
+                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
                     const SizedBox(height: 2),
-                    Text(wkLong(now), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                    Text(wkLong(now), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
                   ]),
                 ),
                 const Spacer(),
@@ -112,7 +112,7 @@ class MemoPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 9),
                   child: Text.rich(TextSpan(children: [
                     TextSpan(text: tr('메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
-                    TextSpan(text: '${store.memos.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                    TextSpan(text: '${store.memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                   ]), style: const TextStyle(fontSize: 12.5)),
                 ),
               ]),
@@ -148,11 +148,11 @@ class _Mini extends StatelessWidget {
         child: Container(
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
+          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: kInk),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.2)),
+            Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.2)),
           ]),
         ),
       );
@@ -166,11 +166,11 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 6),
         child: Row(children: [
-          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
+          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
           const SizedBox(width: 7),
-          Text(thin, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+          Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
           const SizedBox(width: 10),
-          const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+          Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
         ]),
       );
 }
@@ -192,21 +192,21 @@ class _MemoRow extends StatelessWidget {
             width: 38 * fz(context),
             child: Padding(
               padding: const EdgeInsets.only(top: 2.5),
-              child: Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),
+              child: Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),
             ),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (head.isNotEmpty) Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
+              if (head.isNotEmpty) Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
               if (body.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
+                  child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
                 ),
               if (m.atts.isNotEmpty) Padding(padding: EdgeInsets.only(top: head.isEmpty ? 1 : 7), child: AttStrip(m.atts)),
             ]),
           ),
-          if (m.pin) const Padding(padding: EdgeInsets.only(left: 8, top: 2), child: Icon(Icons.push_pin_outlined, size: 14, color: kBlue)),
+          if (m.pin) Padding(padding: EdgeInsets.only(left: 8, top: 2), child: Icon(Icons.push_pin_outlined, size: 14, color: kBlue)),
         ]),
       ),
     );
@@ -312,7 +312,7 @@ class _MemoSheetState extends State<MemoSheet> {
             SimpleDialogOption(
               onPressed: () => Navigator.pop(c, s),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-              child: Text(s.name, style: const TextStyle(fontSize: 15, color: kInk)),
+              child: Text(s.name, style: TextStyle(fontSize: 15, color: kInk)),
             ),
         ],
       ),

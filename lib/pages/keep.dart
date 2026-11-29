@@ -26,7 +26,7 @@ class _KeepPageState extends State<KeepPage> {
       context: context,
       builder: (c) => SimpleDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('「${s.name}」', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+        title: Text('「${s.name}」', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         children: [
           SimpleDialogOption(onPressed: () => Navigator.pop(c, 'name'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('이름 바꾸기'), style: TextStyle(fontSize: 15, color: kInk))),
           SimpleDialogOption(onPressed: () => Navigator.pop(c, 'del'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('분류 지우기'), style: TextStyle(fontSize: 15, color: kRed))),
@@ -84,7 +84,7 @@ class _KeepPageState extends State<KeepPage> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: shelves[i].id == cur?.id ? kInk : Colors.white,
+                          color: shelves[i].id == cur?.id ? kInk : kField,
                           border: Border(
                             top: BorderSide(color: shelves[i].id == cur?.id ? kInk : kLineDark, width: 1),
                             bottom: BorderSide(color: shelves[i].id == cur?.id ? kInk : kLineDark, width: 1),
@@ -106,12 +106,12 @@ class _KeepPageState extends State<KeepPage> {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: kField,
                         border: Border(
-                          top: const BorderSide(color: kLineDark, width: 1),
-                          bottom: const BorderSide(color: kLineDark, width: 1),
-                          right: const BorderSide(color: kLineDark, width: 1),
-                          left: shelves.isEmpty ? const BorderSide(color: kLineDark, width: 1) : BorderSide.none,
+                          top: BorderSide(color: kLineDark, width: 1),
+                          bottom: BorderSide(color: kLineDark, width: 1),
+                          right: BorderSide(color: kLineDark, width: 1),
+                          left: shelves.isEmpty ? BorderSide(color: kLineDark, width: 1) : BorderSide.none,
                         ),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -132,12 +132,12 @@ class _KeepPageState extends State<KeepPage> {
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     height: 46,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
+                    decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(children: [
-                      const Icon(Icons.add_rounded, size: 18, color: kInk),
+                      Icon(Icons.add_rounded, size: 18, color: kInk),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(tr('「{0}」에 추가', [cur.name]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                      Expanded(child: Text(tr('「{0}」에 추가', [cur.name]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                     ]),
                   ),
                 ),
@@ -157,7 +157,7 @@ class _KeepRow extends StatelessWidget {
   const _KeepRow(this.shelf, this.k);
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: GestureDetector(
@@ -166,11 +166,11 @@ class _KeepRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(k.title.isEmpty ? tr('(제목 없음)') : k.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3, height: 1.3)),
+                  Text(k.title.isEmpty ? tr('(제목 없음)') : k.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3, height: 1.3)),
                   if (k.body.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(ka(k.body), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
+                      child: Text(ka(k.body), maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
                     ),
                 ]),
               ),
@@ -180,7 +180,7 @@ class _KeepRow extends StatelessWidget {
           GestureDetector(
             onTap: () => copyText(context, k.body.isEmpty ? k.title : k.body, tr('내용을 복사했어요')),
             behavior: HitTestBehavior.opaque,
-            child: const Padding(padding: EdgeInsets.fromLTRB(14, 14, 2, 14), child: Icon(Icons.copy_rounded, size: 17, color: kSub)),
+            child: Padding(padding: EdgeInsets.fromLTRB(14, 14, 2, 14), child: Icon(Icons.copy_rounded, size: 17, color: kSub)),
           ),
         ]),
       );

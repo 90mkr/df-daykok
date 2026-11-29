@@ -266,6 +266,9 @@ const _en = <String, String>{
   '시간 맞춰 알려 주기': "Timed reminders",
   '언어': "Language",
   '자동': "Auto",
+  '테마': "Theme",
+  '기본': "Basic",
+  '가죽 다이어리': "Leather diary",
   // 날씨 지역
   '인천': "Incheon",
   '인천 송도': "Songdo",

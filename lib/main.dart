@@ -18,6 +18,7 @@ import 'pages/todo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  store.skinOverride = Uri.base.queryParameters['skin'];
   store.langOverride = Uri.base.queryParameters['lang']; // 화면 확인용 ?lang=en
   await store.load();
   store.onChanged = syncNotesSoon; // 자료가 바뀌면 알림 예약을 다시 맞춘다

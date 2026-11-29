@@ -134,9 +134,9 @@ class _CalPageState extends State<CalPage> {
                               SizedBox(
                                 height: 4,
                                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (k > 0) const _Dot(kBlue),
-                                  if (k > 1) const Padding(padding: EdgeInsets.only(left: 2), child: _Dot(kBlue)),
-                                  if (k == 0 && memoDays.contains(key)) const _Dot(kLineDark),
+                                  if (k > 0) _Dot(kBlue),
+                                  if (k > 1) Padding(padding: EdgeInsets.only(left: 2), child: _Dot(kBlue)),
+                                  if (k == 0 && memoDays.contains(key)) _Dot(kLineDark),
                                 ]),
                               ),
                             ]),
@@ -146,14 +146,14 @@ class _CalPageState extends State<CalPage> {
                     ),
                 ]),
               const SizedBox(height: 14),
-              const Divider(height: 1, thickness: 1, color: kLine),
+              Divider(height: 1, thickness: 1, color: kLine),
               const SizedBox(height: 20),
               // 고른 날
               Text.rich(TextSpan(children: [
                 TextSpan(text: tr('{0}일', [_sel.day]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.8)),
-                TextSpan(text: '  ${wkLong(_sel)}', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 14, color: kSub)),
+                TextSpan(text: '  ${wkLong(_sel)}', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 14, color: kSub)),
                 if (selKey == today) TextSpan(text: tr('  오늘'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: kBlue)),
-              ]), style: const TextStyle(color: kInk, height: 1.2)),
+              ]), style: TextStyle(color: kInk, height: 1.2)),
               const SizedBox(height: 12),
               QuickInput(
                 hint: tr('일정 적기'),
@@ -184,7 +184,7 @@ class _CalPageState extends State<CalPage> {
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     SizedBox(width: 43 * fz(context), child: Padding(padding: EdgeInsets.only(top: 1.5), child: Text(tr('기념일'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
-                    Expanded(child: Text(ka(a.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                    Expanded(child: Text(ka(a.title), style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                   ]),
                 ),
               for (final p in plans)
@@ -197,10 +197,10 @@ class _CalPageState extends State<CalPage> {
                         width: 43 * fz(context),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 1.5),
-                          child: Text(p.time.isEmpty ? tr('하루') : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
+                          child: Text(p.time.isEmpty ? tr('하루') : p.time, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
                         ),
                       ),
-                      Expanded(child: Text(ka(p.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                      Expanded(child: Text(ka(p.title), style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                     ]),
                   ),
                 ),
@@ -210,18 +210,18 @@ class _CalPageState extends State<CalPage> {
                   child: Row(children: [
                     Text.rich(TextSpan(children: [
                       TextSpan(text: tr('이 날 적은 메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
-                      TextSpan(text: '${memos.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                      TextSpan(text: '${memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                     ]), style: const TextStyle(fontSize: 12.5)),
                     const SizedBox(width: 10),
-                    const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+                    Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
                   ]),
                 ),
                 for (final m in memos)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: 43 * fz(context), child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
-                      Expanded(child: Text(ka(m.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
+                      SizedBox(width: 43 * fz(context), child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: TextStyle(fontSize: 11.5, color: kMute)))),
+                      Expanded(child: Text(ka(m.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
                     ]),
                   ),
               ],

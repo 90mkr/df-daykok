@@ -23,7 +23,7 @@ class DdayPage extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   height: 46,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
+                  decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(children: [
                     Icon(Icons.add_rounded, size: 18, color: kInk),
@@ -54,7 +54,7 @@ class _Row extends StatelessWidget {
       onTap: () => openSheet(context, AnnivSheet(a: a)),
       behavior: HitTestBehavior.opaque,
       child: Container(
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(children: [
           SizedBox(
@@ -63,9 +63,9 @@ class _Row extends StatelessWidget {
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ka(a.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3, height: 1.3)),
+              Text(ka(a.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3, height: 1.3)),
               const SizedBox(height: 2),
-              Text(a.lunar ? tr('음력 {0}월 {1}일 · 양력 {2}월 {3}일 {4}요일', [mdOf(a.day).$1, mdOf(a.day).$2, n.month, n.day, wk(n)]) : (a.yearly ? tr('매년 {0}월 {1}일 · {2}요일', [n.month, n.day, wk(n)]) : tr('{0}. {1}. {2} · {3}요일', [n.year, n.month, n.day, wk(n)])), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
+              Text(a.lunar ? tr('음력 {0}월 {1}일 · 양력 {2}월 {3}일 {4}요일', [mdOf(a.day).$1, mdOf(a.day).$2, n.month, n.day, wk(n)]) : (a.yearly ? tr('매년 {0}월 {1}일 · {2}요일', [n.month, n.day, wk(n)]) : tr('{0}. {1}. {2} · {3}요일', [n.year, n.month, n.day, wk(n)])), style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
             ]),
           ),
         ]),
@@ -93,7 +93,7 @@ class _AnnivSheetState extends State<AnnivSheet> {
       context: context,
       builder: (c) => SimpleDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+        title: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
@@ -105,7 +105,7 @@ class _AnnivSheetState extends State<AnnivSheet> {
                     width: 42,
                     height: 38,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: (month ? md.$1 : md.$2) == i ? kInk : Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
+                    decoration: BoxDecoration(color: (month ? md.$1 : md.$2) == i ? kInk : kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
                     child: Text('$i', style: TextStyle(fontSize: 14, color: (month ? md.$1 : md.$2) == i ? Colors.white : kInk)),
                   ),
                 ),

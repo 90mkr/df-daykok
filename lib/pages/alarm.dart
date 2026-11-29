@@ -24,7 +24,7 @@ class AlarmPage extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   height: 46,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
+                  decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(children: [
                     Icon(Icons.add_rounded, size: 18, color: kInk),
@@ -37,7 +37,7 @@ class AlarmPage extends StatelessWidget {
               if (list.isEmpty) Empty(tr('시간과 요일을 정해 두면\n그때 알려 드려요.')),
               for (final a in list)
                 Container(
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
                   child: Row(children: [
                     Expanded(
                       child: GestureDetector(
@@ -134,7 +134,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
         onTap: _pick,
         behavior: HitTestBehavior.opaque,
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('${two(_h)}:${two(_m)}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -2)),
+          Text('${two(_h)}:${two(_m)}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 46, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -2)),
           const SizedBox(width: 10),
           Padding(padding: EdgeInsets.only(bottom: 6), child: Text(tr('눌러서 시간 바꾸기'), style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
         ]),
@@ -152,7 +152,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _days.contains(d) ? kInk : Colors.white,
+                  color: _days.contains(d) ? kInk : kField,
                   border: Border(
                     top: BorderSide(color: _days.contains(d) ? kInk : kLineDark, width: 1),
                     bottom: BorderSide(color: _days.contains(d) ? kInk : kLineDark, width: 1),
@@ -166,7 +166,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
           ),
       ]),
       const SizedBox(height: 8),
-      Text(_days.isEmpty || _days.length == 7 ? tr('요일을 고르지 않으면 매일 알려 드려요.') : tr('고른 요일에만 알려 드려요.'), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
+      Text(_days.isEmpty || _days.length == 7 ? tr('요일을 고르지 않으면 매일 알려 드려요.') : tr('고른 요일에만 알려 드려요.'), style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
       const SizedBox(height: 12),
       Act(Icons.alarm_rounded, tr('시계 알람에도 넣기 (확실히 울림)'), onTap: _toClock),
       const SizedBox(height: 16),

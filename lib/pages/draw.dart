@@ -172,7 +172,7 @@ class _DrawPageState extends State<DrawPage> {
                   child: Container(
                     margin: const EdgeInsets.fromLTRB(12, 6, 12, 8),
                     clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+                    decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
                     child: LayoutBuilder(builder: (ctx, box) {
                       _size = Size(box.maxWidth, box.maxHeight);
                       return Listener(

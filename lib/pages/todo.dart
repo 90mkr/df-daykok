@@ -39,12 +39,12 @@ class _TodoPageState extends State<TodoPage> {
                     child: Row(children: [
                       Text.rich(TextSpan(children: [
                         TextSpan(text: tr('끝낸 일 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
-                        TextSpan(text: '${done.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                        TextSpan(text: '${done.length}', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                       ]), style: const TextStyle(fontSize: 12.5)),
                       const SizedBox(width: 4),
                       Icon(_showDone ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 18, color: kSub),
                       const SizedBox(width: 8),
-                      const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+                      Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
                     ]),
                   ),
                 ),
@@ -71,7 +71,7 @@ class _TodoRow extends StatelessWidget {
               width: 21,
               height: 21,
               decoration: BoxDecoration(
-                color: t.done ? kInk : Colors.white,
+                color: t.done ? kInk : kField,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: t.done ? kInk : kMute, width: 1),
               ),

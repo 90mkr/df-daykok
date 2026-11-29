@@ -43,14 +43,14 @@ class _HomePageState extends State<HomePage> {
             children: [
               // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('${now.year}. ${now.month}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
+                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
                     const SizedBox(height: 2),
-                    Text(wkLong(now), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                    Text(wkLong(now), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
                   ]),
                 ),
               ]),
@@ -64,21 +64,21 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 7),
                   Expanded(
                     child: w == null
-                        ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [tr(store.placeName)]) : tr('{0} 날씨 받아 오는 중…', [tr(store.placeName)]), style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
+                        ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [tr(store.placeName)]) : tr('{0} 날씨 받아 오는 중…', [tr(store.placeName)]), style: TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
                         : Text.rich(
                             TextSpan(children: [
-                              TextSpan(text: '${w.temp.round()}°', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk)),
-                              TextSpan(text: '  ${wxInfo(w.code).$1}', style: const TextStyle(fontWeight: FontWeight.w500, color: kInk)),
+                              TextSpan(text: '${w.temp.round()}°', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk)),
+                              TextSpan(text: '  ${wxInfo(w.code).$1}', style: TextStyle(fontWeight: FontWeight.w500, color: kInk)),
                               TextSpan(
                                   text: w.days.isEmpty ? '  ·  ${tr(store.placeName)}' : tr('  ·  {0}  ·  최고 {1}° 최저 {2}°', [tr(store.placeName), w.days.first.hi.round(), w.days.first.lo.round()]),
-                                  style: const TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                                  style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                             ]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 13, letterSpacing: -0.2),
                           ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 17, color: kSub),
+                  Icon(Icons.chevron_right_rounded, size: 17, color: kSub),
                 ]),
               ),
               const SizedBox(height: 22),
@@ -104,7 +104,7 @@ class _HomePageState extends State<HomePage> {
                       behavior: HitTestBehavior.opaque,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
-                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kMute, width: 1))),
+                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(6), border: Border.all(color: kMute, width: 1))),
                       ),
                     ),
                     Expanded(
@@ -113,12 +113,12 @@ class _HomePageState extends State<HomePage> {
                         behavior: HitTestBehavior.opaque,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Text(ka(t.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3)),
+                          child: Text(ka(t.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3)),
                         ),
                       ),
                     ),
                   ]),
-                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('외 {0}개', [open.length - 3]), style: const TextStyle(fontSize: 11.5, color: kMute))),
+                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('외 {0}개', [open.length - 3]), style: TextStyle(fontSize: 11.5, color: kMute))),
               ],
 
               // 다가오는 기념일 + 다음 알람: 짧은 것끼리 한 줄에 둘
@@ -182,7 +182,7 @@ class _Line extends StatelessWidget {
                 child: Text(left, style: TextStyle(fontSize: 12, fontWeight: leftBold ? FontWeight.w700 : FontWeight.w400, color: leftColor, letterSpacing: -0.2)),
               ),
             ),
-            Expanded(child: Text(ka(text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+            Expanded(child: Text(ka(text), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
           ]),
         ),
       );
@@ -200,14 +200,14 @@ class _Card extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 13),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: kSub)),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: kSub)),
             const SizedBox(height: 6),
-            Text(big, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -1)),
+            Text(big, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -1)),
             const SizedBox(height: 7),
-            Text(ka(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3)),
-            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kMute))),
+            Text(ka(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3)),
+            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: kMute))),
           ]),
         ),
       );
