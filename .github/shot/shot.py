@@ -52,6 +52,19 @@ with sync_playwright() as p:
 
     shot(b, "phone_0_홈", 390, 844, "tab=home", after=weather)
     shot(b, "phone_9_넘김중간", 390, 844, "tab=cal&flip=1")
+    shot(b, "phone_b_검정_홈", 390, 844, "all=1&tab=home&dark=1")
+    shot(b, "phone_b_검정_일정", 390, 844, "all=1&tab=cal&dark=1")
+    shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.25")
+    shot(b, "small_b_큰글자_메모", 360, 640, "all=1&tab=memo&font=1.25")
+
+    def lunar(pg):
+        pg.mouse.click(180, 117)
+        time.sleep(2)
+        pg.mouse.click(160, 844 - 250)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_c_기념일창.png")
+
+    shot(b, "phone_c_기념일", 390, 844, "all=1&tab=dday", after=lunar)
 
     def draw(pg):
         # 필기 화면에서 몇 획 긋고 완료 → 메모 탭에 붙은 모습

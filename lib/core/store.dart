@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'lunar.dart';
+
 // ── 날짜 도우미
 const kWeek = ['월', '화', '수', '목', '금', '토', '일'];
 String two(int n) => n.toString().padLeft(2, '0');
@@ -104,24 +106,37 @@ class Keep {
       Keep(id: '${j['id']}', title: '${j['title'] ?? ''}', body: '${j['body'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
 }
 
+/// 날짜 글에서 월·일만 (음력 2월 30일처럼 달력에 없는 날도 그대로 읽어야 해서 따로 둔다)
+(int, int) mdOf(String day) {
+  final p = day.split('-');
+  return (p.length < 3 ? 1 : int.tryParse(p[1]) ?? 1, p.length < 3 ? 1 : int.tryParse(p[2]) ?? 1);
+}
+
 /// 기념일: 매년 돌아오는 날(생일 등) 또는 한 번뿐인 날(디데이)
 class Anniv {
   String id;
   String title;
   String day; // 2026-12-25 (매년이면 해는 처음 정한 해)
   bool yearly;
-  Anniv({required this.id, required this.title, required this.day, this.yearly = true});
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'day': day, 'yearly': yearly};
+  bool lunar; // 음력으로 지내는 날 (day 의 월·일이 음력, 매년 돌아옴)
+  Anniv({required this.id, required this.title, required this.day, this.yearly = true, this.lunar = false});
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'day': day, 'yearly': yearly, if (lunar) 'lunar': true};
   static Anniv from(Map<String, dynamic> j) =>
-      Anniv(id: '${j['id']}', title: '${j['title'] ?? ''}', day: '${j['day'] ?? ''}', yearly: j['yearly'] != false);
+      Anniv(id: '${j['id']}', title: '${j['title'] ?? ''}', day: '${j['day'] ?? ''}', yearly: j['yearly'] != false, lunar: j['lunar'] == true);
 
   DateTime get date => parseYmd(day);
 
   /// 다음에 돌아오는 날 (한 번뿐인 날은 그 날 그대로)
   DateTime next(DateTime now) {
     final d = date;
-    if (!yearly) return d;
     final t = dayOnly(now);
+    if (lunar) {
+      for (final y in [t.year - 1, t.year, t.year + 1]) {
+        final s = lunarToSolar(y, mdOf(day).$1, mdOf(day).$2);
+        if (s != null && !s.isBefore(t)) return s;
+      }
+    }
+    if (!yearly) return d;
     var n = DateTime(t.year, d.month, d.day);
     if (n.isBefore(t)) n = DateTime(t.year + 1, d.month, d.day);
     return n;
@@ -130,7 +145,16 @@ class Anniv {
   /// 남은 날 수 (0 = 오늘, 음수 = 지남)
   int left(DateTime now) => dayOnly(next(now)).difference(dayOnly(now)).inDays;
 
-  bool on(DateTime d) => yearly ? (date.month == d.month && date.day == d.day) : day == ymd(d);
+  bool on(DateTime d) {
+    if (lunar) {
+      for (final y in [d.year - 1, d.year]) {
+        final s = lunarToSolar(y, mdOf(day).$1, mdOf(day).$2);
+        if (s != null && ymd(s) == ymd(d)) return true;
+      }
+      return false;
+    }
+    return yearly ? (date.month == d.month && date.day == d.day) : day == ymd(d);
+  }
 }
 
 /// 「D-12」「오늘」「D+3」
@@ -205,6 +229,24 @@ class Store extends ChangeNotifier {
   SharedPreferences? _sp;
   int _seq = 0;
   bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
+  bool dark = false; // 바탕: 검정
+  double font = 1.0; // 글자 크기 배율
+
+  void setDark(bool v) {
+    dark = v;
+    try {
+      _sp?.setBool('dk_dark', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void setFont(double v) {
+    font = v;
+    try {
+      _sp?.setDouble('dk_font', v);
+    } catch (_) {}
+    notifyListeners();
+  }
 
   void setSky(bool v) {
     sky = v;
@@ -221,6 +263,8 @@ class Store extends ChangeNotifier {
     try {
       _sp = await SharedPreferences.getInstance();
       sky = _sp!.getBool('dk_sky') ?? false;
+      dark = _sp!.getBool('dk_dark') ?? false;
+      font = _sp!.getDouble('dk_font') ?? 1.0;
       final tl = _sp!.getStringList('dk_tabs');
       if (tl != null && tl.isNotEmpty) {
         tabs = [if (!tl.contains('home')) 'home', ...tl];
@@ -447,6 +491,7 @@ class Store extends ChangeNotifier {
     annivs.addAll([
       Anniv(id: newId(), title: '데이콕 시작한 날', day: ymd(n), yearly: true),
       Anniv(id: newId(), title: '새해 첫날', day: '${n.year + 1}-01-01', yearly: true),
+      Anniv(id: newId(), title: '설날', day: '2000-01-01', yearly: true, lunar: true),
     ]);
     alarms.addAll([
       Alarm(id: newId(), hour: 7, min: 0, label: '아침', days: [1, 2, 3, 4, 5], on: false),

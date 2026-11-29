@@ -65,7 +65,7 @@ class _Row extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(ka(a.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3, height: 1.3)),
               const SizedBox(height: 2),
-              Text(a.yearly ? '매년 ${n.month}월 ${n.day}일 · ${wk(n)}요일' : '${n.year}. ${n.month}. ${n.day} · ${wk(n)}요일', style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
+              Text(a.lunar ? '음력 ${mdOf(a.day).$1}월 ${mdOf(a.day).$2}일 · 양력 ${n.month}월 ${n.day}일 ${wk(n)}요일' : (a.yearly ? '매년 ${n.month}월 ${n.day}일 · ${wk(n)}요일' : '${n.year}. ${n.month}. ${n.day} · ${wk(n)}요일'), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
             ]),
           ),
         ]),
@@ -85,6 +85,38 @@ class _AnnivSheetState extends State<AnnivSheet> {
   late final _c = TextEditingController(text: widget.a?.title ?? '');
   late String _day = widget.a?.day ?? ymd(DateTime.now());
   late bool _yearly = widget.a?.yearly ?? true;
+  late bool _lunar = widget.a?.lunar ?? false;
+
+  Future<void> _pickNum(String title, int max, bool month) async {
+    final md = mdOf(_day);
+    final v = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (var i = 1; i <= max; i++)
+                GestureDetector(
+                  onTap: () => Navigator.pop(c, i),
+                  child: Container(
+                    width: 42,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: (month ? md.$1 : md.$2) == i ? kInk : Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
+                    child: Text('$i', style: TextStyle(fontSize: 14, color: (month ? md.$1 : md.$2) == i ? Colors.white : kInk)),
+                  ),
+                ),
+            ]),
+          ),
+        ],
+      ),
+    );
+    if (v == null || !mounted) return;
+    setState(() => _day = '2000-${two(month ? v : md.$1)}-${two(month ? md.$2 : v)}');
+  }
 
   @override
   void dispose() {
@@ -107,11 +139,12 @@ class _AnnivSheetState extends State<AnnivSheet> {
     }
     final a = widget.a;
     if (a == null) {
-      store.annivs.add(Anniv(id: store.newId(), title: t, day: _day, yearly: _yearly));
+      store.annivs.add(Anniv(id: store.newId(), title: t, day: _day, yearly: _lunar || _yearly, lunar: _lunar));
     } else {
       a.title = t;
       a.day = _day;
-      a.yearly = _yearly;
+      a.yearly = _lunar || _yearly;
+      a.lunar = _lunar;
     }
     store.changed();
     Navigator.pop(context);
@@ -125,10 +158,29 @@ class _AnnivSheetState extends State<AnnivSheet> {
       Field(controller: _c, hint: '이름 (예: 어머니 생신)', bold: true, autofocus: a == null),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        Act(Icons.calendar_today_outlined, '${d.year}. ${d.month}. ${d.day} ${wk(d)}', onTap: _pick),
-        Act(Icons.autorenew_rounded, '매년 돌아옴', on: _yearly, onTap: () => setState(() => _yearly = true)),
-        Act(Icons.flag_outlined, '한 번뿐인 날', on: !_yearly, onTap: () => setState(() => _yearly = false)),
+        Act(Icons.wb_sunny_outlined, '양력', on: !_lunar, onTap: () => setState(() {
+              _lunar = false;
+              _day = ymd(parseYmd(_day)); // 달력에 없는 날이면 가까운 날로
+            })),
+        Act(Icons.nightlight_outlined, '음력', on: _lunar, onTap: () => setState(() {
+              _lunar = true;
+              if (d.day > 30) _day = '${d.year}-${two(d.month)}-30';
+            })),
       ]),
+      const SizedBox(height: 8),
+      if (_lunar)
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          Act(Icons.calendar_today_outlined, '음력 ${mdOf(_day).$1}월', onTap: () => _pickNum('음력 몇 월인가요?', 12, true)),
+          Act(Icons.today_outlined, '${mdOf(_day).$2}일', onTap: () => _pickNum('며칠인가요?', 30, false)),
+        ])
+      else
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          Act(Icons.calendar_today_outlined, '${d.year}. ${d.month}. ${d.day} ${wk(d)}', onTap: _pick),
+          Act(Icons.autorenew_rounded, '매년 돌아옴', on: _yearly, onTap: () => setState(() => _yearly = true)),
+          Act(Icons.flag_outlined, '한 번뿐인 날', on: !_yearly, onTap: () => setState(() => _yearly = false)),
+        ]),
+      if (_lunar)
+        const Padding(padding: EdgeInsets.only(top: 8), child: Text('음력 날짜를 해마다 양력으로 바꿔 알려 드려요 (2049년까지).', style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
       const SizedBox(height: 10),
       const Text('그날 아침 9시에 알려 드려요.', style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
       const SizedBox(height: 16),

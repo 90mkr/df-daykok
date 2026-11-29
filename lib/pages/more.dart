@@ -89,10 +89,26 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 18),
       const Text('바탕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
-      Row(children: [
-        Act(Icons.crop_square_rounded, '흰색', on: !store.sky, onTap: () => setState(() => store.setSky(false))),
-        const SizedBox(width: 8),
-        Act(Icons.cloud_outlined, '하늘', on: store.sky, onTap: () => setState(() => store.setSky(true))),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        Act(Icons.crop_square_rounded, '흰색', on: !store.sky && !store.dark, onTap: () => setState(() {
+              store.setSky(false);
+              store.setDark(false);
+            })),
+        Act(Icons.cloud_outlined, '하늘', on: store.sky && !store.dark, onTap: () => setState(() {
+              store.setDark(false);
+              store.setSky(true);
+            })),
+        Act(Icons.dark_mode_outlined, '검정', on: store.dark, onTap: () => setState(() {
+              store.setSky(false);
+              store.setDark(true);
+            })),
+      ]),
+      const SizedBox(height: 18),
+      const Text('글자 크기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final f in const [('작게', 0.9), ('보통', 1.0), ('크게', 1.12), ('아주 크게', 1.25)])
+          Act(Icons.text_fields_rounded, f.$1, on: (store.font - f.$2).abs() < 0.01, onTap: () => setState(() => store.setFont(f.$2))),
       ]),
       const SizedBox(height: 18),
       Row(children: [

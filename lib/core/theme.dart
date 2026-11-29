@@ -20,6 +20,14 @@ const kCover = Color(0xFFF0F1F3); // 종이 바깥
 const kPad = 24.0; // 종이 안 왼쪽 여백
 const kPadR = 20.0;
 
+/// 검정 바탕용 색 바꿈 (밝기만 뒤집고 색조는 그대로). 두 번 씌우면 원래 색으로 돌아온다.
+const kDarkFilter = ColorFilter.matrix(<double>[
+  0.5748, -1.4304, -0.1444, 0, 255,
+  -0.4252, -0.4304, -0.1444, 0, 255,
+  -0.4252, -1.4304, 0.8556, 0, 255,
+  0, 0, 0, 1, 0,
+]);
+
 final kShadow = [BoxShadow(color: const Color(0xFF1B2437).withValues(alpha: 0.07), blurRadius: 14, offset: Offset.zero)];
 
 ThemeData dayTheme() {

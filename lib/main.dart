@@ -38,8 +38,15 @@ class DayApp extends StatelessWidget {
         // 휴대폰 글자 크기를 아주 크게 해 둔 분도 화면이 깨지지 않게 조금만 따라감
         builder: (context, child) {
           final mq = MediaQuery.of(context);
-          final s = mq.textScaler.scale(1).clamp(0.9, 1.15);
-          return MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(s)), child: child!);
+          final base = mq.textScaler.scale(1).clamp(0.9, 1.15);
+          // 설정의 글자 크기·검정 바탕 (대표님 11-29)
+          return ListenableBuilder(
+            listenable: store,
+            builder: (c, _) {
+              final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * store.font)), child: child!);
+              return store.dark ? ColorFiltered(colorFilter: kDarkFilter, child: w) : w;
+            },
+          );
         },
         home: const Shell(),
       );
@@ -76,6 +83,9 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (t != null && store.tabs.contains(t)) _cur = t;
     _prev = _cur;
     if (q['sky'] == '1') store.sky = true;
+    if (q['dark'] == '1') store.dark = true;
+    final fs = double.tryParse(q['font'] ?? '');
+    if (fs != null) store.font = fs;
     if (q['flip'] == '1') {
       _prev = store.tabs.firstWhere((e) => e != _cur, orElse: () => _cur);
       _ac.value = 0.5;

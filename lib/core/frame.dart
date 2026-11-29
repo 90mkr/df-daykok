@@ -26,7 +26,11 @@ class DayFrame extends StatelessWidget {
               child: LayoutBuilder(builder: (ctx, box) {
                 final h = box.maxHeight;
                 final bleed = MediaQuery.of(ctx).size.width < 600;
-                final tabH = ((h - 96 - 80) / tabs.length - 6).clamp(38.0, 76.0);
+                // 홈 탭은 아이콘만(낮게) — 나머지 탭이 자리를 더 쓰게 (대표님 11-29)
+                const homeH = 44.0;
+                final hasHome = tabs.isNotEmpty && tabs.first.id == 'home';
+                final rest = tabs.length - (hasHome ? 1 : 0);
+                final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + 6 : 0)) / rest - 6).clamp(38.0, 76.0);
                 return Stack(clipBehavior: Clip.none, children: [
                   // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
                   Positioned(
@@ -40,19 +44,21 @@ class DayFrame extends StatelessWidget {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             width: 54,
-                            height: tabH,
+                            height: tabs[i].id == 'home' ? homeH : tabH,
                             margin: const EdgeInsets.only(bottom: 6),
                             padding: const EdgeInsets.only(left: 10),
                             decoration: BoxDecoration(
                               color: tab == i ? kInk : tabs[i].color,
                               borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                             ),
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(tabs[i].icon, size: tabH < 60 ? 16 : 18, color: tab == i ? Colors.white : kInk),
-                              SizedBox(height: tabH < 56 ? 2 : 4),
-                              Text(tabs[i].name,
-                                  style: TextStyle(fontSize: 11.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: tab == i ? Colors.white : kInk, letterSpacing: -0.4)),
-                            ]),
+                            child: tabs[i].id == 'home'
+                                ? Icon(tabs[i].icon, size: 20, color: tab == i ? Colors.white : kInk)
+                                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    Icon(tabs[i].icon, size: tabH < 60 ? 16 : 18, color: tab == i ? Colors.white : kInk),
+                                    SizedBox(height: tabH < 56 ? 2 : 4),
+                                    Text(tabs[i].name,
+                                        style: TextStyle(fontSize: 11.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: tab == i ? Colors.white : kInk, letterSpacing: -0.4)),
+                                  ]),
                           ),
                         ),
                     ]),
