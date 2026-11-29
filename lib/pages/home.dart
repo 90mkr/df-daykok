@@ -1,4 +1,4 @@
-// 홈 — 오늘 한눈에. 날짜·날씨 → 홈 아이콘(한 줄) → 오늘 → 할 일 → 「탁 적는 칸」 → 나머지 (대표님 11-30 순서).
+// 홈 — 오늘 한눈에. 날짜·날씨 → 오늘 → 할 일 → 「탁 적는 칸」 → 살 것 → 홈 아이콘(한 줄) → 최근 메모 (대표님 11-30 순서).
 import 'package:flutter/material.dart';
 
 import '../core/feature.dart';
@@ -93,28 +93,6 @@ class _HomePageState extends State<HomePage> {
                 ]),
               ),
               if (!wxOn && gSkin.bandFrom != null) const SizedBox(height: 16),
-              // 홈 아이콘으로 둔 기능 (탭 자리를 쓰지 않고 여기서 바로 연다)
-              if (store.icons.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
-                SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final id in store.icons)
-                    GestureDetector(
-                      onTap: () => jumpTo(id),
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        width: 62,
-                        margin: const EdgeInsets.only(right: 4),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(featOf(id).icon, size: 26, color: kInk),
-                          const SizedBox(height: 5),
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
-                        ]),
-                      ),
-                    ),
-                ])),
-              ],
-
               // 오늘
               Sec(tr('오늘'), thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
               if (plans.isEmpty && annToday.isEmpty && !(store.shows('dday') && soon.isNotEmpty))
@@ -175,6 +153,28 @@ class _HomePageState extends State<HomePage> {
               ],
 
               // 가계부·일기는 홈에 내용을 보이지 않는다 (남이 볼 수 있는 화면 — 대표님 11-30)
+
+              // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
+              if (store.icons.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
+                SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final id in store.icons)
+                    GestureDetector(
+                      onTap: () => jumpTo(id),
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        width: 62,
+                        margin: const EdgeInsets.only(right: 4),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(featOf(id).icon, size: 26, color: kInk),
+                          const SizedBox(height: 5),
+                          FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
+                        ]),
+                      ),
+                    ),
+                ])),
+              ],
 
               // 최근 메모
               if (!store.hidden('memo')) ...[
