@@ -15,4 +15,5 @@
 - 올리기 전 `git push origin HEAD:check` 로 코드 점검(초록) → `main`. 커밋 글에 `[화면]` 을 넣으면 화면 사진이 `shots-check` 갈래에 올라옵니다.
 - main 에 올리면 크롬 미리보기(https://90mkr.github.io/df-daykok/)와 안드로이드 설치 파일(releases/latest)이 자동으로 만들어집니다.
 - 다음 단계(아직 안 함): 로그인·PC/휴대폰 맞추기(크롬 확장), 음성으로 적기, 사진, 알림.
+- 인트로: 처음 뜰 때 다이어리 겉장 그림(`assets/skin/intro.jpg`, 대표님 그림) 위에 앱 이름이 잠깐 보였다 걷힘(`main.dart` 의 Intro). 확인용 `?intro=1`.
 - 아이콘은 임시(`tool/make_icon.py`). 대표님 그림이 정해지면 `brand/` 를 바꿉니다.

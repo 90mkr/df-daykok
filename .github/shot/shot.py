@@ -215,6 +215,10 @@ with sync_playwright() as p:
     shot(b, "phone_p_설정_잠금전", 390, 844, "tab=home&pin=1234&lock=diary&icons=diary", after=None)
     shot(b, "phone_p_설정_잠금0", 390, 844, "tab=home", after=lockset)
 
+    shot(b, "phone_q_인트로", 390, 844, "intro=1")
+    shot(b, "small_q_인트로", 360, 640, "intro=1")
+    shot(b, "tablet_q_인트로", 1180, 820, "intro=1")
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

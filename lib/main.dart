@@ -57,7 +57,7 @@ class DayApp extends StatelessWidget {
             builder: (c, _) {
               final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!);
               // 앱 전체 잠금: 무엇이 열려 있든 그 위를 덮는다
-              return store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w;
+              return Intro(child: store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w);
             },
           );
         },
@@ -296,5 +296,66 @@ class _LockWatch with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) store.relock();
+  }
+}
+
+/// 처음 뜰 때의 인트로: 다이어리 겉장 그림(대표님 11-29) 위에 앱 이름. 잠깐 보였다가 스르르 걷힌다. 누르면 바로 걷힌다.
+/// 화면 확인용 주소(?tab=… 같은 것)로 열면 건너뛰고, ?intro=1 이면 걷히지 않고 머문다.
+class Intro extends StatefulWidget {
+  final Widget child;
+  const Intro({super.key, required this.child});
+  @override
+  State<Intro> createState() => _IntroState();
+}
+
+class _IntroState extends State<Intro> {
+  static bool _done = Uri.base.queryParameters.isNotEmpty && Uri.base.queryParameters['intro'] != '1';
+  bool _fade = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_done && Uri.base.queryParameters['intro'] != '1') Future.delayed(const Duration(milliseconds: 1500), _close);
+  }
+
+  void _close() {
+    if (!mounted || _fade) return;
+    setState(() => _fade = true);
+    Future.delayed(const Duration(milliseconds: 480), () {
+      if (mounted) setState(() => _done = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return widget.child;
+    return Stack(children: [
+      widget.child,
+      Positioned.fill(
+        child: GestureDetector(
+          onTap: _close,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedOpacity(
+            opacity: _fade ? 0 : 1,
+            duration: const Duration(milliseconds: 460),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(color: Color(0xFFEDE8F1)),
+              child: Stack(fit: StackFit.expand, children: [
+                Image.asset('assets/skin/intro.jpg', fit: BoxFit.cover, alignment: Alignment.center),
+                // 겉장 위 앱 이름 (겉장의 왼쪽 위 넓은 자리)
+                Align(
+                  alignment: const Alignment(-0.42, -0.36),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr(kAppName), textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 40, fontWeight: FontWeight.w700, color: Color(0xFFFFFFFF), letterSpacing: -1.6, height: 1.1, decoration: TextDecoration.none)),
+                    const SizedBox(height: 8),
+                    Text(tr(kAppSub), textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w300, color: Color(0xD9FFFFFF), letterSpacing: -0.2, decoration: TextDecoration.none)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
