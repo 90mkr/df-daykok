@@ -106,9 +106,38 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 18),
       const Text('글자 크기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final f in const [('작게', 0.85), ('보통', 1.0), ('크게', 1.12), ('아주 크게', 1.25)])
-          Act(Icons.text_fields_rounded, f.$1, on: (store.font - f.$2).abs() < 0.01, onTap: () => setState(() => store.setFont(f.$2))),
+      // 가로로 밀어서 조절 (대표님 11-29). 밀면 뒤 화면 글자가 바로 따라 바뀐다.
+      Row(children: [
+        const Text('가', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: kSub)),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 3,
+              activeTrackColor: kInk,
+              inactiveTrackColor: kLineDark,
+              thumbColor: kInk,
+              overlayColor: kInk.withValues(alpha: 0.08),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+              tickMarkShape: SliderTickMarkShape.noTickMark,
+            ),
+            child: Slider(
+              value: store.font.clamp(0.8, 1.4),
+              min: 0.8,
+              max: 1.4,
+              divisions: 12,
+              onChanged: (v) => setState(() {
+                store.font = v;
+                store.refresh();
+              }),
+              onChangeEnd: (v) => store.setFont(v),
+            ),
+          ),
+        ),
+        const Text('가', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: kInk)),
+      ]),
+      Row(children: [
+        Expanded(child: Text((store.font - 1.0).abs() < 0.03 ? '지금: 기본 크기' : '지금: 기본의 ${(store.font * 100).round()}%', style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
+        if ((store.font - 1.0).abs() >= 0.03) GestureDetector(onTap: () => setState(() => store.setFont(1.0)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2), child: Text('기본으로', style: TextStyle(fontSize: 12, color: kBlue)))),
       ]),
       const SizedBox(height: 18),
       Row(children: [
