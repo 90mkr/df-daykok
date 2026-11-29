@@ -261,7 +261,7 @@ const kSkins = <Skin>[
     artTop: 'assets/skin/green_top.png',
     artBottom: 'assets/skin/green_bottom.png',
   ),
-  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 만년필 (스프링 고리는 뺌) + 별 책갈피 + 파스텔 탭
+  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 파스텔 탭 (스프링 고리·만년필·빨간 책갈피는 대표님이 뺌)
   Skin(
     id: 'note',
     name: '남색 노트',
@@ -295,12 +295,7 @@ const kSkins = <Skin>[
     boardStitch: Color(0xE6FFFFFF),
     edge1: Color(0xFFEDEFF3),
     edge2: Color(0xFFDADFE7),
-    ribbon: true,
-    ribbonStar: true,
     secChip: true,
-    artTop: 'assets/skin/note_top.png',
-    artTopW: 92,
-    artTopRight: 34,
   ),
   // 검정·금 (대표님 11-29 그림 기준): 검은 종이 + 흰 글자 + 금색 강조·책갈피 + 아래 금빛 물결
   Skin(
