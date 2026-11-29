@@ -293,6 +293,11 @@ const _en = <String, String>{
   '오늘 일기': "Today's diary",
   '쓰기': "Write",
   '사진·필기 일기': "Photo / drawing entry",
+  '기능 놓는 곳': "Where features go",
+  '탭 {0} / {1}개': "Tabs {0} / {1}",
+  '탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀': "Tab = index on the right · Home = icon on the home screen · Off = not used",
+  '탭': "Tab",
+  '끔': "Off",
   // 장보기·가계부
   '장보기': "Shop",
   '가계부': "Money",

@@ -169,6 +169,19 @@ with sync_playwright() as p:
     shot(b, "phone_m_장보기_가죽", 390, 844, "all=1&tab=shop&skin=leather")
     shot(b, "phone_m_홈_전체탭", 390, 844, "all=1&tab=home")
 
+    def place(pg):
+        pg.mouse.click(390 - 28, 844 - 43)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_n_설정_놓는곳.png")
+        pg.mouse.wheel(0, 260)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_n_설정_놓는곳2.png")
+
+    shot(b, "phone_n_홈아이콘", 390, 844, "tab=home&icons=shop,money,dday,alarm,diary", after=place)
+    shot(b, "phone_n_아이콘으로_연_가계부", 390, 844, "tab=home&icons=shop,money,dday&demo=money")
+    shot(b, "phone_n_홈아이콘_가죽_영어", 390, 844, "tab=home&icons=shop,money,dday,alarm,diary&skin=leather&lang=en")
+    shot(b, "phone_n_홈아이콘_검정", 390, 844, "tab=home&icons=shop,money,dday&skin=noir", after=None)
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

@@ -104,6 +104,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       _ac.value = 1;
     }
     jumpTo = _go;
+    final ic = q['icons'];
+    if (ic != null) {
+      store.icons = [for (final i in ic.split(',')) if (kFeats.any((f) => f.id == i)) i];
+      store.tabs = [for (final t in store.tabs) if (!store.icons.contains(t)) t];
+    }
+    if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -120,6 +126,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   }
 
   void _go(String id) {
+    // 홈 아이콘으로 둔 기능: 탭이 아니므로 한 장을 따로 연다
+    if (!store.tabs.contains(id) && store.icons.contains(id)) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FeatPage(id)));
+      return;
+    }
     if (id == _cur || !store.tabs.contains(id)) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -200,6 +212,41 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
               child: _sheets(ids),
             );
           },
+        ),
+      );
+}
+
+/// 홈 아이콘으로 연 기능 한 장 (위에 돌아가기 줄 + 그 기능 화면)
+class FeatPage extends StatelessWidget {
+  final String id;
+  const FeatPage(this.id, {super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
+        builder: (context, _) => Scaffold(
+          backgroundColor: kPaper,
+          body: SafeArea(
+            child: Column(children: [
+              SizedBox(
+                height: 42,
+                child: Row(children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.arrow_back_rounded, size: 21, color: kInk),
+                        const SizedBox(width: 6),
+                        Text(tr('홈'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: kInk)),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+              Expanded(child: pageOf(id)),
+            ]),
+          ),
         ),
       );
 }

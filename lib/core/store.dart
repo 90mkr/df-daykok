@@ -331,6 +331,7 @@ class Store extends ChangeNotifier {
         tabs = [if (!tl.contains('home')) 'home', ...tl];
         if (tabs.length > maxTabs) tabs = tabs.sublist(0, maxTabs);
       }
+      icons = [for (final i in (_sp!.getStringList('dk_icons') ?? const <String>[])) if (!tabs.contains(i)) i];
       placeName = _sp!.getString('dk_place') ?? placeName;
       placeLat = _sp!.getDouble('dk_lat') ?? placeLat;
       placeLng = _sp!.getDouble('dk_lng') ?? placeLng;
@@ -431,8 +432,30 @@ class Store extends ChangeNotifier {
     onChanged?.call();
   }
 
-  // ── 탭 고르기
+  // ── 기능 놓는 곳: 탭(오른쪽 색인) · 홈(홈 화면 아이콘) · 끔  (대표님 11-29)
+  List<String> icons = []; // 홈 화면에 아이콘으로 둔 기능
   bool hasTab(String id) => tabs.contains(id);
+
+  /// 쓰는 기능인가 (탭이든 홈 아이콘이든)
+  bool uses(String id) => tabs.contains(id) || icons.contains(id);
+
+  /// tab · icon · off
+  String placeOf(String id) => tabs.contains(id) ? 'tab' : (icons.contains(id) ? 'icon' : 'off');
+
+  /// 놓는 곳 바꾸기. 탭 개수 제한에 걸리면 false
+  bool setPlaceOf(String id, String where) {
+    if (id == 'home' || placeOf(id) == where) return true;
+    if (where == 'tab' && tabs.length >= maxTabs) return false;
+    tabs.remove(id);
+    icons.remove(id);
+    if (where == 'tab') tabs.add(id);
+    if (where == 'icon') icons.add(id);
+    try {
+      _sp?.setStringList('dk_icons', icons);
+    } catch (_) {}
+    _saveTabs();
+    return true;
+  }
 
   void _saveTabs() {
     try {
