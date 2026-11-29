@@ -75,7 +75,8 @@ class _DayFrameState extends State<DayFrame> {
               const homeH = 44.0;
               final hasHome = tabs.isNotEmpty && tabs.first.id == 'home';
               final rest = tabs.length - (hasHome ? 1 : 0);
-              final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + 6 : 0)) / rest - 6).clamp(38.0, 76.0);
+              const gap = 2.0; // 탭 사이 (대표님 11-29: 2픽셀)
+              final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + gap : 0)) / rest - gap).clamp(38.0, 76.0);
               const dur = Duration(milliseconds: 260);
               return Stack(clipBehavior: Clip.none, children: [
                 // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
@@ -98,7 +99,7 @@ class _DayFrameState extends State<DayFrame> {
                           duration: const Duration(milliseconds: 180),
                           width: 54,
                           height: tabs[i].id == 'home' ? homeH : tabH,
-                          margin: const EdgeInsets.only(bottom: 6),
+                          margin: const EdgeInsets.only(bottom: gap),
                           padding: const EdgeInsets.only(left: 10),
                           decoration: BoxDecoration(
                             color: tab == i ? kInk : kTab,
