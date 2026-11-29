@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/weather.dart';
 import 'cal.dart';
+import 'diary.dart';
 import 'memo.dart';
 import 'todo.dart';
 import 'weather.dart';
@@ -148,6 +149,18 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                   ]),
+                ),
+              ],
+
+              // 오늘 일기 (일기 탭을 켠 경우)
+              if (store.hasTab('diary')) ...[
+                Sec(tr('오늘 일기'), more: tr('전체'), onMore: () => jumpTo('diary')),
+                _Line(
+                  left: store.diaryOn(today) == null ? tr('쓰기') : tr('일기'),
+                  leftColor: kBlue,
+                  leftBold: true,
+                  text: store.diaryOn(today) == null ? tr('오늘 하루는 어땠나요?') : (firstLine(store.diaryOn(today)!.text).isEmpty ? tr('사진·필기 일기') : firstLine(store.diaryOn(today)!.text)),
+                  onTap: () => openDiary(context, now),
                 ),
               ],
 

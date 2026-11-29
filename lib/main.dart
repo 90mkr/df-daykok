@@ -10,6 +10,7 @@ import 'core/theme.dart';
 import 'pages/alarm.dart';
 import 'pages/cal.dart';
 import 'pages/dday.dart';
+import 'pages/diary.dart';
 import 'pages/home.dart';
 import 'pages/keep.dart';
 import 'pages/memo.dart';
@@ -59,6 +60,7 @@ class DayApp extends StatelessWidget {
 
 Widget pageOf(String id) => switch (id) {
       'memo' => const MemoPage(),
+      'diary' => const DiaryPage(),
       'todo' => const TodoPage(),
       'cal' => const CalPage(),
       'keep' => const KeepPage(),
@@ -83,7 +85,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     super.initState();
     final q = Uri.base.queryParameters;
     // 화면 확인용: ?all=1 (탭 전부 켬) · ?tab=cal (그 탭부터) · ?sky=1 · ?flip=1 (넘어가는 중간에서 멈춤)
-    if (q['all'] == '1') store.tabs = [for (final f in kFeats) f.id].take(Store.maxTabs + 1).toList();
+    if (q['all'] == '1') store.tabs = [for (final f in kFeats) f.id];
     final t = q['tab'];
     if (t != null && store.tabs.contains(t)) _cur = t;
     _prev = _cur;

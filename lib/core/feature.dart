@@ -13,6 +13,7 @@ class Feat {
 const kFeats = <Feat>[
   Feat('home', '홈', '오늘 한눈에 보기', Icons.home_outlined, Color(0xFFE4E7EE)),
   Feat('memo', '메모', '떠오르는 대로 적기', Icons.edit_outlined, Color(0xFFFFE7A0)),
+  Feat('diary', '일기', '하루를 돌아보며 쓰기', Icons.menu_book_outlined, Color(0xFFD9EAD3)),
   Feat('todo', '할 일', '적고, 누르면 끝', Icons.check_box_outlined, Color(0xFFFFD2D6)),
   Feat('cal', '일정', '달력에 적는 일정', Icons.calendar_today_outlined, Color(0xFFCDE7F4)),
   Feat('keep', '보관', '지우지 않고 꺼내 보는 것', Icons.folder_outlined, Color(0xFFE4D4F4)),

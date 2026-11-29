@@ -74,6 +74,20 @@ class Memo {
       Memo(id: '${j['id']}', text: '${j['text'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0, pin: j['pin'] == true, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
 }
 
+/// 일기: 하루에 한 편
+class Diary {
+  String id;
+  String day; // 2026-11-29
+  String text;
+  int mood; // 0 없음 · 1 아주 좋음 … 5 힘듦
+  int at;
+  List<String> atts;
+  Diary({required this.id, required this.day, required this.text, this.mood = 0, required this.at, List<String>? atts}) : atts = atts ?? [];
+  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'text': text, 'mood': mood, 'at': at, if (atts.isNotEmpty) 'atts': atts};
+  static Diary from(Map<String, dynamic> j) => Diary(
+      id: '${j['id']}', day: '${j['day'] ?? ''}', text: '${j['text'] ?? ''}', mood: (j['mood'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt() ?? 0, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
+}
+
 class Todo {
   String id;
   String text;
@@ -218,6 +232,7 @@ class Store extends ChangeNotifier {
   final plans = <Plan>[];
   final shelves = <Shelf>[];
   final annivs = <Anniv>[];
+  final diaries = <Diary>[];
   final alarms = <Alarm>[];
 
   // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
@@ -343,6 +358,10 @@ class Store extends ChangeNotifier {
       ..addAll(s);
     final an = rows('annivs').map(Anniv.from).toList();
     final al = rows('alarms').map(Alarm.from).toList();
+    final di = rows('diaries').map(Diary.from).toList();
+    diaries
+      ..clear()
+      ..addAll(di);
     annivs
       ..clear()
       ..addAll(an);
@@ -360,6 +379,7 @@ class Store extends ChangeNotifier {
         'shelves': [for (final e in shelves) e.toJson()],
         'annivs': [for (final e in annivs) e.toJson()],
         'alarms': [for (final e in alarms) e.toJson()],
+        'diaries': [for (final e in diaries) e.toJson()],
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
@@ -430,6 +450,24 @@ class Store extends ChangeNotifier {
       _sp?.setDouble('dk_lng', lng);
     } catch (_) {}
     notifyListeners();
+  }
+
+  // ── 일기 (하루에 한 편)
+  Diary? diaryOn(String day) {
+    for (final d in diaries) {
+      if (d.day == day) return d;
+    }
+    return null;
+  }
+
+  void putDiary(Diary d) {
+    if (!diaries.contains(d)) diaries.add(d);
+    changed();
+  }
+
+  void removeDiary(Diary d) {
+    diaries.remove(d);
+    changed();
   }
 
   // ── 기념일

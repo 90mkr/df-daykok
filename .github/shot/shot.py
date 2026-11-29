@@ -87,6 +87,17 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{OUT}/phone_f_가죽_접힘.png")
     pg.close()
     shot(b, "tablet_f_가죽", 1180, 820, "all=1&tab=home&skin=leather")
+    def diary(pg):
+        pg.mouse.click(170, 150)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_g_일기창.png")
+        pg.keyboard.type("아침에 송도 센트럴파크를 한 바퀴 걸었다. 바람이 차가웠지만 하늘이 맑아서 기분이 좋았다.", delay=5)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_g_일기쓰는중.png")
+
+    shot(b, "phone_g_일기", 390, 844, "all=1&tab=diary", after=diary)
+    shot(b, "phone_g_일기_가죽", 390, 844, "all=1&tab=diary&skin=leather")
+    shot(b, "phone_g_일기_영어", 390, 844, "all=1&tab=diary&lang=en")
     shot(b, "phone_b_검정_홈", 390, 844, "all=1&tab=home&dark=1")
     shot(b, "phone_b_검정_일정", 390, 844, "all=1&tab=cal&dark=1")
     shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.12")
