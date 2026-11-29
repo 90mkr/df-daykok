@@ -26,6 +26,15 @@ String dayLabel(DateTime d, DateTime now) {
   return d.year == now.year ? '${d.month}월 ${d.day}일' : '${d.year}년 ${d.month}월 ${d.day}일';
 }
 
+/// 한글이 낱말 중간에서 줄바꿈되지 않게 (낱말 안 글자 사이에 「붙임표」를 넣음). 화면에 보여 줄 때만 쓴다.
+/// 주소·키처럼 아주 긴 낱말은 그대로 둔다 (칸을 넘치지 않게).
+String ka(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) {
+      final w = m[0]!;
+      final r = w.runes.toList();
+      if (r.length < 2 || r.length > 16) return w;
+      return r.map(String.fromCharCode).join('\u2060');
+    });
+
 /// 첫 줄
 String firstLine(String s) {
   final t = s.trim();

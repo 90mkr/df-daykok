@@ -23,7 +23,7 @@ with sync_playwright() as p:
                 pg.screenshot(path=f"{OUT}/{tag}_{i + 1}_{name}.png")
                 if tag == "phone" and i == 0:
                     # 메모 한 줄을 눌러 고치는 창
-                    pg.mouse.click(W * 0.4, 330)
+                    pg.mouse.click(W * 0.4, 250)
                     time.sleep(2)
                     pg.screenshot(path=f"{OUT}/{tag}_5_메모창.png")
                 ctx.close()

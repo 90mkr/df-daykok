@@ -108,11 +108,11 @@ class _MemoRow extends StatelessWidget {
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(head, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
+              Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
               if (body.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text(body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
+                  child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
                 ),
             ]),
           ),

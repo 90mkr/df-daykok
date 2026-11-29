@@ -86,7 +86,7 @@ class _TodoRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                t.text,
+                ka(t.text),
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.4,

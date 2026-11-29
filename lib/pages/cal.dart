@@ -191,7 +191,7 @@ class _CalPageState extends State<CalPage> {
                           child: Text(p.time.isEmpty ? '하루' : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
                         ),
                       ),
-                      Expanded(child: Text(p.title, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                      Expanded(child: Text(ka(p.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                     ]),
                   ),
                 ),
@@ -212,7 +212,7 @@ class _CalPageState extends State<CalPage> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(width: 50, child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
-                      Expanded(child: Text(firstLine(m.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
+                      Expanded(child: Text(ka(firstLine(m.text)), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
                     ]),
                   ),
               ],

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 
 import 'theme.dart';
 
+String _ka(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) => m[0]!.runes.map(String.fromCharCode).join('\u2060'));
+
 void toast(BuildContext context, String msg) {
   final m = ScaffoldMessenger.maybeOf(context);
   m?.hideCurrentSnackBar();
@@ -288,6 +290,6 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 34),
-        child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
+        child: Text(_ka(text), style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
       );
 }
