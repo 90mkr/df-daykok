@@ -249,7 +249,6 @@ class Store extends ChangeNotifier {
   void Function()? onChanged;
   SharedPreferences? _sp;
   int _seq = 0;
-  bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
   String skin = 'basic'; // 테마 (skin.dart 의 id)
 
   void setSkin(String v) {
@@ -274,32 +273,15 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool dark = false; // 바탕: 검정
   double font = 1.0; // 글자 크기 배율
 
   /// 화면만 다시 그리기 (저장하지 않음)
   void refresh() => notifyListeners();
 
-  void setDark(bool v) {
-    dark = v;
-    try {
-      _sp?.setBool('dk_dark', v);
-    } catch (_) {}
-    notifyListeners();
-  }
-
   void setFont(double v) {
     font = v;
     try {
       _sp?.setDouble('dk_font', v);
-    } catch (_) {}
-    notifyListeners();
-  }
-
-  void setSky(bool v) {
-    sky = v;
-    try {
-      _sp?.setBool('dk_sky', v);
     } catch (_) {}
     notifyListeners();
   }
@@ -314,8 +296,6 @@ class Store extends ChangeNotifier {
       gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
       skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
       gSkin = skinOf(skin);
-      sky = _sp!.getBool('dk_sky') ?? false;
-      dark = _sp!.getBool('dk_dark') ?? false;
       font = _sp!.getDouble('dk_font') ?? 1.0;
       final tl = _sp!.getStringList('dk_tabs');
       if (tl != null && tl.isNotEmpty) {

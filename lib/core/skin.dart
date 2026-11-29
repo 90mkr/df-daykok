@@ -1,5 +1,6 @@
 // 테마(스킨) — 색·모양·꾸밈을 한곳에 모은다. 화면 코드는 kInk·kPaper 같은 이름만 쓰고, 값은 여기서 바뀐다.
 // 새 테마를 넣으려면: 아래 kSkins 에 Skin 을 하나 더 올린다. (색만 다른 테마는 값만, 꾸밈이 있으면 deco 를 정하고 frame.dart 에 그림을 넣는다.)
+// 그림(수채화·사진 같은 것)은 코드로 못 그리므로 바탕이 투명한 그림 파일을 assets/skin/ 에 넣고 artTop·artBottom 에 적는다.
 // 유료 테마는 paid: true — 지금은 시험 중이라 모두 열려 있다.
 import 'package:flutter/painting.dart';
 
@@ -32,8 +33,22 @@ class Skin {
   final double paperR; // 종이 모서리
   final double tabR; // 탭 모서리
   final double tabGap; // 탭 사이
-  final bool stitch; // 탭·겉장에 바느질 선
-  final String deco; // 꾸밈: none · leather(가죽 겉장 + 책갈피 + 잎 그림)
+  final bool tabStitch; // 탭 안쪽 바느질 선
+  final bool tabShadow; // 탭 그늘
+  final bool pastelTabs; // 탭마다 다른 파스텔 색 (feature.dart 의 색)
+
+  // ── 꾸밈
+  final Color? coverTo; // 바깥을 아래로 갈수록 이 색으로
+  final bool grain; // 바깥에 가죽 결
+  final Color? board; // 종이를 감싼 겉장 (없으면 겉장 없음)
+  final Color? boardTo;
+  final Color boardStitch; // 겉장 바느질 선
+  final Color? edge1; // 아래로 겹친 종이 두 장
+  final Color? edge2;
+  final bool ribbon; // 책갈피 끈
+  final bool leaf; // 종이 아래 옅은 잎 그림
+  final String? artTop; // 종이 오른쪽 위 그림 파일
+  final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
   const Skin({
     required this.id,
@@ -60,13 +75,25 @@ class Skin {
     this.paperR = 22,
     this.tabR = 6,
     this.tabGap = 2,
-    this.stitch = false,
-    this.deco = 'none',
+    this.tabStitch = false,
+    this.tabShadow = false,
+    this.pastelTabs = false,
+    this.coverTo,
+    this.grain = false,
+    this.board,
+    this.boardTo,
+    this.boardStitch = const Color(0x00000000),
+    this.edge1,
+    this.edge2,
+    this.ribbon = false,
+    this.leaf = false,
+    this.artTop,
+    this.artBottom,
   });
 }
 
 const kSkins = <Skin>[
-  // 기본: 깔끔한 흰 종이 + 청회색 탭 (하늘·검정 바탕은 이 테마 위에서 바뀐다)
+  // 기본: 깔끔한 흰 종이 + 청회색 탭
   Skin(
     id: 'basic',
     name: '기본',
@@ -114,8 +141,52 @@ const kSkins = <Skin>[
     paperR: 26,
     tabR: 12,
     tabGap: 4,
-    stitch: true,
-    deco: 'leather',
+    tabStitch: true,
+    tabShadow: true,
+    grain: true,
+    board: Color(0xFF6A4330),
+    boardTo: Color(0xFF55331F),
+    boardStitch: Color(0xCCE9CDA0),
+    edge1: Color(0xFFEBDCC2),
+    edge2: Color(0xFFD9C6A6),
+    ribbon: true,
+    leaf: true,
+  ),
+  // 파란 다이어리 (대표님 11-29 그림 기준): 하늘색 겉장 + 흰 바느질 + 파스텔 탭 + 수채화 그림
+  Skin(
+    id: 'sky',
+    name: '파란 다이어리',
+    paid: true,
+    ink: Color(0xFF1C2E4A),
+    sub: Color(0xFF6C7C93),
+    mute: Color(0xFFA5B2C4),
+    line: Color(0xFFDCE6F2),
+    lineDark: Color(0xFFC9D8EA),
+    accent: Color(0xFF2F74D0),
+    red: Color(0xFFE5566A),
+    paper: Color(0xFFF7FAFE),
+    field: Color(0xFFFFFFFF),
+    soft: Color(0xFFE3ECF7),
+    off: Color(0xFFCFDBEA),
+    cover: Color(0xFFA9C6E6),
+    coverTo: Color(0xFF8FB3DA),
+    tab: Color(0xFFE6EEF3),
+    tabFg: Color(0xFF1F3B63),
+    tabOn: Color(0xFF2F5F9E),
+    tabOnFg: Color(0xFFFFFFFF),
+    shadow: Color(0xFF1F3B63),
+    paperR: 26,
+    tabR: 14,
+    tabGap: 4,
+    tabShadow: true,
+    pastelTabs: true,
+    board: Color(0xFFBBD3EC),
+    boardTo: Color(0xFFA6C3E3),
+    boardStitch: Color(0xE6FFFFFF),
+    edge1: Color(0xFFE9F0F8),
+    edge2: Color(0xFFD6E2F0),
+    artTop: 'assets/skin/sky_top.png',
+    artBottom: 'assets/skin/sky_bottom.png',
   ),
 ];
 

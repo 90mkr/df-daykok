@@ -64,7 +64,7 @@ class _AttImageState extends State<AttImage> {
           final fit = (widget.fit == BoxFit.cover && widget.id.startsWith('d')) ? BoxFit.contain : widget.fit;
           final img = Image.memory(b, fit: fit, gaplessPlayback: true, errorBuilder: (_, __, ___) => Container(color: kSoft));
           // 검정 바탕에서 사진은 원래 색으로 (필기는 화면처럼 어둡게 둔다)
-          return (store.dark && widget.id.startsWith('p')) ? ColorFiltered(colorFilter: kDarkFilter, child: img) : img;
+          return img;
         },
       );
 }

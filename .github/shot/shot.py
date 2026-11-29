@@ -45,7 +45,7 @@ with sync_playwright() as p:
         time.sleep(1)
         pg.screenshot(path=f"{OUT}/phone_8_설정2.png")
 
-    shot(b, "phone_0_하늘", 390, 844, "tab=home&sky=1", after=more)
+    shot(b, "phone_0_설정", 390, 844, "tab=home", after=more)
 
     def weather(pg):
         pg.mouse.click(160, 122)
@@ -98,8 +98,25 @@ with sync_playwright() as p:
     shot(b, "phone_g_일기", 390, 844, "all=1&tab=diary", after=diary)
     shot(b, "phone_g_일기_가죽", 390, 844, "all=1&tab=diary&skin=leather")
     shot(b, "phone_g_일기_영어", 390, 844, "all=1&tab=diary&lang=en")
-    shot(b, "phone_b_검정_홈", 390, 844, "all=1&tab=home&dark=1")
-    shot(b, "phone_b_검정_일정", 390, 844, "all=1&tab=cal&dark=1")
+    shot(b, "phone_h_파랑_홈", 390, 844, "all=1&tab=home&skin=sky")
+    shot(b, "phone_h_파랑_메모", 390, 844, "all=1&tab=memo&skin=sky")
+    shot(b, "phone_h_파랑_일정", 390, 844, "all=1&tab=cal&skin=sky")
+    shot(b, "phone_h_파랑_일기", 390, 844, "all=1&tab=diary&skin=sky")
+    pg = b.new_page(viewport={"width": 390, "height": 844})
+    pg.goto(f"{URL}?tab=memo&skin=sky", wait_until="networkidle", timeout=90000)
+    time.sleep(6)
+    pg.screenshot(path=f"{OUT}/phone_h_파랑_접힘.png")
+    pg.close()
+
+    def themes(pg):
+        pg.mouse.click(390 - 28, 844 - 43)
+        time.sleep(2)
+        pg.mouse.wheel(0, 500)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_i_설정_테마줄.png")
+
+    shot(b, "phone_i_테마창", 390, 844, "tab=home&demo=skins")
+    shot(b, "phone_i_설정", 390, 844, "tab=home", after=themes)
     shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.12")
     shot(b, "small_b_큰글자_메모", 360, 640, "all=1&tab=memo&font=1.25")
 

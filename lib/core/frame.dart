@@ -65,9 +65,9 @@ class _DayFrameState extends State<DayFrame> {
     final tabs = widget.tabs;
     final tab = widget.tab;
     final sk = gSkin;
-    final leather = sk.deco == 'leather';
+    final leather = sk.board != null; // 겉장이 있는 테마 (종이 둘레를 조금 더 띄운다)
     return CustomPaint(
-      painter: leather ? _Leather(sk.cover) : _Flat(sk.cover),
+      painter: _Cover(sk.cover, sk.coverTo, sk.grain),
       child: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -95,7 +95,7 @@ class _DayFrameState extends State<DayFrame> {
                     top: paperTop - 8,
                     right: (_open ? 50 : 30) - 12,
                     bottom: paperBottom - 12,
-                    child: CustomPaint(painter: _Board(sk.paperR + 8)),
+                    child: CustomPaint(painter: _Board(sk.paperR + 8, sk.board!, sk.boardTo ?? sk.board!, sk.boardStitch)),
                   ),
                 // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
                 Positioned(
@@ -116,12 +116,12 @@ class _DayFrameState extends State<DayFrame> {
                           height: tabs[i].id == 'home' ? homeH : tabH,
                           margin: EdgeInsets.only(bottom: gap),
                           padding: const EdgeInsets.only(left: 10),
-                          foregroundDecoration: sk.stitch ? _StitchBox(fg(i).withValues(alpha: 0.45), sk.tabR) : null,
+                          foregroundDecoration: sk.tabStitch ? _StitchBox(fg(i).withValues(alpha: 0.45), sk.tabR) : null,
                           decoration: BoxDecoration(
-                            color: tab == i ? sk.tabOn : sk.tab,
+                            color: tab == i ? sk.tabOn : (sk.pastelTabs ? tabs[i].color : sk.tab),
                             borderRadius: BorderRadius.horizontal(right: Radius.circular(sk.tabR)),
-                            border: sk.stitch ? Border.all(color: tab == i ? sk.tabOn : sk.tabLine, width: 1) : null,
-                            boxShadow: sk.stitch ? [BoxShadow(color: sk.shadow.withValues(alpha: 0.22), blurRadius: 5)] : null,
+                            border: sk.tabStitch ? Border.all(color: tab == i ? sk.tabOn : sk.tabLine, width: 1) : null,
+                            boxShadow: sk.tabShadow ? [BoxShadow(color: sk.shadow.withValues(alpha: sk.tabStitch ? 0.22 : 0.13), blurRadius: 5)] : null,
                           ),
                           child: !_open
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
@@ -155,12 +155,12 @@ class _DayFrameState extends State<DayFrame> {
                       width: 54,
                       height: 50,
                       padding: const EdgeInsets.only(left: 10),
-                      foregroundDecoration: sk.stitch ? _StitchBox(sk.tabFg.withValues(alpha: 0.35), sk.tabR) : null,
+                      foregroundDecoration: sk.tabStitch ? _StitchBox(sk.tabFg.withValues(alpha: 0.35), sk.tabR) : null,
                       decoration: BoxDecoration(
                         color: kField,
                         borderRadius: BorderRadius.horizontal(right: Radius.circular(sk.tabR)),
-                        border: Border.all(color: sk.stitch ? sk.tabLine : kLineDark, width: 1),
-                        boxShadow: sk.stitch ? [BoxShadow(color: sk.shadow.withValues(alpha: 0.22), blurRadius: 5)] : null,
+                        border: Border.all(color: sk.tabStitch ? sk.tabLine : kLineDark, width: 1),
+                        boxShadow: sk.tabShadow ? [BoxShadow(color: sk.shadow.withValues(alpha: sk.tabStitch ? 0.22 : 0.13), blurRadius: 5)] : null,
                       ),
                       child: !_open
                           ? Align(alignment: Alignment.centerRight, child: _Narrow(tr('설정'), kInk, false))
@@ -191,9 +191,9 @@ class _DayFrameState extends State<DayFrame> {
                         // 가죽 테마: 아래로 겹친 종이 두 장 + 겉장에 드리운 그늘
                         boxShadow: leather
                             ? [
-                                BoxShadow(color: sk.shadow.withValues(alpha: 0.35), blurRadius: 10),
-                                const BoxShadow(color: Color(0xFFD9C6A6), offset: Offset(0, 6), spreadRadius: -2),
-                                const BoxShadow(color: Color(0xFFEBDCC2), offset: Offset(0, 3), spreadRadius: -1),
+                                BoxShadow(color: sk.shadow.withValues(alpha: sk.grain ? 0.35 : 0.16), blurRadius: 10),
+                                if (sk.edge2 != null) BoxShadow(color: sk.edge2!, offset: const Offset(0, 6), spreadRadius: -2),
+                                if (sk.edge1 != null) BoxShadow(color: sk.edge1!, offset: const Offset(0, 3), spreadRadius: -1),
                               ]
                             : kShadow,
                       ),
@@ -201,8 +201,8 @@ class _DayFrameState extends State<DayFrame> {
                     ),
                   ),
                 ),
-                // 가죽 테마: 책갈피 끈 (종이 위쪽에 걸침)
-                if (leather)
+                // 책갈피 끈 (종이 위쪽에 걸침)
+                if (sk.ribbon)
                   AnimatedPositioned(
                     duration: dur,
                     curve: Curves.easeOut,
@@ -245,70 +245,44 @@ class _Narrow extends StatelessWidget {
       );
 }
 
-/// 종이 한 장의 바탕 (흰색 또는 하늘). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
+/// 종이 한 장의 바탕 (테마의 종이 색 + 그림). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
 class PaperBg extends StatelessWidget {
-  final bool sky;
   final Widget child;
-  const PaperBg({super.key, required this.sky, required this.child});
+  const PaperBg({super.key, required this.child});
   @override
   Widget build(BuildContext context) {
-    if (gSkin.deco == 'leather') return ColoredBox(color: kPaper, child: CustomPaint(painter: _Leaf(), child: child));
-    return ColoredBox(color: kPaper, child: sky ? CustomPaint(painter: _Sky(), child: child) : child);
-  }
-}
-
-// 하늘 바탕: 위쪽만 옅은 하늘색, 아래로 갈수록 흰색 + 흐린 구름 몇 점 (글 읽기를 방해하지 않게 아주 옅게)
-class _Sky extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final r = Offset.zero & s;
-    canvas.drawRect(
-        r,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFCFE4FB), Color(0xFFE6F1FD), Color(0xFFFFFFFF)],
-            stops: [0, 0.22, 0.5],
-          ).createShader(r));
-    final cloud = Paint()
-      ..color = const Color(0xD9FFFFFF)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
-    void puff(double x, double y, double w) {
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: w, height: w * 0.34), cloud);
-      canvas.drawOval(Rect.fromCenter(center: Offset(x - w * 0.18, y - w * 0.1), width: w * 0.46, height: w * 0.3), cloud);
-      canvas.drawOval(Rect.fromCenter(center: Offset(x + w * 0.12, y - w * 0.15), width: w * 0.5, height: w * 0.36), cloud);
+    final sk = gSkin;
+    Widget body = child;
+    if (sk.artTop != null || sk.artBottom != null) {
+      body = Stack(fit: StackFit.expand, children: [
+        if (sk.artTop != null) Positioned(top: 0, right: 0, width: 150, child: IgnorePointer(child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
+        if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
+        child,
+      ]);
     }
-
-    puff(s.width * 0.78, 54, 150);
-    puff(s.width * 0.3, 128, 110);
-    puff(s.width * 0.92, 196, 90);
+    if (sk.leaf) body = CustomPaint(painter: _Leaf(), child: body);
+    return ColoredBox(color: kPaper, child: body);
   }
-
-  @override
-  bool shouldRepaint(_Sky o) => false;
 }
 
 // ── 테마 그림 ─────────────────────────────────────────────
 
-// 바깥: 한 가지 색
-class _Flat extends CustomPainter {
+// 바깥: 한 가지 색, 또는 아래로 번지는 색, 또는 가죽 결
+//   가죽 결 = 밝고 어두운 잔 점을 흩어 낸다. 늘 같은 자리에 찍히게 씨앗 고정.
+class _Cover extends CustomPainter {
   final Color c;
-  _Flat(this.c);
-  @override
-  void paint(Canvas canvas, Size s) => canvas.drawRect(Offset.zero & s, Paint()..color = c);
-  @override
-  bool shouldRepaint(_Flat o) => o.c != c;
-}
-
-// 바깥: 가죽 (갈색 바탕에 밝고 어두운 잔 점을 흩어 결을 낸다. 늘 같은 자리에 찍히게 씨앗 고정)
-class _Leather extends CustomPainter {
-  final Color c;
-  _Leather(this.c);
+  final Color? to;
+  final bool grain;
+  _Cover(this.c, this.to, this.grain);
   @override
   void paint(Canvas canvas, Size s) {
     final r = Offset.zero & s;
-    canvas.drawRect(r, Paint()..color = c);
+    if (to != null) {
+      canvas.drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c, to!]).createShader(r));
+    } else {
+      canvas.drawRect(r, Paint()..color = c);
+    }
+    if (!grain) return;
     final rnd = math.Random(7);
     final lite = Paint()..color = const Color(0x12FFE9CF);
     final dark = Paint()..color = const Color(0x16000000);
@@ -322,7 +296,7 @@ class _Leather extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Leather o) => o.c != c;
+  bool shouldRepaint(_Cover o) => o.c != c || o.to != to || o.grain != grain;
 }
 
 // 점선(바느질) 그리기
@@ -344,19 +318,22 @@ void _stitch(Canvas canvas, Path path, Color color, {double dash = 5, double gap
 // 겉장: 짙은 가죽 판 + 테두리 바느질
 class _Board extends CustomPainter {
   final double r;
-  _Board(this.r);
+  final Color a;
+  final Color b;
+  final Color st;
+  _Board(this.r, this.a, this.b, this.st);
   @override
   void paint(Canvas canvas, Size s) {
     final rr = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(r));
     canvas.drawRRect(rr.shift(const Offset(0, 2)), Paint()
-      ..color = const Color(0x55000000)
+      ..color = const Color(0x33000000)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-    canvas.drawRRect(rr, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6A4330), Color(0xFF55331F)]).createShader(Offset.zero & s));
-    _stitch(canvas, Path()..addRRect(rr.deflate(4.5)), const Color(0xCCE9CDA0), w: 1.1);
+    canvas.drawRRect(rr, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b]).createShader(Offset.zero & s));
+    _stitch(canvas, Path()..addRRect(rr.deflate(4.5)), st, w: 1.1);
   }
 
   @override
-  bool shouldRepaint(_Board o) => o.r != r;
+  bool shouldRepaint(_Board o) => o.r != r || o.a != a || o.b != b || o.st != st;
 }
 
 // 탭 안쪽 바느질 선 (오른쪽만 둥근 상자)

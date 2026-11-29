@@ -15,6 +15,7 @@ import 'pages/home.dart';
 import 'pages/keep.dart';
 import 'pages/memo.dart';
 import 'pages/more.dart';
+import 'pages/skins.dart';
 import 'pages/todo.dart';
 
 Future<void> main() async {
@@ -50,7 +51,7 @@ class DayApp extends StatelessWidget {
             listenable: store,
             builder: (c, _) {
               final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!);
-              return store.dark ? ColorFiltered(colorFilter: kDarkFilter, child: w) : w;
+              return w;
             },
           );
         },
@@ -84,16 +85,14 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     final q = Uri.base.queryParameters;
-    // 화면 확인용: ?all=1 (탭 전부 켬) · ?tab=cal (그 탭부터) · ?sky=1 · ?flip=1 (넘어가는 중간에서 멈춤)
+    // 화면 확인용: ?all=1 (탭 전부 켬) · ?tab=cal (그 탭부터) · ?flip=1 (넘어가는 중간에서 멈춤)
     if (q['all'] == '1') store.tabs = [for (final f in kFeats) f.id];
     final t = q['tab'];
     if (t != null && store.tabs.contains(t)) _cur = t;
     _prev = _cur;
-    if (q['sky'] == '1') store.sky = true;
-    if (q['dark'] == '1') store.dark = true;
     final fs = double.tryParse(q['font'] ?? '');
     if (fs != null) store.font = fs;
-    if (q['dark'] == '1' || fs != null) WidgetsBinding.instance.addPostFrameCallback((_) => store.refresh());
+    if (fs != null) WidgetsBinding.instance.addPostFrameCallback((_) => store.refresh());
     if (q['flip'] == '1') {
       _prev = store.tabs.firstWhere((e) => e != _cur, orElse: () => _cur);
       _ac.value = 0.5;
@@ -101,6 +100,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       _ac.value = 1;
     }
     jumpTo = _go;
+    if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await newDrawMemo(context);
@@ -159,13 +159,13 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(colors: [Colors.black.withValues(alpha: 0.02 * turn), Colors.black.withValues(alpha: 0.22 * turn)]),
                                 ),
-                                child: PaperBg(sky: store.sky, child: pageOf(i)),
+                                child: PaperBg(child: pageOf(i)),
                               ),
                             )
                           : DecoratedBox(
                               position: DecorationPosition.foreground,
                               decoration: BoxDecoration(color: Colors.black.withValues(alpha: (moving && i == under) ? 0.10 * (1 - turn) : 0)),
-                              child: PaperBg(sky: store.sky, child: pageOf(i)),
+                              child: PaperBg(child: pageOf(i)),
                             ),
                     ),
                   ),

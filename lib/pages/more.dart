@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../core/feature.dart';
 import '../core/store.dart';
+import 'skins.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 
@@ -33,13 +34,6 @@ class _MoreState extends State<_More> {
     Navigator.pop(context);
     toast(context, ok ? tr('가져왔어요') : tr('데이콕에서 내보낸 자료가 아니에요'));
   }
-
-  // 테마 고르기: 흰색·하늘·검정은 기본 테마의 바탕, 그 밖은 꾸민 테마
-  void _look(String skin, bool sky, bool dark) => setState(() {
-        store.setSky(sky);
-        store.setDark(dark);
-        store.setSkin(skin);
-      });
 
   @override
   Widget build(BuildContext context) {
@@ -103,13 +97,8 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 18),
       Text(tr('테마'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        Act(Icons.crop_square_rounded, tr('흰색'), on: store.skin == 'basic' && !store.sky && !store.dark, onTap: () => _look('basic', false, false)),
-        Act(Icons.cloud_outlined, tr('하늘'), on: store.skin == 'basic' && store.sky && !store.dark, onTap: () => _look('basic', true, false)),
-        Act(Icons.dark_mode_outlined, tr('검정'), on: store.skin == 'basic' && store.dark, onTap: () => _look('basic', false, true)),
-        // 꾸민 테마 (유료 예정 — 지금은 시험으로 열어 둠)
-        for (final k in kSkins.skip(1)) Act(Icons.auto_stories_outlined, tr(k.name), on: store.skin == k.id, onTap: () => _look(k.id, false, false)),
-      ]),
+      // 테마는 따로 열리는 창에서 미리보기를 보고 고른다 (대표님 11-29)
+      Align(alignment: Alignment.centerLeft, child: Act(Icons.palette_outlined, '${tr(gSkin.name)}  ›', onTap: () => openSkins(context).then((_) => setState(() {})))),
       const SizedBox(height: 18),
       Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
