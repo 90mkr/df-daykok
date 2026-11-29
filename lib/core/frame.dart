@@ -103,7 +103,7 @@ class _DayFrameState extends State<DayFrame> {
                           padding: const EdgeInsets.only(left: 10),
                           decoration: BoxDecoration(
                             color: tab == i ? kInk : kTab,
-                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(6)),
                           ),
                           child: !_open
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
@@ -141,7 +141,7 @@ class _DayFrameState extends State<DayFrame> {
                       padding: const EdgeInsets.only(left: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(6)),
                         border: Border.all(color: kLineDark, width: 1),
                       ),
                       child: !_open
