@@ -62,6 +62,15 @@ for g in glob.glob("android/app/build.gradle*"):
             t += "\ndependencies {\n    " + dep + "\n}\n"
         open(g, "w", encoding="utf-8").write(t)
 
+# 출시용 만들 때 린트 검사 끄기 (부품의 린트 도구가 깨져 제작이 멈춤 — 멍냥캐슬과 같은 조치)
+for gp, line in (("android/app/build.gradle.kts", "    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"),
+                 ("android/app/build.gradle", "    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n")):
+    if os.path.exists(gp):
+        g = open(gp, encoding="utf-8").read()
+        if "checkReleaseBuilds" not in g:
+            g = g.replace("android {\n", "android {\n" + line, 1)
+            open(gp, "w", encoding="utf-8").write(g)
+
 # 고정 서명: android/app/upload.jks 가 있으면 그 키로 (비밀번호는 KEY_PASS 환경 변수)
 kts = "android/app/build.gradle.kts"
 if os.path.exists(kts):
