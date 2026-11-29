@@ -107,7 +107,7 @@ class _DayFrameState extends State<DayFrame> {
                           ),
                           child: !_open
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
-                              ? Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(tabs[i].icon, size: 16, color: Colors.white)))
+                              ? Align(alignment: Alignment.centerRight, child: _Narrow(tabs[i].name, Colors.white, tab == i))
                               : tabs[i].id == 'home'
                                   ? Icon(tabs[i].icon, size: 23, color: Colors.white)
                                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -145,7 +145,7 @@ class _DayFrameState extends State<DayFrame> {
                         border: Border.all(color: kLineDark, width: 1),
                       ),
                       child: !_open
-                          ? const Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.settings_outlined, size: 15, color: kInk)))
+                          ? const Align(alignment: Alignment.centerRight, child: _Narrow('설정', kInk, false))
                           : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Icon(Icons.settings_outlined, size: 18, color: kInk),
                               SizedBox(height: 3),
@@ -160,7 +160,7 @@ class _DayFrameState extends State<DayFrame> {
                   curve: Curves.easeOut,
                   left: bleed ? -1 : 12,
                   top: bleed ? 6 : 12,
-                  right: _open ? 50 : 28,
+                  right: _open ? 50 : 30,
                   bottom: bleed ? 6 : 12,
                   child: Listener(
                     onPointerDown: (_) => _hide(),
@@ -183,6 +183,22 @@ class _DayFrameState extends State<DayFrame> {
       ),
     );
   }
+}
+
+// 숨은 탭에 남는 좁은 자리(24px): 아이콘 대신 이름을 세로로 (대표님 11-29)
+class _Narrow extends StatelessWidget {
+  final String name;
+  final Color color;
+  final bool bold;
+  const _Narrow(this.name, this.color, this.bold);
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 24,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+          for (final ch in name.replaceAll(' ', '').split(''))
+            Text(ch, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, height: 1.18, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: color)),
+        ]),
+      );
 }
 
 /// 종이 한 장의 바탕 (흰색 또는 하늘). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
