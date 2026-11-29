@@ -113,19 +113,6 @@ with sync_playwright() as p:
     shot(b, "phone_j_초록_일정", 390, 844, "all=1&tab=cal&skin=green")
     shot(b, "phone_j_초록_보관함", 390, 844, "all=1&tab=keep&skin=green")
     shot(b, "phone_j_초록_일기", 390, 844, "all=1&tab=diary&skin=green")
-    shot(b, "phone_j_밤_메모", 390, 844, "all=1&tab=memo&skin=night")
-    shot(b, "phone_j_밤_홈", 390, 844, "all=1&tab=home&skin=night")
-    shot(b, "phone_j_밤_일정", 390, 844, "all=1&tab=cal&skin=night")
-    shot(b, "phone_j_밤_보관함", 390, 844, "all=1&tab=keep&skin=night")
-    shot(b, "phone_j_밤_일기", 390, 844, "all=1&tab=diary&skin=night")
-    def scrolled(pg):
-        pg.mouse.move(180, 500)
-        pg.mouse.wheel(0, 70)
-        time.sleep(1)
-        pg.screenshot(path=f"{OUT}/phone_j_밤_홈_밀어올림.png")
-
-    shot(b, "phone_j_밤_홈2", 390, 844, "all=1&tab=home&skin=night", after=scrolled)
-    shot(b, "phone_j_밤_영어", 390, 844, "all=1&tab=cal&skin=night&lang=en")
 
     shot(b, "phone_k_노트_메모", 390, 844, "all=1&tab=memo&skin=note")
     shot(b, "phone_k_노트_홈", 390, 844, "all=1&tab=home&skin=note")
@@ -180,7 +167,6 @@ with sync_playwright() as p:
     shot(b, "phone_m_가계부", 390, 844, "all=1&tab=money", after=money)
     shot(b, "phone_m_가계부_영어", 390, 844, "all=1&tab=money&lang=en", after=None)
     shot(b, "phone_m_장보기_가죽", 390, 844, "all=1&tab=shop&skin=leather")
-    shot(b, "phone_m_가계부_밤", 390, 844, "all=1&tab=money&skin=night")
     shot(b, "phone_m_홈_전체탭", 390, 844, "all=1&tab=home")
 
     def themes(pg):
