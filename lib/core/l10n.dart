@@ -266,6 +266,8 @@ const _en = <String, String>{
   '기본': "Basic",
   '가죽 다이어리': "Leather diary",
   '파란 다이어리': "Blue diary",
+  '초록 다이어리': "Green diary",
+  '밤하늘': "Night sky",
   '{0}가지': "{0}",
   '쓰는 중': "In use",
   '닫기': "Close",

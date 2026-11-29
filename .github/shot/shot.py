@@ -108,6 +108,25 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{OUT}/phone_h_파랑_접힘.png")
     pg.close()
 
+    shot(b, "phone_j_초록_메모", 390, 844, "all=1&tab=memo&skin=green")
+    shot(b, "phone_j_초록_홈", 390, 844, "all=1&tab=home&skin=green")
+    shot(b, "phone_j_초록_일정", 390, 844, "all=1&tab=cal&skin=green")
+    shot(b, "phone_j_초록_보관함", 390, 844, "all=1&tab=keep&skin=green")
+    shot(b, "phone_j_초록_일기", 390, 844, "all=1&tab=diary&skin=green")
+    shot(b, "phone_j_밤_메모", 390, 844, "all=1&tab=memo&skin=night")
+    shot(b, "phone_j_밤_홈", 390, 844, "all=1&tab=home&skin=night")
+    shot(b, "phone_j_밤_일정", 390, 844, "all=1&tab=cal&skin=night")
+    shot(b, "phone_j_밤_보관함", 390, 844, "all=1&tab=keep&skin=night")
+    shot(b, "phone_j_밤_일기", 390, 844, "all=1&tab=diary&skin=night")
+    def scrolled(pg):
+        pg.mouse.move(180, 500)
+        pg.mouse.wheel(0, 70)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_j_밤_홈_밀어올림.png")
+
+    shot(b, "phone_j_밤_홈2", 390, 844, "all=1&tab=home&skin=night", after=scrolled)
+    shot(b, "phone_j_밤_영어", 390, 844, "all=1&tab=cal&skin=night&lang=en")
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

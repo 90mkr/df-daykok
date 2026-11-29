@@ -68,7 +68,7 @@ class _KeepPageState extends State<KeepPage> {
             children: [
               Head(tr('보관함'), thin: tr('{0}개', [total])),
               const SizedBox(height: 6),
-              Text(tr('지우지 않고 두고, 필요할 때 꺼내 보는 것'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: kSub, letterSpacing: -0.2)),
+              Text(tr('지우지 않고 두고, 필요할 때 꺼내 보는 것'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: headSub(context), letterSpacing: -0.2)),
               const SizedBox(height: 20),
               // 분류: 각진 탭을 이어 붙임 (고른 것만 짙게)
               SingleChildScrollView(

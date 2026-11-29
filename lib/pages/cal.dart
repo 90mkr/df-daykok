@@ -76,7 +76,7 @@ class _CalPageState extends State<CalPage> {
                         height: 30,
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
                         child: Text(tr('오늘'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kInk)),
                       ),
                     ),
@@ -246,7 +246,7 @@ class _Arrow extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: SizedBox(width: 32, height: 34, child: Icon(icon, size: 24, color: kInk)),
+        child: SizedBox(width: 32, height: 34, child: Icon(icon, size: 24, color: headInk(context))),
       );
 }
 

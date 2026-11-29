@@ -328,9 +328,9 @@ class Head extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             TextSpan(children: [
               TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 36, letterSpacing: -1.4)),
-              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 18, color: kSub, letterSpacing: -0.3)),
+              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 18, color: headSub(context), letterSpacing: -0.3)),
             ]),
-            style: TextStyle(color: kInk, height: 1.1),
+            style: TextStyle(color: headInk(context), height: 1.1),
           ),
         ),
         if (right != null) right!,

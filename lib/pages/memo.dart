@@ -97,22 +97,22 @@ class MemoPage extends StatelessWidget {
             children: [
               // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: headInk(context))),
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
+                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: headSub(context), height: 1.2)),
                     const SizedBox(height: 2),
-                    Text(wkLong(now), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                    Text(wkLong(now), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: headInk(context), height: 1.2, letterSpacing: -0.4)),
                   ]),
                 ),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 9),
                   child: Text.rich(TextSpan(children: [
-                    TextSpan(text: tr('메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
-                    TextSpan(text: '${store.memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                    TextSpan(text: tr('메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: headSub(context))),
+                    TextSpan(text: '${store.memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: headInk(context))),
                   ]), style: const TextStyle(fontSize: 12.5)),
                 ),
               ]),

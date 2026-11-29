@@ -47,6 +47,13 @@ class Skin {
   final Color? edge2;
   final bool ribbon; // 책갈피 끈
   final bool leaf; // 종이 아래 옅은 잎 그림
+  final Color? bandFrom; // 종이 맨 위의 짙은 띠 (밤하늘). 띠 위의 제목 글자는 headInk 로 바뀐다
+  final Color? bandTo;
+  final Color? headInk;
+  final Color? headSub;
+  final bool clip; // 종이 위쪽 집게
+  final Color? moreTab; // 설정 탭 색 (없으면 칸 색)
+  final Color? moreTabFg;
   final String? artTop; // 종이 오른쪽 위 그림 파일
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
@@ -87,6 +94,13 @@ class Skin {
     this.edge2,
     this.ribbon = false,
     this.leaf = false,
+    this.bandFrom,
+    this.bandTo,
+    this.headInk,
+    this.headSub,
+    this.clip = false,
+    this.moreTab,
+    this.moreTabFg,
     this.artTop,
     this.artBottom,
   });
@@ -187,6 +201,77 @@ const kSkins = <Skin>[
     edge2: Color(0xFFD6E2F0),
     artTop: 'assets/skin/sky_top.png',
     artBottom: 'assets/skin/sky_bottom.png',
+  ),
+  // 초록 다이어리 (대표님 11-29 그림 기준): 연두 겉장 + 흰 바느질 + 금색 집게 + 잎·펼친 책 그림
+  Skin(
+    id: 'green',
+    name: '초록 다이어리',
+    paid: true,
+    ink: Color(0xFF1D2630),
+    sub: Color(0xFF6F7B74),
+    mute: Color(0xFFA8B2AB),
+    line: Color(0xFFE2E8E0),
+    lineDark: Color(0xFFD0DACF),
+    accent: Color(0xFF3F7D4E),
+    red: Color(0xFFD9534F),
+    paper: Color(0xFFFCFBF7),
+    field: Color(0xFFFFFFFD),
+    soft: Color(0xFFE6EEE4),
+    off: Color(0xFFD3DDD2),
+    cover: Color(0xFFC3DCC8),
+    coverTo: Color(0xFFB2D0B9),
+    tab: Color(0xFFEDF4EB),
+    tabFg: Color(0xFF2F5D3A),
+    tabOn: Color(0xFF5E9468),
+    tabOnFg: Color(0xFFFFFFFF),
+    shadow: Color(0xFF24462D),
+    paperR: 26,
+    tabR: 14,
+    tabGap: 4,
+    tabShadow: true,
+    board: Color(0xFF9CC7A6),
+    boardTo: Color(0xFF86B893),
+    boardStitch: Color(0xE6FFFFFF),
+    edge1: Color(0xFFEFEEE8),
+    edge2: Color(0xFFDFE3DA),
+    clip: true,
+    artTop: 'assets/skin/green_top.png',
+    artBottom: 'assets/skin/green_bottom.png',
+  ),
+  // 밤하늘 (대표님 11-29 그림 기준): 짙은 남색 바깥·탭 + 흰 종이 + 종이 위쪽 밤하늘 띠(달·산)
+  Skin(
+    id: 'night',
+    name: '밤하늘',
+    paid: true,
+    ink: Color(0xFF16233F),
+    sub: Color(0xFF6B7890),
+    mute: Color(0xFFA4AEC0),
+    line: Color(0xFFE2E7EF),
+    lineDark: Color(0xFFCDD6E3),
+    accent: Color(0xFF2F74D0),
+    red: Color(0xFFE5566A),
+    paper: Color(0xFFFFFFFF),
+    field: Color(0xFFFFFFFF),
+    soft: Color(0xFFE6ECF5),
+    off: Color(0xFFD2DAE6),
+    cover: Color(0xFF1D3160),
+    coverTo: Color(0xFF14244A),
+    tab: Color(0xFF233A6E),
+    tabFg: Color(0xFFFFFFFF),
+    tabOn: Color(0xFF2F74D0),
+    tabOnFg: Color(0xFFFFFFFF),
+    tabLine: Color(0xFF3B548C),
+    shadow: Color(0xFF060D20),
+    paperR: 26,
+    tabR: 14,
+    tabGap: 4,
+    tabShadow: true,
+    bandFrom: Color(0xFF152654),
+    bandTo: Color(0xFF244683),
+    headInk: Color(0xFFFFFFFF),
+    headSub: Color(0xFFD3DDF0),
+    moreTab: Color(0xFF233A6E),
+    moreTabFg: Color(0xFFFFFFFF),
   ),
 ];
 

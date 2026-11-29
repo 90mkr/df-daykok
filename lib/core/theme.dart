@@ -60,3 +60,18 @@ ThemeData dayTheme() {
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: kInk),
   );
 }
+
+/// 종이 위쪽 짙은 띠가 있는 테마에서, 그 띠 위에 놓이는 제목 글자인지 알려 주는 표시 (frame.dart 의 PaperBg 가 깐다)
+class OnBand extends InheritedWidget {
+  const OnBand({super.key, required super.child});
+  static bool of(BuildContext c) => c.getInheritedWidgetOfExactType<OnBand>() != null;
+  @override
+  bool updateShouldNotify(OnBand oldWidget) => false;
+}
+
+/// 화면 맨 위 제목 글자 색 (띠가 있는 테마에서는 밝은 색)
+Color headInk(BuildContext c) => (gSkin.headInk != null && OnBand.of(c)) ? gSkin.headInk! : kInk;
+Color headSub(BuildContext c) => (gSkin.headSub != null && OnBand.of(c)) ? gSkin.headSub! : kSub;
+
+/// 띠 높이 (글자가 놓이는 짙은 부분). 그 아래로 조금 더 번지며 사라진다.
+const kBandH = 96.0;

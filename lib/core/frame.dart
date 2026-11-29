@@ -120,7 +120,7 @@ class _DayFrameState extends State<DayFrame> {
                           decoration: BoxDecoration(
                             color: tab == i ? sk.tabOn : (sk.pastelTabs ? tabs[i].color : sk.tab),
                             borderRadius: BorderRadius.horizontal(right: Radius.circular(sk.tabR)),
-                            border: sk.tabStitch ? Border.all(color: tab == i ? sk.tabOn : sk.tabLine, width: 1) : null,
+                            border: (sk.tabStitch || sk.moreTab != null) ? Border.all(color: tab == i ? sk.tabOn : sk.tabLine, width: 1) : null,
                             boxShadow: sk.tabShadow ? [BoxShadow(color: sk.shadow.withValues(alpha: sk.tabStitch ? 0.22 : 0.13), blurRadius: 5)] : null,
                           ),
                           child: !_open
@@ -157,17 +157,17 @@ class _DayFrameState extends State<DayFrame> {
                       padding: const EdgeInsets.only(left: 10),
                       foregroundDecoration: sk.tabStitch ? _StitchBox(sk.tabFg.withValues(alpha: 0.35), sk.tabR) : null,
                       decoration: BoxDecoration(
-                        color: kField,
+                        color: sk.moreTab ?? kField,
                         borderRadius: BorderRadius.horizontal(right: Radius.circular(sk.tabR)),
-                        border: Border.all(color: sk.tabStitch ? sk.tabLine : kLineDark, width: 1),
+                        border: Border.all(color: sk.moreTab != null ? sk.tabLine : (sk.tabStitch ? sk.tabLine : kLineDark), width: 1),
                         boxShadow: sk.tabShadow ? [BoxShadow(color: sk.shadow.withValues(alpha: sk.tabStitch ? 0.22 : 0.13), blurRadius: 5)] : null,
                       ),
                       child: !_open
-                          ? Align(alignment: Alignment.centerRight, child: _Narrow(tr('설정'), kInk, false))
+                          ? Align(alignment: Alignment.centerRight, child: _Narrow(tr('설정'), sk.moreTabFg ?? kInk, false))
                           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(Icons.settings_outlined, size: 18, color: kInk),
+                              Icon(Icons.settings_outlined, size: 18, color: sk.moreTabFg ?? kInk),
                               SizedBox(height: 3),
-                              Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 9.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
+                              Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 9.5, fontWeight: FontWeight.w500, color: sk.moreTabFg ?? kInk, letterSpacing: -0.4)),
                             ]),
                     ),
                   ),
@@ -201,6 +201,16 @@ class _DayFrameState extends State<DayFrame> {
                     ),
                   ),
                 ),
+                // 집게 (종이 위쪽 가운데를 문다)
+                if (sk.clip)
+                  AnimatedPositioned(
+                    duration: dur,
+                    curve: Curves.easeOut,
+                    top: paperTop - 30,
+                    left: 0,
+                    right: _open ? 50 : 30,
+                    child: const IgnorePointer(child: Center(child: CustomPaint(size: Size(58, 46), painter: _Clip()))),
+                  ),
                 // 책갈피 끈 (종이 위쪽에 걸침)
                 if (sk.ribbon)
                   AnimatedPositioned(
@@ -246,18 +256,47 @@ class _Narrow extends StatelessWidget {
 }
 
 /// 종이 한 장의 바탕 (테마의 종이 색 + 그림). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
-class PaperBg extends StatelessWidget {
+/// 위쪽 띠가 있는 테마에서는 띠가 글과 함께 밀려 올라가도록 스크롤을 따라간다.
+class PaperBg extends StatefulWidget {
   final Widget child;
   const PaperBg({super.key, required this.child});
   @override
+  State<PaperBg> createState() => _PaperBgState();
+}
+
+class _PaperBgState extends State<PaperBg> {
+  final _y = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _y.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final sk = gSkin;
-    Widget body = child;
-    if (sk.artTop != null || sk.artBottom != null) {
+    Widget body = widget.child;
+    final band = sk.bandFrom != null;
+    if (band) {
+      body = NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.depth == 0 && n.metrics.axis == Axis.vertical) _y.value = n.metrics.pixels;
+          return false;
+        },
+        child: OnBand(child: body),
+      );
+    }
+    if (band || sk.artTop != null || sk.artBottom != null) {
       body = Stack(fit: StackFit.expand, children: [
+        if (band)
+          ValueListenableBuilder<double>(
+            valueListenable: _y,
+            builder: (_, y, __) => Positioned(top: -y.clamp(-400.0, 400.0), left: 0, right: 0, height: kBandH + 16, child: IgnorePointer(child: CustomPaint(painter: _Band(sk.bandFrom!, sk.bandTo ?? sk.bandFrom!, sk.paper)))),
+          ),
         if (sk.artTop != null) Positioned(top: 0, right: 0, width: 150, child: IgnorePointer(child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
         if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
-        child,
+        body,
       ]);
     }
     if (sk.leaf) body = CustomPaint(painter: _Leaf(), child: body);
@@ -430,4 +469,77 @@ class _Leaf extends CustomPainter {
 
   @override
   bool shouldRepaint(_Leaf o) => false;
+}
+
+// 밤하늘 띠: 남색 하늘 + 초승달 + 겹친 산 + 아래로 종이 색에 스며듦
+class _Band extends CustomPainter {
+  final Color a;
+  final Color b;
+  final Color paper;
+  _Band(this.a, this.b, this.paper);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Offset.zero & s;
+    canvas.drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b]).createShader(r));
+    // 산 (뒤쪽은 옅게, 앞쪽은 조금 짙게)
+    void ridge(List<double> ys, double base, Color c) {
+      final p = Path()..moveTo(0, s.height);
+      for (var i = 0; i < ys.length; i++) {
+        p.lineTo(s.width * i / (ys.length - 1), base - ys[i]);
+      }
+      p
+        ..lineTo(s.width, s.height)
+        ..close();
+      canvas.drawPath(p, Paint()..color = c);
+    }
+
+    final h = s.height - 16;
+    ridge(const [6, 10, 7, 14, 22, 16, 26, 34, 24, 30, 20, 26, 18], h - 8, Color.lerp(b, const Color(0xFFFFFFFF), 0.10)!);
+    ridge(const [2, 5, 3, 8, 6, 12, 18, 12, 20, 14, 10, 16, 8], h + 2, Color.lerp(b, const Color(0xFFFFFFFF), 0.22)!);
+    // 초승달
+    final c = Offset(s.width - 46, 30);
+    final moon = Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: c, radius: 12)), Path()..addOval(Rect.fromCircle(center: c + const Offset(-6, -4), radius: 11)));
+    canvas.drawPath(moon, Paint()
+      ..color = const Color(0x55FFE2A8)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    canvas.drawPath(moon, Paint()..color = const Color(0xFFFFE9BC));
+    // 아래: 안개처럼 종이 색으로
+    final f = Rect.fromLTWH(0, s.height - 30, s.width, 30);
+    canvas.drawRect(f, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [paper.withValues(alpha: 0), paper], stops: const [0, 0.85]).createShader(f));
+  }
+
+  @override
+  bool shouldRepaint(_Band o) => o.a != a || o.b != b || o.paper != paper;
+}
+
+// 금색 집게 (위는 철사 고리, 아래는 종이를 문 몸통)
+class _Clip extends CustomPainter {
+  const _Clip();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final cx = s.width / 2;
+    final wire = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(colors: [Color(0xFFB8922E), Color(0xFFF2D675), Color(0xFFB8922E)]).createShader(Offset.zero & s);
+    final loop = Path()
+      ..moveTo(cx - 13, 30)
+      ..cubicTo(cx - 13, 16, cx - 9, 13, cx - 5, 9)
+      ..arcToPoint(Offset(cx + 5, 9), radius: const Radius.circular(6.5), clockwise: true)
+      ..cubicTo(cx + 9, 13, cx + 13, 16, cx + 13, 30);
+    canvas.drawPath(loop, wire);
+    final body = RRect.fromRectAndCorners(Rect.fromLTWH(cx - 27, 28, 54, 16), topLeft: const Radius.circular(5), topRight: const Radius.circular(5), bottomLeft: const Radius.circular(2), bottomRight: const Radius.circular(2));
+    canvas.drawRRect(body.shift(const Offset(0, 1.5)), Paint()
+      ..color = const Color(0x40000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5));
+    canvas.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4DC83), Color(0xFFD9B548), Color(0xFFBE9A32)], stops: [0, 0.55, 1]).createShader(body.outerRect));
+    canvas.drawLine(Offset(cx - 22, 32), Offset(cx + 22, 32), Paint()
+      ..color = const Color(0x80FFF6CF)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(_Clip o) => false;
 }

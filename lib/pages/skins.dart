@@ -121,12 +121,13 @@ class SkinThumb extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: k.paper, borderRadius: BorderRadius.horizontal(right: Radius.circular(k.paperR * 0.3 * u)), border: Border.all(color: k.line, width: 1)),
                 child: Stack(children: [
+                  if (k.bandFrom != null) Positioned(top: 0, left: 0, right: 0, height: 30 * u, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [k.bandFrom!, k.bandTo ?? k.bandFrom!])))),
                   if (k.artTop != null) Positioned(top: 0, right: 0, width: 38 * u, child: Image.asset(k.artTop!, fit: BoxFit.fitWidth)),
                   if (k.artBottom != null) Positioned(bottom: 1 * u, right: 0, width: 46 * u, child: Image.asset(k.artBottom!, fit: BoxFit.fitWidth)),
                   Padding(
                     padding: EdgeInsets.fromLTRB(9 * u, 9 * u, 7 * u, 0),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('29', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 19 * u, fontWeight: FontWeight.w700, height: 1, letterSpacing: -1 * u, color: k.ink)),
+                      Text('29', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 19 * u, fontWeight: FontWeight.w700, height: 1, letterSpacing: -1 * u, color: k.bandFrom != null ? (k.headInk ?? k.ink) : k.ink)),
                       SizedBox(height: 6 * u),
                       Container(height: 11 * u, decoration: BoxDecoration(color: k.field, borderRadius: BorderRadius.circular(3.5 * u), border: Border.all(color: k.lineDark, width: 1))),
                       SizedBox(height: 8 * u),
@@ -141,6 +142,7 @@ class SkinThumb extends StatelessWidget {
                 ]),
               ),
             ),
+            if (k.clip) Positioned(top: 2 * u, left: 34 * u, child: Container(width: 14 * u, height: 6 * u, decoration: BoxDecoration(color: const Color(0xFFD9B548), borderRadius: BorderRadius.circular(1.5 * u)))),
             if (k.ribbon) Positioned(top: 4 * u, right: 24 * u, child: Container(width: 6 * u, height: 12 * u, color: k.red)),
             SizedBox(width: w, height: h),
           ]),
