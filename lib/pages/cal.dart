@@ -183,7 +183,7 @@ class _CalPageState extends State<CalPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 50 * fz(context), child: const Padding(padding: EdgeInsets.only(top: 1.5), child: Text('기념일', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
+                    SizedBox(width: 43 * fz(context), child: const Padding(padding: EdgeInsets.only(top: 1.5), child: Text('기념일', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
                     Expanded(child: Text(ka(a.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                   ]),
                 ),
@@ -194,7 +194,7 @@ class _CalPageState extends State<CalPage> {
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(
-                        width: 50 * fz(context),
+                        width: 43 * fz(context),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 1.5),
                           child: Text(p.time.isEmpty ? '하루' : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
@@ -220,7 +220,7 @@ class _CalPageState extends State<CalPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: 50 * fz(context), child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
+                      SizedBox(width: 43 * fz(context), child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
                       Expanded(child: Text(ka(m.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
                     ]),
                   ),

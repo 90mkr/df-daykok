@@ -188,7 +188,7 @@ class _MemoRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
-            width: 46 * fz(context),
+            width: 38 * fz(context),
             child: Padding(
               padding: const EdgeInsets.only(top: 2.5),
               child: Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),

@@ -176,7 +176,7 @@ class _Line extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
-              width: 50 * fz(context),
+              width: 43 * fz(context),
               child: Padding(
                 padding: const EdgeInsets.only(top: 1.5),
                 child: Text(left, style: TextStyle(fontSize: 12, fontWeight: leftBold ? FontWeight.w700 : FontWeight.w400, color: leftColor, letterSpacing: -0.2)),
