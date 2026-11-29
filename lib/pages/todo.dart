@@ -23,11 +23,11 @@ class _TodoPageState extends State<TodoPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head('할 일', thin: open.isEmpty ? '모두 끝냈어요' : '${open.length}개 남음'),
+              Head(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냈어요') : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),
-              QuickInput(hint: '할 일 적기', onSubmit: (t) => store.addTodo(t)),
+              QuickInput(hint: tr('할 일 적기'), onSubmit: (t) => store.addTodo(t)),
               const SizedBox(height: 14),
-              if (open.isEmpty && done.isEmpty) const Empty('할 일이 없어요.\n위 칸에 적으면 여기에 쌓입니다.'),
+              if (open.isEmpty && done.isEmpty) Empty(tr('할 일이 없어요.\n위 칸에 적으면 여기에 쌓입니다.')),
               for (final t in open) _TodoRow(t),
               if (done.isNotEmpty) ...[
                 const SizedBox(height: 18),
@@ -38,7 +38,7 @@ class _TodoPageState extends State<TodoPage> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(children: [
                       Text.rich(TextSpan(children: [
-                        const TextSpan(text: '끝낸 일 ', style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                        TextSpan(text: tr('끝낸 일 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                         TextSpan(text: '${done.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                       ]), style: const TextStyle(fontSize: 12.5)),
                       const SizedBox(width: 4),
@@ -122,17 +122,17 @@ class _TodoSheetState extends State<TodoSheet> {
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
-    return SheetBody(title: '할 일', thin: t.done ? '끝낸 일' : null, children: [
-      Field(controller: _c, minLines: 1, maxLines: 4, hint: '할 일'),
+    return SheetBody(title: tr('할 일'), thin: t.done ? tr('끝낸 일') : null, children: [
+      Field(controller: _c, minLines: 1, maxLines: 4, hint: tr('할 일')),
       const SizedBox(height: 18),
       Row(children: [
-        InkBtn('지우기', line: true, color: kRed, onTap: () {
+        InkBtn(tr('지우기'), line: true, color: kRed, onTap: () {
           store.removeTodo(t);
           Navigator.pop(context);
         }),
         const SizedBox(width: 10),
         Expanded(
-          child: InkBtn('저장', onTap: () {
+          child: InkBtn(tr('저장'), onTap: () {
             final v = _c.text.trim();
             if (v.isEmpty) {
               store.removeTodo(t);

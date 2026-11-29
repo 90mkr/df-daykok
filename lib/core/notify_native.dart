@@ -12,7 +12,7 @@ bool _inited = false;
 bool get canNotify => Platform.isAndroid || Platform.isIOS;
 
 const _details = NotificationDetails(
-  android: AndroidNotificationDetails('daykok', '데이콕 알림', channelDescription: '일정·기념일·알람을 알려 드려요', importance: Importance.high, priority: Priority.high),
+  android: AndroidNotificationDetails('daykok', 'Reminders', channelDescription: 'Plans, special days and alarms', importance: Importance.high, priority: Priority.high),
   iOS: DarwinNotificationDetails(),
 );
 

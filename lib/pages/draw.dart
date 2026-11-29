@@ -1,4 +1,5 @@
 // 필기 — 손가락·펜으로 쓴 그대로 그림 한 장으로 만든다
+import '../core/l10n.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -153,8 +154,8 @@ class _DrawPageState extends State<DrawPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 6, 12, 2),
                   child: Row(children: [
-                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소', style: TextStyle(fontSize: 14.5, color: kSub))),
-                    const Expanded(child: Center(child: Text('필기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)))),
+                    TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'), style: TextStyle(fontSize: 14.5, color: kSub))),
+                    Expanded(child: Center(child: Text(tr('필기'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)))),
                     GestureDetector(
                       onTap: _done,
                       child: Container(
@@ -162,7 +163,7 @@ class _DrawPageState extends State<DrawPage> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(10)),
-                        child: Text(_busy ? '저장 중' : '완료', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                        child: Text(_busy ? tr('저장 중') : tr('완료'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
                       ),
                     ),
                   ]),
@@ -179,7 +180,7 @@ class _DrawPageState extends State<DrawPage> {
                         onPointerDown: (e) => _down(e.localPosition),
                         onPointerMove: (e) => _move(e.localPosition),
                         child: Stack(fit: StackFit.expand, children: [
-                          if (_strokes.isEmpty) const Center(child: Text('여기에 손가락이나 펜으로 써 보세요', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+                          if (_strokes.isEmpty) Center(child: Text(tr('여기에 손가락이나 펜으로 써 보세요'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
                           RepaintBoundary(child: CustomPaint(painter: _Board(_strokes, _tick), size: Size.infinite)),
                         ]),
                       );
@@ -197,13 +198,13 @@ class _DrawPageState extends State<DrawPage> {
                     _thick(3.2),
                     _thick(6),
                     const Spacer(),
-                    _tool(Icons.auto_fix_normal_outlined, '지우개', () => setState(() => _erase = !_erase), on: _erase),
-                    _tool(Icons.undo_rounded, '되돌리기', () {
+                    _tool(Icons.auto_fix_normal_outlined, tr('지우개'), () => setState(() => _erase = !_erase), on: _erase),
+                    _tool(Icons.undo_rounded, tr('되돌리기'), () {
                       if (_strokes.isEmpty) return;
                       _strokes.removeLast();
                       setState(() => _tick++);
                     }),
-                    _tool(Icons.delete_outline_rounded, '모두', () {
+                    _tool(Icons.delete_outline_rounded, tr('모두'), () {
                       _strokes.clear();
                       setState(() => _tick++);
                     }),

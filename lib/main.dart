@@ -18,6 +18,7 @@ import 'pages/todo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  store.langOverride = Uri.base.queryParameters['lang']; // 화면 확인용 ?lang=en
   await store.load();
   store.onChanged = syncNotesSoon; // 자료가 바뀌면 알림 예약을 다시 맞춘다
   syncNotesSoon();
@@ -28,12 +29,15 @@ class DayApp extends StatelessWidget {
   const DayApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: '$kAppName – $kAppSub',
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => MaterialApp(
+        title: '${tr(kAppName)} – ${tr(kAppSub)}',
         debugShowCheckedModeBanner: false,
         theme: dayTheme(),
-        locale: const Locale('ko', 'KR'),
-        supportedLocales: const [Locale('ko', 'KR')],
+        // 달력·시계 고르는 창도 같은 언어로
+        locale: Locale(gLang),
+        supportedLocales: [for (final l in kLangs) Locale(l.$1)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // 휴대폰 글자 크기를 아주 크게 해 둔 분도 화면이 깨지지 않게 조금만 따라감
         builder: (context, child) {
@@ -49,7 +53,7 @@ class DayApp extends StatelessWidget {
           );
         },
         home: const Shell(),
-      );
+      ));
 }
 
 Widget pageOf(String id) => switch (id) {

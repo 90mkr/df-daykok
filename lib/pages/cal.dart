@@ -35,7 +35,7 @@ class _CalPageState extends State<CalPage> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), helpText: '몇 시 일정인가요?');
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), helpText: tr('몇 시 일정인가요?'));
     if (t == null || !mounted) return;
     setState(() => _time = '${two(t.hour)}:${two(t.minute)}');
   }
@@ -66,7 +66,7 @@ class _CalPageState extends State<CalPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head('${_month.month}월',
+              Head(monthName(_month.month),
                   thin: '${_month.year}',
                   right: Row(mainAxisSize: MainAxisSize.min, children: [
                     GestureDetector(
@@ -77,7 +77,7 @@ class _CalPageState extends State<CalPage> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
-                        child: const Text('오늘', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kInk)),
+                        child: Text(tr('오늘'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kInk)),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -89,7 +89,7 @@ class _CalPageState extends State<CalPage> {
                 for (var i = 0; i < 7; i++)
                   Expanded(
                     child: Center(
-                      child: Text(const ['일', '월', '화', '수', '목', '금', '토'][i],
+                      child: Text([tr('일'), tr('월'), tr('화'), tr('수'), tr('목'), tr('금'), tr('토')][i],
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: i == 0 ? kRed : (i == 6 ? kBlue : kMute))),
                     ),
                   ),
@@ -150,13 +150,13 @@ class _CalPageState extends State<CalPage> {
               const SizedBox(height: 20),
               // 고른 날
               Text.rich(TextSpan(children: [
-                TextSpan(text: '${_sel.day}일', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.8)),
-                TextSpan(text: '  ${wk(_sel)}요일', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 14, color: kSub)),
-                if (selKey == today) const TextSpan(text: '  오늘', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: kBlue)),
+                TextSpan(text: tr('{0}일', [_sel.day]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.8)),
+                TextSpan(text: '  ${wkLong(_sel)}', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 14, color: kSub)),
+                if (selKey == today) TextSpan(text: tr('  오늘'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: kBlue)),
               ]), style: const TextStyle(color: kInk, height: 1.2)),
               const SizedBox(height: 12),
               QuickInput(
-                hint: '일정 적기',
+                hint: tr('일정 적기'),
                 extra: GestureDetector(
                   onTap: _time.isEmpty ? _pickTime : () => setState(() => _time = ''),
                   behavior: HitTestBehavior.opaque,
@@ -168,7 +168,7 @@ class _CalPageState extends State<CalPage> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(_time.isEmpty ? Icons.schedule_rounded : Icons.close_rounded, size: 13, color: _time.isEmpty ? kSub : kBlue),
                       const SizedBox(width: 4),
-                      Text(_time.isEmpty ? '시간' : _time, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _time.isEmpty ? kSub : kBlue)),
+                      Text(_time.isEmpty ? tr('시간') : _time, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _time.isEmpty ? kSub : kBlue)),
                     ]),
                   ),
                 ),
@@ -178,12 +178,12 @@ class _CalPageState extends State<CalPage> {
                 },
               ),
               const SizedBox(height: 8),
-              if (plans.isEmpty && memos.isEmpty && anns.isEmpty) const Empty('이 날은 비어 있어요.'),
+              if (plans.isEmpty && memos.isEmpty && anns.isEmpty) Empty(tr('이 날은 비어 있어요.')),
               for (final a in anns)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 43 * fz(context), child: const Padding(padding: EdgeInsets.only(top: 1.5), child: Text('기념일', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
+                    SizedBox(width: 43 * fz(context), child: Padding(padding: EdgeInsets.only(top: 1.5), child: Text(tr('기념일'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
                     Expanded(child: Text(ka(a.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                   ]),
                 ),
@@ -197,7 +197,7 @@ class _CalPageState extends State<CalPage> {
                         width: 43 * fz(context),
                         child: Padding(
                           padding: const EdgeInsets.only(top: 1.5),
-                          child: Text(p.time.isEmpty ? '하루' : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
+                          child: Text(p.time.isEmpty ? tr('하루') : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
                         ),
                       ),
                       Expanded(child: Text(ka(p.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
@@ -209,7 +209,7 @@ class _CalPageState extends State<CalPage> {
                   padding: const EdgeInsets.only(top: 16, bottom: 4),
                   child: Row(children: [
                     Text.rich(TextSpan(children: [
-                      const TextSpan(text: '이 날 적은 메모 ', style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                      TextSpan(text: tr('이 날 적은 메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                       TextSpan(text: '${memos.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                     ]), style: const TextStyle(fontSize: 12.5)),
                     const SizedBox(width: 10),
@@ -291,23 +291,23 @@ class _PlanSheetState extends State<PlanSheet> {
   Widget build(BuildContext context) {
     final p = widget.p;
     final d = parseYmd(_day);
-    return SheetBody(title: '일정', children: [
-      Field(controller: _c, minLines: 1, maxLines: 4, hint: '일정'),
+    return SheetBody(title: tr('일정'), children: [
+      Field(controller: _c, minLines: 1, maxLines: 4, hint: tr('일정')),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        Act(Icons.calendar_today_outlined, '${d.month}월 ${d.day}일 ${wk(d)}', onTap: _pickDay),
-        Act(Icons.schedule_rounded, _time.isEmpty ? '시간 없음' : _time, on: _time.isNotEmpty, onTap: _pickTime),
-        if (_time.isNotEmpty) Act(Icons.close_rounded, '시간 빼기', onTap: () => setState(() => _time = '')),
+        Act(Icons.calendar_today_outlined, tr('{0}월 {1}일 {2}', [d.month, d.day, wk(d)]), onTap: _pickDay),
+        Act(Icons.schedule_rounded, _time.isEmpty ? tr('시간 없음') : _time, on: _time.isNotEmpty, onTap: _pickTime),
+        if (_time.isNotEmpty) Act(Icons.close_rounded, tr('시간 빼기'), onTap: () => setState(() => _time = '')),
       ]),
       const SizedBox(height: 18),
       Row(children: [
-        InkBtn('지우기', line: true, color: kRed, onTap: () {
+        InkBtn(tr('지우기'), line: true, color: kRed, onTap: () {
           store.removePlan(p);
           Navigator.pop(context);
         }),
         const SizedBox(width: 10),
         Expanded(
-          child: InkBtn('저장', onTap: () {
+          child: InkBtn(tr('저장'), onTap: () {
             final v = _c.text.trim();
             if (v.isEmpty) {
               store.removePlan(p);

@@ -15,7 +15,7 @@ class _KeepPageState extends State<KeepPage> {
   String? _id; // 보고 있는 분류
 
   Future<void> _addShelf() async {
-    final name = await askText(context, '새 분류', hint: '예: 사이트 키, 코드');
+    final name = await askText(context, tr('새 분류'), hint: tr('예: 사이트 키, 코드'));
     if (name == null || name.isEmpty) return;
     final s = store.addShelf(name);
     setState(() => _id = s.id);
@@ -28,19 +28,19 @@ class _KeepPageState extends State<KeepPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('「${s.name}」', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'name'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('이름 바꾸기', style: TextStyle(fontSize: 15, color: kInk))),
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'del'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('분류 지우기', style: TextStyle(fontSize: 15, color: kRed))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'name'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('이름 바꾸기'), style: TextStyle(fontSize: 15, color: kInk))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, 'del'), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('분류 지우기'), style: TextStyle(fontSize: 15, color: kRed))),
         ],
       ),
     );
     if (!mounted || r == null) return;
     if (r == 'name') {
-      final name = await askText(context, '분류 이름', init: s.name);
+      final name = await askText(context, tr('분류 이름'), init: s.name);
       if (name == null || name.isEmpty) return;
       s.name = name;
       store.changed();
     } else {
-      final msg = s.items.isEmpty ? '「${s.name}」 분류를 지울까요?' : '「${s.name}」 분류와 안에 든 ${s.items.length}개를 모두 지울까요?';
+      final msg = s.items.isEmpty ? tr('「{0}」 분류를 지울까요?', [s.name]) : tr('「{0}」 분류와 안에 든 {1}개를 모두 지울까요?', [s.name, s.items.length]);
       if (!await confirm(context, msg)) return;
       store.shelves.removeWhere((e) => e.id == s.id);
       store.changed();
@@ -66,9 +66,9 @@ class _KeepPageState extends State<KeepPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head('보관함', thin: '$total개'),
+              Head(tr('보관함'), thin: tr('{0}개', [total])),
               const SizedBox(height: 6),
-              const Text('지우지 않고 두고, 필요할 때 꺼내 보는 것', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: kSub, letterSpacing: -0.2)),
+              Text(tr('지우지 않고 두고, 필요할 때 꺼내 보는 것'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: kSub, letterSpacing: -0.2)),
               const SizedBox(height: 20),
               // 분류: 각진 탭을 이어 붙임 (고른 것만 짙게)
               SingleChildScrollView(
@@ -114,17 +114,17 @@ class _KeepPageState extends State<KeepPage> {
                           left: shelves.isEmpty ? const BorderSide(color: kLineDark, width: 1) : BorderSide.none,
                         ),
                       ),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.add_rounded, size: 15, color: kSub),
                         SizedBox(width: 3),
-                        Text('분류', style: TextStyle(fontSize: 13, color: kSub)),
+                        Text(tr('분류'), style: TextStyle(fontSize: 13, color: kSub)),
                       ]),
                     ),
                   ),
                 ]),
               ),
               if (cur == null)
-                const Empty('분류를 먼저 만들어 주세요.')
+                Empty(tr('분류를 먼저 만들어 주세요.'))
               else ...[
                 const SizedBox(height: 14),
                 GestureDetector(
@@ -137,12 +137,12 @@ class _KeepPageState extends State<KeepPage> {
                     child: Row(children: [
                       const Icon(Icons.add_rounded, size: 18, color: kInk),
                       const SizedBox(width: 8),
-                      Expanded(child: Text('「${cur.name}」에 추가', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                      Expanded(child: Text(tr('「{0}」에 추가', [cur.name]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                     ]),
                   ),
                 ),
                 const SizedBox(height: 6),
-                if (cur.items.isEmpty) const Empty('아직 넣은 것이 없어요.\n분류 이름을 길게 누르면 이름을 바꾸거나 지울 수 있어요.'),
+                if (cur.items.isEmpty) Empty(tr('아직 넣은 것이 없어요.\n분류 이름을 길게 누르면 이름을 바꾸거나 지울 수 있어요.')),
                 for (final k in cur.items) _KeepRow(cur, k),
               ],
             ],
@@ -166,7 +166,7 @@ class _KeepRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(k.title.isEmpty ? '(제목 없음)' : k.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3, height: 1.3)),
+                  Text(k.title.isEmpty ? tr('(제목 없음)') : k.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3, height: 1.3)),
                   if (k.body.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
@@ -178,7 +178,7 @@ class _KeepRow extends StatelessWidget {
           ),
           // 내용 바로 복사 (번호·코드를 꺼내 쓰는 용도)
           GestureDetector(
-            onTap: () => copyText(context, k.body.isEmpty ? k.title : k.body, '내용을 복사했어요'),
+            onTap: () => copyText(context, k.body.isEmpty ? k.title : k.body, tr('내용을 복사했어요')),
             behavior: HitTestBehavior.opaque,
             child: const Padding(padding: EdgeInsets.fromLTRB(14, 14, 2, 14), child: Icon(Icons.copy_rounded, size: 17, color: kSub)),
           ),
@@ -227,22 +227,22 @@ class _KeepSheetState extends State<KeepSheet> {
   @override
   Widget build(BuildContext context) {
     final k = widget.k;
-    return SheetBody(title: widget.shelf.name, thin: k == null ? '새로 넣기' : null, children: [
-      Field(controller: _t, hint: '제목 (예: 네이버 지도 키)', bold: true, autofocus: k == null),
+    return SheetBody(title: widget.shelf.name, thin: k == null ? tr('새로 넣기') : null, children: [
+      Field(controller: _t, hint: tr('제목 (예: 네이버 지도 키)'), bold: true, autofocus: k == null),
       const SizedBox(height: 8),
-      Field(controller: _b, minLines: 4, maxLines: 10, hint: '내용'),
+      Field(controller: _b, minLines: 4, maxLines: 10, hint: tr('내용')),
       const SizedBox(height: 18),
       Row(children: [
         if (k != null) ...[
-          InkBtn('지우기', line: true, color: kRed, onTap: () async {
-            if (!await confirm(context, '「${k.title}」을(를) 지울까요?')) return;
+          InkBtn(tr('지우기'), line: true, color: kRed, onTap: () async {
+            if (!await confirm(context, tr('「{0}」을(를) 지울까요?', [k.title]))) return;
             widget.shelf.items.removeWhere((e) => e.id == k.id);
             store.changed();
             if (context.mounted) Navigator.pop(context);
           }),
           const SizedBox(width: 10),
         ],
-        Expanded(child: InkBtn('저장', onTap: _save)),
+        Expanded(child: InkBtn(tr('저장'), onTap: _save)),
       ]),
     ]);
   }

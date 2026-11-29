@@ -2,6 +2,7 @@
 // 대표님 11-29: 실사 다이어리가 아니라 깔끔한 디지털 화면. 옆에 색인 탭만 붙여 다이어리 느낌을 준다.
 //   휴대폰에서는 종이가 왼쪽 화면 밖까지 이어진 것처럼 (글 쓰는 자리가 넓게).
 //   고른 탭은 짙은 바탕 + 밝은 글.
+import 'l10n.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -104,15 +105,17 @@ class _DayFrameState extends State<DayFrame> {
                           ),
                           child: !_open
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
-                              ? Align(alignment: Alignment.centerRight, child: _Narrow(tabs[i].name, Colors.white, tab == i))
+                              ? Align(alignment: Alignment.centerRight, child: _Narrow(tr(tabs[i].name), Colors.white, tab == i))
                               : tabs[i].id == 'home'
                                   ? Icon(tabs[i].icon, size: 23, color: Colors.white)
                                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                       Icon(tabs[i].icon, size: tabH < 60 ? 20 : 23, color: Colors.white),
                                       SizedBox(height: tabH < 56 ? 2 : 4),
-                                      Text(tabs[i].name,
+                                      Text(tr(tabs[i].name),
+                                          maxLines: 1,
+                                          softWrap: false,
                                           textScaler: TextScaler.noScaling,
-                                          style: TextStyle(fontSize: 12.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: Colors.white, letterSpacing: -0.4)),
+                                          style: TextStyle(fontSize: isKo ? 12.5 : 10.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: Colors.white, letterSpacing: -0.4)),
                                     ]),
                         ),
                       ),
@@ -138,11 +141,11 @@ class _DayFrameState extends State<DayFrame> {
                         border: Border.all(color: kLineDark, width: 1),
                       ),
                       child: !_open
-                          ? const Align(alignment: Alignment.centerRight, child: _Narrow('설정', kInk, false))
-                          : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          ? Align(alignment: Alignment.centerRight, child: _Narrow(tr('설정'), kInk, false))
+                          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Icon(Icons.settings_outlined, size: 18, color: kInk),
                               SizedBox(height: 3),
-                              Text('설정', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
+                              Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 9.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
                             ]),
                     ),
                   ),
@@ -185,7 +188,17 @@ class _Narrow extends StatelessWidget {
   final bool bold;
   const _Narrow(this.name, this.color, this.bold);
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => !isKo
+      ? SizedBox(
+          width: 24,
+          child: Center(
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: Text(name, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: color, letterSpacing: 0.1)),
+            ),
+          ),
+        )
+      : SizedBox(
         width: 24,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
           for (final ch in name.replaceAll(' ', '').split(''))

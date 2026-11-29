@@ -16,10 +16,10 @@ Future<Uint8List?> pickPhoto(BuildContext context) async {
     context: context,
     builder: (c) => SimpleDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('사진 붙이기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+      title: Text(tr('사진 붙이기'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
       children: [
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.camera), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('지금 찍기', style: TextStyle(fontSize: 15, color: kInk))),
-        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.gallery), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('앨범에서 고르기', style: TextStyle(fontSize: 15, color: kInk))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.camera), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('지금 찍기'), style: TextStyle(fontSize: 15, color: kInk))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.gallery), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: Text(tr('앨범에서 고르기'), style: TextStyle(fontSize: 15, color: kInk))),
       ],
     ),
   );
@@ -29,7 +29,7 @@ Future<Uint8List?> pickPhoto(BuildContext context) async {
     if (x == null) return null;
     return await x.readAsBytes();
   } catch (_) {
-    if (context.mounted) toast(context, '사진을 가져오지 못했어요');
+    if (context.mounted) toast(context, tr('사진을 가져오지 못했어요'));
     return null;
   }
 }
@@ -41,7 +41,7 @@ Future<void> newPhotoMemo(BuildContext context) async {
   final id = await putAtt(b, 'p');
   if (!context.mounted) return;
   if (id == null) {
-    toast(context, '사진을 저장하지 못했어요');
+    toast(context, tr('사진을 저장하지 못했어요'));
     return;
   }
   final m = store.addMemo('', [id]);
@@ -55,11 +55,11 @@ Future<void> newDrawMemo(BuildContext context) async {
   final id = await putAtt(b, 'd');
   if (!context.mounted) return;
   if (id == null) {
-    toast(context, '필기를 저장하지 못했어요');
+    toast(context, tr('필기를 저장하지 못했어요'));
     return;
   }
   store.addMemo('', [id]);
-  toast(context, '필기를 메모에 넣었어요');
+  toast(context, tr('필기를 메모에 넣었어요'));
 }
 
 class MemoPage extends StatelessWidget {
@@ -75,7 +75,7 @@ class MemoPage extends StatelessWidget {
 
           final rows = <Widget>[];
           if (pins.isNotEmpty) {
-            rows.add(const _Group('고정', ''));
+            rows.add(_Group(tr('고정'), ''));
             for (final m in pins) {
               rows.add(_MemoRow(m, showDay: true));
             }
@@ -86,7 +86,8 @@ class MemoPage extends StatelessWidget {
             if (d != last) {
               last = d;
               final lb = dayLabel(m.time, now);
-              rows.add(_Group(lb, lb.contains('월') ? '${wk(m.time)}요일' : '${m.time.month}.${m.time.day} ${wk(m.time)}'));
+              final near = dayOnly(m.time).difference(dayOnly(now)).inDays.abs() <= 1;
+              rows.add(_Group(lb, near ? '${m.time.month}.${m.time.day} ${wk(m.time)}' : wkLong(m.time)));
             }
             rows.add(_MemoRow(m));
           }
@@ -103,31 +104,31 @@ class MemoPage extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('${now.year}. ${now.month}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
                     const SizedBox(height: 2),
-                    Text('${wk(now)}요일', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                    Text(wkLong(now), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
                   ]),
                 ),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 9),
                   child: Text.rich(TextSpan(children: [
-                    const TextSpan(text: '메모 ', style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                    TextSpan(text: tr('메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                     TextSpan(text: '${store.memos.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
                   ]), style: const TextStyle(fontSize: 12.5)),
                 ),
               ]),
               const SizedBox(height: 22),
-              QuickInput(hint: '떠오른 것 적기', multi: true, onSubmit: (t) => store.addMemo(t)),
+              QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) => store.addMemo(t)),
               // 글 말고: 손으로 쓰기 · 사진으로 남기기
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(children: [
-                  _Mini(Icons.gesture_rounded, '필기로', () => newDrawMemo(context)),
+                  _Mini(Icons.gesture_rounded, tr('필기로'), () => newDrawMemo(context)),
                   const SizedBox(width: 8),
-                  _Mini(Icons.photo_camera_outlined, '사진으로', () => newPhotoMemo(context)),
+                  _Mini(Icons.photo_camera_outlined, tr('사진으로'), () => newPhotoMemo(context)),
                 ]),
               ),
               const SizedBox(height: 2),
-              if (rows.isEmpty) const Empty('아직 적은 것이 없어요.\n위 칸에 한 줄 적어 보세요.'),
+              if (rows.isEmpty) Empty(tr('아직 적은 것이 없어요.\n위 칸에 한 줄 적어 보세요.')),
               ...rows,
             ],
           );
@@ -251,7 +252,7 @@ class _MemoSheetState extends State<MemoSheet> {
 
   Future<void> _add(bool draw) async {
     if (m.atts.length >= kMaxAtts) {
-      toast(context, '메모 하나에 $kMaxAtts장까지 붙일 수 있어요');
+      toast(context, tr('메모 하나에 {0}장까지 붙일 수 있어요', [kMaxAtts]));
       return;
     }
     final b = draw ? await openDraw(context) : await pickPhoto(context);
@@ -259,7 +260,7 @@ class _MemoSheetState extends State<MemoSheet> {
     final id = await putAtt(b, draw ? 'd' : 'p');
     if (!mounted) return;
     if (id == null) {
-      toast(context, '저장하지 못했어요');
+      toast(context, tr('저장하지 못했어요'));
       return;
     }
     setState(() => m.atts.add(id));
@@ -270,11 +271,11 @@ class _MemoSheetState extends State<MemoSheet> {
   /// 다른 곳으로 보낼 때: 사진·필기는 따라가지 않는다는 것을 먼저 알림
   Future<bool> _okToSend() async {
     if (_text.isEmpty) {
-      toast(context, '보낼 글이 없어요. 글을 먼저 적어 주세요');
+      toast(context, tr('보낼 글이 없어요. 글을 먼저 적어 주세요'));
       return false;
     }
     if (m.atts.isEmpty) return true;
-    return confirm(context, '붙인 사진·필기는 함께 가지 않고 지워져요.\n글만 보낼까요?', yes: '글만 보내기');
+    return confirm(context, tr('붙인 사진·필기는 함께 가지 않고 지워져요.\n글만 보낼까요?'), yes: tr('글만 보내기'));
   }
 
   Future<void> _toTodo() async {
@@ -283,29 +284,29 @@ class _MemoSheetState extends State<MemoSheet> {
     _wipe();
     store.addTodo(t);
     Navigator.pop(context);
-    toast(context, '할 일로 보냈어요');
+    toast(context, tr('할 일로 보냈어요'));
   }
 
   Future<void> _toPlan() async {
     if (!await _okToSend() || !mounted) return;
     final now = DateTime.now();
-    final d = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: '언제 일정인가요?');
+    final d = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: tr('언제 일정인가요?'));
     if (d == null || !mounted) return;
     final t = firstLine(_text);
     _wipe();
     store.addPlan(t, ymd(d));
     Navigator.pop(context);
-    toast(context, '${d.month}월 ${d.day}일 일정으로 보냈어요');
+    toast(context, tr('{0}월 {1}일 일정으로 보냈어요', [d.month, d.day]));
   }
 
   Future<void> _toKeep() async {
     if (!await _okToSend() || !mounted) return;
-    if (store.shelves.isEmpty) store.addShelf('자주 꺼내 보는 것');
+    if (store.shelves.isEmpty) store.addShelf(tr('자주 꺼내 보는 것'));
     final s = await showDialog<Shelf>(
       context: context,
       builder: (c) => SimpleDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('어느 분류에 보관할까요?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+        title: Text(tr('어느 분류에 보관할까요?'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         children: [
           for (final s in store.shelves)
             SimpleDialogOption(
@@ -322,11 +323,11 @@ class _MemoSheetState extends State<MemoSheet> {
     _wipe();
     store.addKeep(s, head, body);
     Navigator.pop(context);
-    toast(context, '「${s.name}」에 보관했어요');
+    toast(context, tr('「{0}」에 보관했어요', [s.name]));
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, '이 메모를 지울까요?')) return;
+    if (!await confirm(context, tr('이 메모를 지울까요?'))) return;
     if (!mounted) return;
     _wipe();
     Navigator.pop(context);
@@ -334,10 +335,10 @@ class _MemoSheetState extends State<MemoSheet> {
 
   @override
   Widget build(BuildContext context) => SheetBody(
-        title: '메모',
+        title: tr('메모'),
         thin: '${dayLabel(m.time, DateTime.now())} ${hm(m.time)}',
         children: [
-          Field(controller: _c, minLines: m.atts.isEmpty ? 4 : 2, maxLines: 10, hint: '내용'),
+          Field(controller: _c, minLines: m.atts.isEmpty ? 4 : 2, maxLines: 10, hint: tr('내용')),
           if (m.atts.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -375,22 +376,22 @@ class _MemoSheetState extends State<MemoSheet> {
           ],
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            Act(Icons.gesture_rounded, '필기', onTap: () => _add(true)),
-            Act(Icons.photo_camera_outlined, '사진', onTap: () => _add(false)),
-            Act(m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? '고정됨' : '고정', on: m.pin, onTap: () {
+            Act(Icons.gesture_rounded, tr('필기'), onTap: () => _add(true)),
+            Act(Icons.photo_camera_outlined, tr('사진'), onTap: () => _add(false)),
+            Act(m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? tr('고정됨') : tr('고정'), on: m.pin, onTap: () {
               setState(() => m.pin = !m.pin);
               store.changed();
             }),
-            Act(Icons.check_box_outlined, '할 일로', onTap: _toTodo),
-            Act(Icons.calendar_today_outlined, '일정으로', onTap: _toPlan),
-            Act(Icons.folder_outlined, '보관함으로', onTap: _toKeep),
-            if (_text.isNotEmpty) Act(Icons.copy_rounded, '복사', onTap: () => copyText(context, _text)),
+            Act(Icons.check_box_outlined, tr('할 일로'), onTap: _toTodo),
+            Act(Icons.calendar_today_outlined, tr('일정으로'), onTap: _toPlan),
+            Act(Icons.folder_outlined, tr('보관함으로'), onTap: _toKeep),
+            if (_text.isNotEmpty) Act(Icons.copy_rounded, tr('복사'), onTap: () => copyText(context, _text)),
           ]),
           const SizedBox(height: 18),
           Row(children: [
-            InkBtn('지우기', line: true, color: kRed, onTap: _delete),
+            InkBtn(tr('지우기'), line: true, color: kRed, onTap: _delete),
             const SizedBox(width: 10),
-            Expanded(child: InkBtn('저장', onTap: _save)),
+            Expanded(child: InkBtn(tr('저장'), onTap: _save)),
           ]),
         ],
       );

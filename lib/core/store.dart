@@ -4,10 +4,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
 import 'lunar.dart';
 
+export 'l10n.dart';
+
 // ── 날짜 도우미
-const kWeek = ['월', '화', '수', '목', '금', '토', '일'];
+const kWeek = ["월", "화", "수", "목", "금", "토", "일"]; // 보여 줄 때는 wk()·t() 로 바꿔 쓴다
 String two(int n) => n.toString().padLeft(2, '0');
 String ymd(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
 DateTime parseYmd(String s) {
@@ -15,22 +18,24 @@ DateTime parseYmd(String s) {
   return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
 }
 
-String wk(DateTime d) => kWeek[d.weekday - 1];
+String wk(DateTime d) => tr(kWeek[d.weekday - 1]);
 String hm(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
 DateTime dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// 오늘·어제·내일, 아니면 「11월 27일」 (해가 다르면 해도)
 String dayLabel(DateTime d, DateTime now) {
   final diff = dayOnly(d).difference(dayOnly(now)).inDays;
-  if (diff == 0) return '오늘';
-  if (diff == -1) return '어제';
-  if (diff == 1) return '내일';
-  return d.year == now.year ? '${d.month}월 ${d.day}일' : '${d.year}년 ${d.month}월 ${d.day}일';
+  if (diff == 0) return tr('오늘');
+  if (diff == -1) return tr('어제');
+  if (diff == 1) return tr('내일');
+  return d.year == now.year ? tr('{0}월 {1}일', [d.month, d.day]) : tr('{0}년 {1}월 {2}일', [d.year, d.month, d.day]);
 }
 
 /// 한글이 낱말 중간에서 줄바꿈되지 않게 (낱말 안 글자 사이에 「붙임표」를 넣음). 화면에 보여 줄 때만 쓴다.
 /// 주소·키처럼 아주 긴 낱말은 그대로 둔다 (칸을 넘치지 않게).
-String ka(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) {
+String ka(String s) => !isKo
+    ? s
+    : s.replaceAllMapped(RegExp(r'\S+'), (m) {
       final w = m[0]!;
       final r = w.runes.toList();
       if (r.length < 2 || r.length > 16) return w;
@@ -61,7 +66,7 @@ class Memo {
   Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts}) : atts = atts ?? [];
 
   /// 목록에 보일 첫 줄 (글이 없으면 붙인 것으로 알려 줌)
-  String get title => firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? '필기 메모' : '사진 메모'));
+  String get title => firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? tr('필기 메모') : tr('사진 메모')));
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
   Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts};
   static Memo from(Map<String, dynamic> j) =>
@@ -158,7 +163,7 @@ class Anniv {
 }
 
 /// 「D-12」「오늘」「D+3」
-String dLabel(int left) => left == 0 ? '오늘' : (left > 0 ? 'D-$left' : 'D+${-left}');
+String dLabel(int left) => left == 0 ? tr('오늘') : (left > 0 ? 'D-$left' : 'D+${-left}');
 
 /// 알람: 요일(1=월 … 7=일)이 비어 있으면 매일
 class Alarm {
@@ -179,7 +184,7 @@ class Alarm {
       on: j['on'] != false);
 
   String get time => '${two(hour)}:${two(min)}';
-  String get daysText => (days.isEmpty || days.length == 7) ? '매일' : (List<int>.from(days)..sort()).map((d) => kWeek[d - 1]).join(' ');
+  String get daysText => (days.isEmpty || days.length == 7) ? tr('매일') : (List<int>.from(days)..sort()).map((d) => tr(kWeek[d - 1])).join(' ');
 
   /// 다음에 울릴 때
   DateTime nextAt(DateTime now) {
@@ -220,7 +225,7 @@ class Store extends ChangeNotifier {
   List<String> tabs = List.of(defaultTabs);
 
   // 날씨 볼 지역
-  String placeName = '서울';
+  String placeName = "서울";
   double placeLat = 37.5665;
   double placeLng = 126.9780;
 
@@ -229,6 +234,18 @@ class Store extends ChangeNotifier {
   SharedPreferences? _sp;
   int _seq = 0;
   bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
+  String lang = 'auto'; // 언어: auto(휴대폰 따라) · ko · en
+  String? langOverride; // 화면 확인용 (?lang=en)
+
+  void setLang(String v) {
+    lang = v;
+    gLang = resolveLang(v);
+    try {
+      _sp?.setString('dk_lang', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   bool dark = false; // 바탕: 검정
   double font = 1.0; // 글자 크기 배율
 
@@ -265,6 +282,8 @@ class Store extends ChangeNotifier {
   Future<void> load() async {
     try {
       _sp = await SharedPreferences.getInstance();
+      lang = langOverride ?? _sp!.getString('dk_lang') ?? 'auto';
+      gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
       sky = _sp!.getBool('dk_sky') ?? false;
       dark = _sp!.getBool('dk_dark') ?? false;
       font = _sp!.getDouble('dk_font') ?? 1.0;
@@ -479,31 +498,31 @@ class Store extends ChangeNotifier {
     final n = DateTime.now();
     final t = n.millisecondsSinceEpoch;
     memos.addAll([
-      Memo(id: newId(), text: '데이콕에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.', at: t - 3 * 60000, pin: true),
-      Memo(id: newId(), text: '메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.', at: t - 2 * 60000),
-      Memo(id: newId(), text: '오른쪽 색인 탭으로 할 일, 일정, 보관함을 오갑니다.', at: t - 60000),
+      Memo(id: newId(), text: tr('데이콕에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
+      Memo(id: newId(), text: tr('메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.'), at: t - 2 * 60000),
+      Memo(id: newId(), text: tr('오른쪽 색인 탭으로 할 일, 일정, 보관함을 오갑니다.'), at: t - 60000),
     ]);
     todos.addAll([
-      Todo(id: newId(), text: '첫 메모 적어 보기', at: t - 3000),
-      Todo(id: newId(), text: '보관함에 자주 꺼내 보는 것 넣기', at: t - 2000),
-      Todo(id: newId(), text: '데이콕 설치하기', at: t - 4000, done: true, doneAt: t - 1000),
+      Todo(id: newId(), text: tr('첫 메모 적어 보기'), at: t - 3000),
+      Todo(id: newId(), text: tr('보관함에 자주 꺼내 보는 것 넣기'), at: t - 2000),
+      Todo(id: newId(), text: tr('데이콕 설치하기'), at: t - 4000, done: true, doneAt: t - 1000),
     ]);
     plans.addAll([
-      Plan(id: newId(), title: '데이콕 쓰기 시작한 날', day: ymd(n)),
+      Plan(id: newId(), title: tr('데이콕 쓰기 시작한 날'), day: ymd(n)),
     ]);
     annivs.addAll([
-      Anniv(id: newId(), title: '데이콕 시작한 날', day: ymd(n), yearly: true),
-      Anniv(id: newId(), title: '새해 첫날', day: '${n.year + 1}-01-01', yearly: true),
-      Anniv(id: newId(), title: '설날', day: '2000-01-01', yearly: true, lunar: true),
+      Anniv(id: newId(), title: tr('데이콕 시작한 날'), day: ymd(n), yearly: true),
+      Anniv(id: newId(), title: tr('새해 첫날'), day: '${n.year + 1}-01-01', yearly: true),
+      Anniv(id: newId(), title: tr('설날'), day: '2000-01-01', yearly: true, lunar: true),
     ]);
     alarms.addAll([
-      Alarm(id: newId(), hour: 7, min: 0, label: '아침', days: [1, 2, 3, 4, 5], on: false),
+      Alarm(id: newId(), hour: 7, min: 0, label: tr('아침'), days: [1, 2, 3, 4, 5], on: false),
     ]);
     shelves.addAll([
-      Shelf(id: newId(), name: '자주 꺼내 보는 것', items: [
-        Keep(id: newId(), title: '이렇게 써 보세요', body: '지우지 않고 계속 두고 볼 것을 넣는 곳입니다.\n오른쪽 단추를 누르면 내용이 바로 복사돼요.', at: t),
+      Shelf(id: newId(), name: tr('자주 꺼내 보는 것'), items: [
+        Keep(id: newId(), title: tr('이렇게 써 보세요'), body: tr('지우지 않고 계속 두고 볼 것을 넣는 곳입니다.\n오른쪽 단추를 누르면 내용이 바로 복사돼요.'), at: t),
       ]),
-      Shelf(id: newId(), name: '번호·계정'),
+      Shelf(id: newId(), name: tr('번호·계정')),
     ]);
   }
 }

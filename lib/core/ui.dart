@@ -1,4 +1,5 @@
 // 여러 화면이 같이 쓰는 부품
+import 'l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,12 +22,12 @@ void toast(BuildContext context, String msg) {
   ));
 }
 
-Future<void> copyText(BuildContext context, String text, [String msg = '복사했어요']) async {
+Future<void> copyText(BuildContext context, String text, [String? msg]) async {
   await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) toast(context, msg);
+  if (context.mounted) toast(context, msg ?? tr('복사했어요'));
 }
 
-Future<bool> confirm(BuildContext context, String msg, {String yes = '지우기'}) async {
+Future<bool> confirm(BuildContext context, String msg, {String? yes}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -34,8 +35,8 @@ Future<bool> confirm(BuildContext context, String msg, {String yes = '지우기'
       contentPadding: const EdgeInsets.fromLTRB(24, 26, 24, 8),
       content: Text(msg, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('취소', style: TextStyle(color: kSub))),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('취소'), style: TextStyle(color: kSub))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes ?? tr('지우기'), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700))),
       ],
     ),
   );
@@ -59,8 +60,8 @@ Future<String?> askText(BuildContext context, String title, {String init = '', S
         onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소', style: TextStyle(color: kSub))),
-        TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('확인', style: TextStyle(color: kInk, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('취소'), style: TextStyle(color: kSub))),
+        TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('확인'), style: TextStyle(color: kInk, fontWeight: FontWeight.w700))),
       ],
     ),
   );
@@ -217,7 +218,7 @@ class _QuickInputState extends State<QuickInput> {
     );
     if (!ok && mounted) {
       setState(() => _hear = false);
-      toast(context, '이 기기에서는 말로 적기를 쓸 수 없어요');
+      toast(context, tr('이 기기에서는 말로 적기를 쓸 수 없어요'));
     }
   }
 
@@ -274,7 +275,7 @@ class _QuickInputState extends State<QuickInput> {
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 11),
-              hintText: _hear ? '듣고 있어요… 말씀하세요' : widget.hint,
+              hintText: _hear ? tr('듣고 있어요… 말씀하세요') : widget.hint,
               hintMaxLines: 1,
               hintStyle: TextStyle(color: _hear ? kRed : kMute, fontWeight: FontWeight.w300),
             ),

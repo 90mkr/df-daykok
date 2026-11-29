@@ -35,7 +35,7 @@ class _WeatherPageState extends State<WeatherPage> {
       context: context,
       builder: (c) => SimpleDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('어느 지역 날씨를 볼까요?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+        title: Text(tr('어느 지역 날씨를 볼까요?'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         children: [
           for (final p in kPlaces)
             SimpleDialogOption(
@@ -62,7 +62,7 @@ class _WeatherPageState extends State<WeatherPage> {
             child: ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 26, kPad, 40),
             children: [
-              Head('날씨',
+              Head(tr('날씨'),
                   right: GestureDetector(
                     onTap: _place,
                     behavior: HitTestBehavior.opaque,
@@ -77,7 +77,7 @@ class _WeatherPageState extends State<WeatherPage> {
                     ),
                   )),
               if (w == null)
-                Empty(wx.failed ? '날씨를 받아 오지 못했어요.\n인터넷 연결을 확인하고 지역을 다시 눌러 주세요.' : '날씨를 받아 오고 있어요…')
+                Empty(wx.failed ? tr('날씨를 받아 오지 못했어요.\n인터넷 연결을 확인하고 지역을 다시 눌러 주세요.') : tr('날씨를 받아 오고 있어요…'))
               else ...[
                 const SizedBox(height: 26),
                 // 지금: 기온을 아주 크게, 나머지는 작게 (쏠림 배치)
@@ -93,11 +93,11 @@ class _WeatherPageState extends State<WeatherPage> {
                         Text(wxInfo(w.code).$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.5)),
                       ]),
                       const SizedBox(height: 4),
-                      Text('체감 ${w.feel.round()}° · 습도 ${w.humid}% · 바람 ${w.wind.toStringAsFixed(1)}m/s', style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
+                      Text(tr('체감 {0}° · 습도 {1}% · 바람 {2}m/s', [w.feel.round(), w.humid, w.wind.toStringAsFixed(1)]), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300)),
                     ]),
                   ),
                 ]),
-                const Sec('시간별'),
+                Sec(tr('시간별')),
                 SizedBox(
                   height: 108,
                   child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -105,7 +105,7 @@ class _WeatherPageState extends State<WeatherPage> {
                       SizedBox(
                         width: 52,
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Text(h.at.hour == now.hour && h.at.day == now.day ? '지금' : '${h.at.hour}시', style: const TextStyle(fontSize: 11.5, color: kSub)),
+                          Text(h.at.hour == now.hour && h.at.day == now.day ? tr('지금') : tr('{0}시', [h.at.hour]), style: const TextStyle(fontSize: 11.5, color: kSub)),
                           const SizedBox(height: 7),
                           Icon(wxInfo(h.code).$2, size: 19, color: kInk),
                           const SizedBox(height: 7),
@@ -115,14 +115,14 @@ class _WeatherPageState extends State<WeatherPage> {
                       ),
                   ]),
                 ),
-                const Sec('이번 주'),
+                Sec(tr('이번 주')),
                 for (final d in w.days)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     child: Row(children: [
                       SizedBox(
                         width: 64,
-                        child: Text(ymd(d.day) == ymd(now) ? '오늘' : '${wk(d.day)}요일', style: TextStyle(fontSize: 13.5, fontWeight: ymd(d.day) == ymd(now) ? FontWeight.w700 : FontWeight.w400, color: kInk)),
+                        child: Text(ymd(d.day) == ymd(now) ? tr('오늘') : wkLong(d.day), style: TextStyle(fontSize: 13.5, fontWeight: ymd(d.day) == ymd(now) ? FontWeight.w700 : FontWeight.w400, color: kInk)),
                       ),
                       Icon(wxInfo(d.code).$2, size: 18, color: kInk),
                       const SizedBox(width: 8),

@@ -34,16 +34,16 @@ Future<void> syncNotes() async {
       final at = DateTime(d.year, d.month, d.day, int.tryParse(s[0]) ?? 9, int.tryParse(s[1]) ?? 0);
       if (!at.isAfter(now)) continue;
       if (++n > 40) break; // 휴대폰 예약 개수 한도를 넘지 않게
-      await scheduleNote(_nid(p.id), at, '일정 ${p.time}', p.title);
+      await scheduleNote(_nid(p.id), at, tr('일정 {0}', [p.time]), p.title);
     }
     for (final a in store.annivs) {
       final d = a.next(now);
       final at = DateTime(d.year, d.month, d.day, 9);
       if (!at.isAfter(now)) continue;
-      await scheduleNote(_nid(a.id), at, '오늘은 기념일', a.title);
+      await scheduleNote(_nid(a.id), at, tr('오늘은 기념일'), a.title);
     }
     for (final a in alarms) {
-      final title = a.label.isEmpty ? '알람 ${a.time}' : a.label;
+      final title = a.label.isEmpty ? tr('알람 {0}', [a.time]) : a.label;
       if (a.days.isEmpty || a.days.length == 7) {
         await scheduleRepeat(_nid(a.id), a.hour, a.min, null, title, a.time);
       } else {

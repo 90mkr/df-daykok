@@ -24,28 +24,28 @@ class _MoreState extends State<_More> {
     final text = d?.text ?? '';
     if (!context.mounted) return;
     if (text.trim().isEmpty) {
-      toast(context, '복사해 둔 내용이 없어요');
+      toast(context, tr('복사해 둔 내용이 없어요'));
       return;
     }
-    if (!await confirm(context, '복사해 둔 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?', yes: '바꾸기')) return;
+    if (!await confirm(context, tr('복사해 둔 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?'), yes: tr('바꾸기'))) return;
     final ok = store.restore(text);
     if (!context.mounted) return;
     Navigator.pop(context);
-    toast(context, ok ? '가져왔어요' : '데이콕에서 내보낸 자료가 아니에요');
+    toast(context, ok ? tr('가져왔어요') : tr('데이콕에서 내보낸 자료가 아니에요'));
   }
 
   @override
   Widget build(BuildContext context) {
     final keeps = store.shelves.fold<int>(0, (a, s) => a + s.items.length);
-    return SheetBody(title: '설정', thin: '$kAppName $kVersion', children: [
-      Text('메모 ${store.memos.length} · 할 일 ${store.todos.length} · 일정 ${store.plans.length} · 보관 $keeps', style: const TextStyle(fontSize: 13, color: kSub)),
+    return SheetBody(title: tr('설정'), thin: '${tr(kAppName)} $kVersion', children: [
+      Text(tr('메모 {0} · 할 일 {1} · 일정 {2} · 보관 {3}', [store.memos.length, store.todos.length, store.plans.length, keeps]), style: const TextStyle(fontSize: 13, color: kSub)),
       const SizedBox(height: 6),
-      Text(ka('지금은 적은 내용이 이 기기 안에만 저장됩니다. 내보내기는 글 전체를 복사하고, 가져오기는 복사해 둔 글을 다시 넣습니다. 사진·필기는 따라가지 않아요.'), style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
+      Text(ka(tr('지금은 적은 내용이 이 기기 안에만 저장됩니다. 내보내기는 글 전체를 복사하고, 가져오기는 복사해 둔 글을 다시 넣습니다. 사진·필기는 따라가지 않아요.')), style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
       const SizedBox(height: 18),
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        const Text('탭 고르기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+        Text(tr('탭 고르기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
         const SizedBox(width: 7),
-        Text('${store.tabs.length} / ${Store.maxTabs}개', style: const TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
+        Text(tr('{0} / {1}개', [store.tabs.length, Store.maxTabs]), style: const TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
       ]),
       const SizedBox(height: 4),
       // 켠 것(순서대로) 먼저, 꺼 둔 것은 아래
@@ -61,8 +61,8 @@ class _MoreState extends State<_More> {
             Expanded(
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: f.name, style: TextStyle(fontWeight: FontWeight.w600, color: store.hasTab(f.id) ? kInk : kMute)),
-                  TextSpan(text: '  ${f.desc}', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
+                  TextSpan(text: tr(f.name), style: TextStyle(fontWeight: FontWeight.w600, color: store.hasTab(f.id) ? kInk : kMute)),
+                  TextSpan(text: '  ${tr(f.desc)}', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
                 ]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -70,7 +70,7 @@ class _MoreState extends State<_More> {
               ),
             ),
             if (f.id == 'home')
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Text('고정', style: TextStyle(fontSize: 11.5, color: kMute)))
+              Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Text(tr('고정'), style: TextStyle(fontSize: 11.5, color: kMute)))
             else ...[
               if (store.hasTab(f.id)) ...[
                 GestureDetector(onTap: () => setState(() => store.moveTab(f.id, -1)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: kSub))),
@@ -81,34 +81,41 @@ class _MoreState extends State<_More> {
                   onTap: () {
                     final ok = store.toggleTab(f.id);
                     setState(() {});
-                    if (!ok) toast(context, '탭은 ${Store.maxTabs}개까지 켤 수 있어요. 하나를 끄고 켜 주세요');
+                    if (!ok) toast(context, tr('탭은 {0}개까지 켤 수 있어요. 하나를 끄고 켜 주세요', [Store.maxTabs]));
                   }),
             ],
           ]),
         ),
       const SizedBox(height: 18),
-      const Text('바탕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      Text(tr('언어'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        Act(Icons.crop_square_rounded, '흰색', on: !store.sky && !store.dark, onTap: () => setState(() {
+        Act(Icons.smartphone_outlined, tr('자동'), on: store.lang == 'auto', onTap: () => setState(() => store.setLang('auto'))),
+        for (final l in kLangs) Act(Icons.language_outlined, l.$2, on: store.lang == l.$1, onTap: () => setState(() => store.setLang(l.$1))),
+      ]),
+      const SizedBox(height: 18),
+      Text(tr('바탕'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        Act(Icons.crop_square_rounded, tr('흰색'), on: !store.sky && !store.dark, onTap: () => setState(() {
               store.setSky(false);
               store.setDark(false);
             })),
-        Act(Icons.cloud_outlined, '하늘', on: store.sky && !store.dark, onTap: () => setState(() {
+        Act(Icons.cloud_outlined, tr('하늘'), on: store.sky && !store.dark, onTap: () => setState(() {
               store.setDark(false);
               store.setSky(true);
             })),
-        Act(Icons.dark_mode_outlined, '검정', on: store.dark, onTap: () => setState(() {
+        Act(Icons.dark_mode_outlined, tr('검정'), on: store.dark, onTap: () => setState(() {
               store.setSky(false);
               store.setDark(true);
             })),
       ]),
       const SizedBox(height: 18),
-      const Text('글자 크기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
       // 가로로 밀어서 조절 (대표님 11-29). 밀면 뒤 화면 글자가 바로 따라 바뀐다.
       Row(children: [
-        const Text('가', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: kSub)),
+        Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: kSub)),
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -133,17 +140,17 @@ class _MoreState extends State<_More> {
             ),
           ),
         ),
-        const Text('가', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: kInk)),
+        Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: kInk)),
       ]),
       Row(children: [
-        Expanded(child: Text((store.font - 1.0).abs() < 0.03 ? '지금: 기본 크기' : '지금: 기본의 ${(store.font * 100).round()}%', style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
-        if ((store.font - 1.0).abs() >= 0.03) GestureDetector(onTap: () => setState(() => store.setFont(1.0)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2), child: Text('기본으로', style: TextStyle(fontSize: 12, color: kBlue)))),
+        Expanded(child: Text((store.font - 1.0).abs() < 0.03 ? tr('지금: 기본 크기') : tr('지금: 기본의 {0}%', [(store.font * 100).round()]), style: const TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
+        if ((store.font - 1.0).abs() >= 0.03) GestureDetector(onTap: () => setState(() => store.setFont(1.0)), behavior: HitTestBehavior.opaque, child: Padding(padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2), child: Text(tr('기본으로'), style: TextStyle(fontSize: 12, color: kBlue)))),
       ]),
       const SizedBox(height: 18),
       Row(children: [
-        Expanded(child: InkBtn('내보내기', line: true, onTap: () => copyText(context, jsonEncode(store.dump()), '전체 자료를 복사했어요'))),
+        Expanded(child: InkBtn(tr('내보내기'), line: true, onTap: () => copyText(context, jsonEncode(store.dump()), tr('전체 자료를 복사했어요')))),
         const SizedBox(width: 10),
-        Expanded(child: InkBtn('가져오기', line: true, onTap: () => _import(context))),
+        Expanded(child: InkBtn(tr('가져오기'), line: true, onTap: () => _import(context))),
       ]),
     ]);
   }

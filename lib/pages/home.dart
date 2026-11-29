@@ -50,7 +50,7 @@ class _HomePageState extends State<HomePage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text('${now.year}. ${now.month}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
                     const SizedBox(height: 2),
-                    Text('${wk(now)}요일', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                    Text(wkLong(now), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
                   ]),
                 ),
               ]),
@@ -64,13 +64,13 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 7),
                   Expanded(
                     child: w == null
-                        ? Text(wx.failed ? '${store.placeName} 날씨를 받아 오지 못했어요' : '${store.placeName} 날씨 받아 오는 중…', style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
+                        ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [store.placeName]) : tr('{0} 날씨 받아 오는 중…', [store.placeName]), style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
                         : Text.rich(
                             TextSpan(children: [
                               TextSpan(text: '${w.temp.round()}°', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk)),
                               TextSpan(text: '  ${wxInfo(w.code).$1}', style: const TextStyle(fontWeight: FontWeight.w500, color: kInk)),
                               TextSpan(
-                                  text: w.days.isEmpty ? '  ·  ${store.placeName}' : '  ·  ${store.placeName}  ·  최고 ${w.days.first.hi.round()}° 최저 ${w.days.first.lo.round()}°',
+                                  text: w.days.isEmpty ? '  ·  ${store.placeName}' : tr('  ·  {0}  ·  최고 {1}° 최저 {2}°', [store.placeName, w.days.first.hi.round(), w.days.first.lo.round()]),
                                   style: const TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                             ]),
                             maxLines: 1,
@@ -82,21 +82,21 @@ class _HomePageState extends State<HomePage> {
                 ]),
               ),
               const SizedBox(height: 22),
-              QuickInput(hint: '떠오른 것 적기', multi: true, onSubmit: (t) {
+              QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) {
                 store.addMemo(t);
-                toast(context, '메모에 적었어요');
+                toast(context, tr('메모에 적었어요'));
               }),
 
               // 오늘
-              Sec('오늘', thin: plans.isEmpty && annToday.isEmpty ? '일정 없음' : '${plans.length + annToday.length}건', more: store.hasTab('cal') ? '일정' : null, onMore: () => jumpTo('cal')),
+              Sec(tr('오늘'), thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.hasTab('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
               if (plans.isEmpty && annToday.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('오늘은 비어 있어요.', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
-              for (final a in annToday) _Line(left: '기념일', leftColor: kRed, text: a.title),
-              for (final p in plans) _Line(left: p.time.isEmpty ? '하루' : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
+                Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+              for (final a in annToday) _Line(left: tr('기념일'), leftColor: kRed, text: a.title),
+              for (final p in plans) _Line(left: p.time.isEmpty ? tr('하루') : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
 
               // 할 일
               if (store.hasTab('todo')) ...[
-                Sec('할 일', thin: open.isEmpty ? '모두 끝냄' : '${open.length}개 남음', more: '전체', onMore: () => jumpTo('todo')),
+                Sec(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
                 for (final t in open.take(3))
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
@@ -118,7 +118,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ]),
-                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text('외 ${open.length - 3}개', style: const TextStyle(fontSize: 11.5, color: kMute))),
+                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('외 {0}개', [open.length - 3]), style: const TextStyle(fontSize: 11.5, color: kMute))),
               ],
 
               // 다가오는 기념일 + 다음 알람: 짧은 것끼리 한 줄에 둘
@@ -130,10 +130,10 @@ class _HomePageState extends State<HomePage> {
                       Expanded(
                         child: _Card(
                           onTap: () => jumpTo('dday'),
-                          label: '다가오는 기념일',
+                          label: tr('다가오는 기념일'),
                           big: dLabel(soon.first.left(now)),
                           text: soon.first.title,
-                          sub: soon.length > 1 ? '다음 ${soon[1].title} ${dLabel(soon[1].left(now))}' : '',
+                          sub: soon.length > 1 ? tr('다음 {0} {1}', [soon[1].title, dLabel(soon[1].left(now))]) : '',
                         ),
                       ),
                     if (store.hasTab('dday') && soon.isNotEmpty && store.hasTab('alarm') && onAlarms.isNotEmpty) const SizedBox(width: 10),
@@ -141,9 +141,9 @@ class _HomePageState extends State<HomePage> {
                       Expanded(
                         child: _Card(
                           onTap: () => jumpTo('alarm'),
-                          label: '다음 알람',
+                          label: tr('다음 알람'),
                           big: onAlarms.first.time,
-                          text: onAlarms.first.label.isEmpty ? '알람' : onAlarms.first.label,
+                          text: onAlarms.first.label.isEmpty ? tr('알람') : onAlarms.first.label,
                           sub: '${dayLabel(onAlarms.first.nextAt(now), now)} · ${onAlarms.first.daysText}',
                         ),
                       ),
@@ -152,8 +152,8 @@ class _HomePageState extends State<HomePage> {
               ],
 
               // 최근 메모
-              Sec('최근 메모', thin: '${store.memos.length}', more: store.hasTab('memo') ? '전체' : null, onMore: () => jumpTo('memo')),
-              if (memos.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('아직 적은 것이 없어요.', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+              Sec(tr('최근 메모'), thin: '${store.memos.length}', more: store.hasTab('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
+              if (memos.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(tr('아직 적은 것이 없어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
               for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: m.title, onTap: () => openSheet(context, MemoSheet(m))),
             ],
           );
