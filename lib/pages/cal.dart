@@ -1,0 +1,317 @@
+// 일정 — 달력은 뒤쪽 탭. 날짜를 누르고 아래 칸에 바로 적는다.
+import 'package:flutter/material.dart';
+
+import '../core/store.dart';
+import '../core/theme.dart';
+import '../core/ui.dart';
+
+class CalPage extends StatefulWidget {
+  const CalPage({super.key});
+  @override
+  State<CalPage> createState() => _CalPageState();
+}
+
+class _CalPageState extends State<CalPage> {
+  late DateTime _month; // 보고 있는 달의 1일
+  late DateTime _sel; // 고른 날
+  String _time = ''; // 새 일정 시간 (없으면 하루 일정)
+
+  @override
+  void initState() {
+    super.initState();
+    final n = DateTime.now();
+    _sel = DateTime(n.year, n.month, n.day);
+    _month = DateTime(n.year, n.month, 1);
+  }
+
+  void _move(int d) => setState(() => _month = DateTime(_month.year, _month.month + d, 1));
+
+  void _today() {
+    final n = DateTime.now();
+    setState(() {
+      _sel = DateTime(n.year, n.month, n.day);
+      _month = DateTime(n.year, n.month, 1);
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), helpText: '몇 시 일정인가요?');
+    if (t == null || !mounted) return;
+    setState(() => _time = '${two(t.hour)}:${two(t.minute)}');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
+        builder: (ctx, _) {
+          final now = DateTime.now();
+          final today = ymd(now);
+          // 날짜별 일정 수 · 메모 있는 날
+          final count = <String, int>{};
+          for (final p in store.plans) {
+            count[p.day] = (count[p.day] ?? 0) + 1;
+          }
+          final memoDays = <String>{for (final m in store.memos) ymd(m.time)};
+
+          // 달력 칸: 일요일부터
+          final lead = _month.weekday % 7; // 1일 앞 빈 칸 수
+          final days = DateTime(_month.year, _month.month + 1, 0).day;
+          final cells = ((lead + days) / 7).ceil() * 7;
+
+          final selKey = ymd(_sel);
+          final plans = store.plansOn(selKey);
+          final memos = store.memos.where((m) => ymd(m.time) == selKey).toList()..sort((a, b) => a.at.compareTo(b.at));
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            children: [
+              Head('${_month.month}월',
+                  thin: '${_month.year}',
+                  right: Row(mainAxisSize: MainAxisSize.min, children: [
+                    GestureDetector(
+                      onTap: _today,
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        height: 30,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                        child: const Text('오늘', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kInk)),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    _Arrow(Icons.chevron_left_rounded, () => _move(-1)),
+                    _Arrow(Icons.chevron_right_rounded, () => _move(1)),
+                  ])),
+              const SizedBox(height: 20),
+              Row(children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Center(
+                      child: Text(const ['일', '월', '화', '수', '목', '금', '토'][i],
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: i == 0 ? kRed : (i == 6 ? kBlue : kMute))),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              for (var r = 0; r < cells ~/ 7; r++)
+                Row(children: [
+                  for (var c = 0; c < 7; c++)
+                    Expanded(
+                      child: Builder(builder: (_) {
+                        final n = r * 7 + c - lead + 1;
+                        if (n < 1 || n > days) return const SizedBox(height: 46);
+                        final d = DateTime(_month.year, _month.month, n);
+                        final key = ymd(d);
+                        final isSel = key == selKey;
+                        final isToday = key == today;
+                        final k = count[key] ?? 0;
+                        return GestureDetector(
+                          onTap: () => setState(() => _sel = d),
+                          behavior: HitTestBehavior.opaque,
+                          child: SizedBox(
+                            height: 46,
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Container(
+                                width: 30,
+                                height: 30,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: isSel ? kInk : Colors.transparent,
+                                  shape: BoxShape.circle,
+                                  border: isToday && !isSel ? Border.all(color: kInk, width: 1) : null,
+                                ),
+                                child: Text('$n',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: isSel || isToday ? FontWeight.w700 : FontWeight.w400,
+                                      color: isSel ? Colors.white : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
+                                    )),
+                              ),
+                              const SizedBox(height: 3),
+                              // 일정 있는 날: 파란 점(많으면 두 개) · 메모만 있는 날: 옅은 점
+                              SizedBox(
+                                height: 4,
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  if (k > 0) const _Dot(kBlue),
+                                  if (k > 1) const Padding(padding: EdgeInsets.only(left: 2), child: _Dot(kBlue)),
+                                  if (k == 0 && memoDays.contains(key)) const _Dot(kLineDark),
+                                ]),
+                              ),
+                            ]),
+                          ),
+                        );
+                      }),
+                    ),
+                ]),
+              const SizedBox(height: 14),
+              const Divider(height: 1, thickness: 1, color: kLine),
+              const SizedBox(height: 20),
+              // 고른 날
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '${_sel.day}일', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.8)),
+                TextSpan(text: '  ${wk(_sel)}요일', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 14, color: kSub)),
+                if (selKey == today) const TextSpan(text: '  오늘', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: kBlue)),
+              ]), style: const TextStyle(color: kInk, height: 1.2)),
+              const SizedBox(height: 12),
+              QuickInput(
+                hint: '이 날 일정 적기',
+                extra: GestureDetector(
+                  onTap: _time.isEmpty ? _pickTime : () => setState(() => _time = ''),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    height: 30,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: _time.isEmpty ? kLineDark : kBlue, width: 1)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(_time.isEmpty ? Icons.schedule_rounded : Icons.close_rounded, size: 13, color: _time.isEmpty ? kSub : kBlue),
+                      const SizedBox(width: 4),
+                      Text(_time.isEmpty ? '시간' : _time, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _time.isEmpty ? kSub : kBlue)),
+                    ]),
+                  ),
+                ),
+                onSubmit: (t) {
+                  store.addPlan(t, selKey, _time);
+                  setState(() => _time = '');
+                },
+              ),
+              const SizedBox(height: 8),
+              if (plans.isEmpty && memos.isEmpty) const Empty('이 날은 비어 있어요.'),
+              for (final p in plans)
+                InkWell(
+                  onTap: () => openSheet(context, PlanSheet(p)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(
+                        width: 50,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 1.5),
+                          child: Text(p.time.isEmpty ? '하루' : p.time, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kBlue, letterSpacing: -0.2)),
+                        ),
+                      ),
+                      Expanded(child: Text(p.title, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                    ]),
+                  ),
+                ),
+              if (memos.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 4),
+                  child: Row(children: [
+                    Text.rich(TextSpan(children: [
+                      const TextSpan(text: '이 날 적은 메모 ', style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                      TextSpan(text: '${memos.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+                    ]), style: const TextStyle(fontSize: 12.5)),
+                    const SizedBox(width: 10),
+                    const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+                  ]),
+                ),
+                for (final m in memos)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 50, child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
+                      Expanded(child: Text(firstLine(m.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
+                    ]),
+                  ),
+              ],
+            ],
+          );
+        },
+      );
+}
+
+class _Dot extends StatelessWidget {
+  final Color color;
+  const _Dot(this.color);
+  @override
+  Widget build(BuildContext context) => Container(width: 4, height: 4, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+}
+
+class _Arrow extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _Arrow(this.icon, this.onTap);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(width: 32, height: 34, child: Icon(icon, size: 24, color: kInk)),
+      );
+}
+
+/// 일정 한 개: 고치기 · 날짜·시간 바꾸기 · 지우기
+class PlanSheet extends StatefulWidget {
+  final Plan p;
+  const PlanSheet(this.p, {super.key});
+  @override
+  State<PlanSheet> createState() => _PlanSheetState();
+}
+
+class _PlanSheetState extends State<PlanSheet> {
+  late final _c = TextEditingController(text: widget.p.title);
+  late String _day = widget.p.day;
+  late String _time = widget.p.time;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDay() async {
+    final init = parseYmd(_day);
+    final d = await showDatePicker(context: context, initialDate: init, firstDate: DateTime(init.year - 5), lastDate: DateTime(init.year + 10));
+    if (d == null || !mounted) return;
+    setState(() => _day = ymd(d));
+  }
+
+  Future<void> _pickTime() async {
+    var init = TimeOfDay.now();
+    if (_time.contains(':')) {
+      final s = _time.split(':');
+      init = TimeOfDay(hour: int.tryParse(s[0]) ?? 9, minute: int.tryParse(s[1]) ?? 0);
+    }
+    final t = await showTimePicker(context: context, initialTime: init);
+    if (t == null || !mounted) return;
+    setState(() => _time = '${two(t.hour)}:${two(t.minute)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    final d = parseYmd(_day);
+    return SheetBody(title: '일정', children: [
+      Field(controller: _c, minLines: 1, maxLines: 4, hint: '일정'),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        Act(Icons.calendar_today_outlined, '${d.month}월 ${d.day}일 ${wk(d)}', onTap: _pickDay),
+        Act(Icons.schedule_rounded, _time.isEmpty ? '시간 없음' : _time, on: _time.isNotEmpty, onTap: _pickTime),
+        if (_time.isNotEmpty) Act(Icons.close_rounded, '시간 빼기', onTap: () => setState(() => _time = '')),
+      ]),
+      const SizedBox(height: 18),
+      Row(children: [
+        InkBtn('지우기', line: true, color: kRed, onTap: () {
+          store.removePlan(p);
+          Navigator.pop(context);
+        }),
+        const SizedBox(width: 10),
+        Expanded(
+          child: InkBtn('저장', onTap: () {
+            final v = _c.text.trim();
+            if (v.isEmpty) {
+              store.removePlan(p);
+            } else {
+              p.title = v;
+              p.day = _day;
+              p.time = _time;
+              store.changed();
+            }
+            Navigator.pop(context);
+          }),
+        ),
+      ]),
+    ]);
+  }
+}

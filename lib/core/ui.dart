@@ -1,0 +1,293 @@
+// 여러 화면이 같이 쓰는 부품
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'theme.dart';
+
+void toast(BuildContext context, String msg) {
+  final m = ScaffoldMessenger.maybeOf(context);
+  m?.hideCurrentSnackBar();
+  m?.showSnackBar(SnackBar(
+    content: Text(msg, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: Colors.white)),
+    duration: const Duration(milliseconds: 1600),
+    margin: const EdgeInsets.fromLTRB(20, 0, 70, 20),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+  ));
+}
+
+Future<void> copyText(BuildContext context, String text, [String msg = '복사했어요']) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  if (context.mounted) toast(context, msg);
+}
+
+Future<bool> confirm(BuildContext context, String msg, {String yes = '지우기'}) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      contentPadding: const EdgeInsets.fromLTRB(24, 26, 24, 8),
+      content: Text(msg, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('취소', style: TextStyle(color: kSub))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes, style: const TextStyle(color: kRed, fontWeight: FontWeight.w700))),
+      ],
+    ),
+  );
+  return r == true;
+}
+
+/// 한 줄 글을 물어보는 작은 창 (분류 이름 등)
+Future<String?> askText(BuildContext context, String title, {String init = '', String hint = ''}) {
+  final c = TextEditingController(text: init);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        maxLength: 14,
+        style: const TextStyle(fontSize: 15, color: kInk),
+        decoration: InputDecoration(hintText: hint, hintStyle: const TextStyle(color: kMute), counterText: ''),
+        onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소', style: TextStyle(color: kSub))),
+        TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('확인', style: TextStyle(color: kInk, fontWeight: FontWeight.w700))),
+      ],
+    ),
+  );
+}
+
+/// 아래에서 올라오는 창 (자판이 올라오면 같이 올라감)
+Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      barrierColor: const Color(0x551B2437),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (c) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+        child: SafeArea(top: false, child: child),
+      ),
+    );
+
+/// 창 안 기본 틀: 위 손잡이 + 제목 + 내용
+class SheetBody extends StatelessWidget {
+  final String title;
+  final String? thin; // 제목 옆 가는 글
+  final List<Widget> children;
+  const SheetBody({super.key, required this.title, this.thin, required this.children});
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: kLineDark, borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 16),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (thin != null) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 13, color: kSub)),
+          ]), style: const TextStyle(fontSize: 18, letterSpacing: -0.5, color: kInk)),
+          const SizedBox(height: 14),
+          ...children,
+        ]),
+      );
+}
+
+/// 창 안 글 칸
+class Field extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final int minLines;
+  final int? maxLines;
+  final bool autofocus;
+  final bool bold;
+  const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        child: TextField(
+          controller: controller,
+          autofocus: autofocus,
+          minLines: minLines,
+          maxLines: maxLines,
+          keyboardType: maxLines == 1 ? TextInputType.text : TextInputType.multiline,
+          style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
+          decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: const TextStyle(color: kMute, fontWeight: FontWeight.w400)),
+        ),
+      );
+}
+
+/// 짙은 단추
+class InkBtn extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final bool line; // 선만 있는 단추
+  final Color? color;
+  const InkBtn(this.label, {super.key, required this.onTap, this.line = false, this.color});
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? kInk;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 46,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(color: line ? Colors.white : c, borderRadius: BorderRadius.circular(12), border: Border.all(color: line ? kLineDark : c, width: 1)),
+        child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: line ? c : Colors.white, letterSpacing: -0.2)),
+      ),
+    );
+  }
+}
+
+/// 창 안 작은 동작 단추 (아이콘 + 글)
+class Act extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool on;
+  final Color? color;
+  const Act(this.icon, this.label, {super.key, required this.onTap, this.on = false, this.color});
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? (on ? kBlue : kInk);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? kBlue : kLineDark, width: 1)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 16, color: c),
+          const SizedBox(width: 6),
+          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c, letterSpacing: -0.2)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 화면 맨 위 「탁 적는」 칸
+class QuickInput extends StatefulWidget {
+  final String hint;
+  final bool multi; // 여러 줄
+  final ValueChanged<String> onSubmit;
+  final Widget? extra; // 보내기 단추 왼쪽 (예: 시간 고르기)
+  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra});
+  @override
+  State<QuickInput> createState() => _QuickInputState();
+}
+
+class _QuickInputState extends State<QuickInput> {
+  final _c = TextEditingController();
+  final _f = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _f.addListener(() => setState(() {}));
+    _c.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _f.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final t = _c.text.trim();
+    if (t.isEmpty) return;
+    widget.onSubmit(t);
+    _c.clear();
+    if (!widget.multi) _f.requestFocus(); // 이어서 탁탁 적게
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final has = _c.text.trim().isNotEmpty;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _f.hasFocus ? kInk : kLineDark, width: 1),
+        boxShadow: kShadow,
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child: TextField(
+            controller: _c,
+            focusNode: _f,
+            minLines: 1,
+            maxLines: widget.multi ? 6 : 1,
+            keyboardType: widget.multi ? TextInputType.multiline : TextInputType.text,
+            textInputAction: widget.multi ? TextInputAction.newline : TextInputAction.done,
+            onSubmitted: widget.multi ? null : (_) => _send(),
+            style: const TextStyle(fontSize: 15, height: 1.45, color: kInk),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              hintText: widget.hint,
+              hintStyle: const TextStyle(color: kMute, fontWeight: FontWeight.w300),
+            ),
+          ),
+        ),
+        if (widget.extra != null) Padding(padding: const EdgeInsets.only(bottom: 3, right: 4), child: widget.extra!),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 3),
+          child: GestureDetector(
+            onTap: _send,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: has ? kInk : const Color(0xFFEFF0F3), borderRadius: BorderRadius.circular(10)),
+              child: Icon(Icons.arrow_upward_rounded, size: 19, color: has ? Colors.white : kMute),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 화면 제목: 굵은 말 + 가는 말, 오른쪽에 작은 것
+class Head extends StatelessWidget {
+  final String bold;
+  final String thin;
+  final Widget? right;
+  const Head(this.bold, {super.key, this.thin = '', this.right});
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 34, letterSpacing: -1.4)),
+              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 15, color: kSub, letterSpacing: -0.3)),
+            ]),
+            style: const TextStyle(color: kInk, height: 1.1),
+          ),
+        ),
+        if (right != null) right!,
+      ]);
+}
+
+/// 비었을 때 한 줄
+class Empty extends StatelessWidget {
+  final String text;
+  const Empty(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 34),
+        child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
+      );
+}
