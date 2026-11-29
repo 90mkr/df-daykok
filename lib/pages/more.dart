@@ -36,7 +36,7 @@ class _MoreState extends State<_More> {
   @override
   Widget build(BuildContext context) {
     final keeps = store.shelves.fold<int>(0, (a, s) => a + s.items.length);
-    return SheetBody(title: kAppName, thin: '$kAppSub · $kVersion', children: [
+    return SheetBody(title: '설정', thin: '$kAppName $kVersion', children: [
       Text('메모 ${store.memos.length} · 할 일 ${store.todos.length} · 일정 ${store.plans.length} · 보관 $keeps', style: const TextStyle(fontSize: 13, color: kSub)),
       const SizedBox(height: 10),
       const Text('지금은 적은 내용이 이 기기 안에만 저장됩니다.\nPC·새 휴대폰과 맞추기는 다음 단계에서 붙입니다.', style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),

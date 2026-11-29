@@ -55,14 +55,28 @@ class DayFrame extends StatelessWidget {
                         ),
                     ]),
                   ),
-                  // 더 보기 (내보내기·안내)
+                  // 설정 (바탕 고르기·내보내기·안내) — 대표님 11-29: 점 세 개만으로는 못 찾음 → 글자가 있는 탭으로
                   Positioned(
                     right: 6,
-                    bottom: 14,
+                    bottom: 18,
                     child: GestureDetector(
                       onTap: onMore,
                       behavior: HitTestBehavior.opaque,
-                      child: const SizedBox(width: 44, height: 44, child: Icon(Icons.more_horiz_rounded, size: 22, color: kSub)),
+                      child: Container(
+                        width: 54,
+                        height: 50,
+                        padding: const EdgeInsets.only(left: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                          border: Border.all(color: kLineDark, width: 1),
+                        ),
+                        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(Icons.settings_outlined, size: 16, color: kInk),
+                          SizedBox(height: 3),
+                          Text('설정', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
+                        ]),
+                      ),
                     ),
                   ),
                   // 종이
