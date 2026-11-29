@@ -22,14 +22,6 @@ const kPadR = 20.0;
 
 final kShadow = [BoxShadow(color: const Color(0xFF1B2437).withValues(alpha: 0.07), blurRadius: 14, offset: Offset.zero)];
 
-// 색인 탭: 이름 · 아이콘 · 색
-const kTabs = <(String, IconData, Color)>[
-  ('메모', Icons.edit_outlined, Color(0xFFFFE7A0)),
-  ('할 일', Icons.check_box_outlined, Color(0xFFFFD2D6)),
-  ('일정', Icons.calendar_today_outlined, Color(0xFFCDE7F4)),
-  ('보관', Icons.folder_outlined, Color(0xFFE4D4F4)),
-];
-
 ThemeData dayTheme() {
   final base = ThemeData(
     useMaterial3: true,

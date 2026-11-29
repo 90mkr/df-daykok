@@ -1,0 +1,214 @@
+// 홈 — 오늘 한눈에. 맨 위는 여전히 「탁 적는 칸」(메모가 먼저), 그 아래로 켜 둔 기능만 한 묶음씩.
+import 'package:flutter/material.dart';
+
+import '../core/feature.dart';
+import '../core/store.dart';
+import '../core/theme.dart';
+import '../core/ui.dart';
+import '../core/weather.dart';
+import 'cal.dart';
+import 'memo.dart';
+import 'todo.dart';
+import 'weather.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    wx.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([store, wx]),
+        builder: (ctx, _) {
+          final now = DateTime.now();
+          final today = ymd(now);
+          final plans = store.plansOn(today);
+          final annToday = store.annivsOn(now);
+          final open = store.todos.where((t) => !t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
+          final soon = store.annivsSorted(now).where((a) => a.left(now) > 0 && a.left(now) <= 60).take(3).toList();
+          final memos = (List<Memo>.from(store.memos)..sort((a, b) => b.at.compareTo(a.at))).take(3).toList();
+          final onAlarms = store.alarms.where((a) => a.on).toList()..sort((a, b) => a.nextAt(now).compareTo(b.nextAt(now)));
+          final w = wx.data;
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 60),
+            children: [
+              // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text('${now.day}', style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text('${now.year}. ${now.month}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: kSub, height: 1.2)),
+                    const SizedBox(height: 2),
+                    Text('${wk(now)}요일', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, height: 1.2, letterSpacing: -0.4)),
+                  ]),
+                ),
+              ]),
+              // 날씨 한 줄 (누르면 자세히)
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTap: () => openWeather(context),
+                behavior: HitTestBehavior.opaque,
+                child: Row(children: [
+                  Icon(w == null ? Icons.wb_cloudy_outlined : wxInfo(w.code).$2, size: 17, color: kInk),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: w == null
+                        ? Text(wx.failed ? '${store.placeName} 날씨를 받아 오지 못했어요' : '${store.placeName} 날씨 받아 오는 중…', style: const TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
+                        : Text.rich(
+                            TextSpan(children: [
+                              TextSpan(text: '${w.temp.round()}°', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk)),
+                              TextSpan(text: '  ${wxInfo(w.code).$1}', style: const TextStyle(fontWeight: FontWeight.w500, color: kInk)),
+                              TextSpan(
+                                  text: w.days.isEmpty ? '  ·  ${store.placeName}' : '  ·  ${store.placeName}  ·  최고 ${w.days.first.hi.round()}° 최저 ${w.days.first.lo.round()}°',
+                                  style: const TextStyle(fontWeight: FontWeight.w300, color: kSub)),
+                            ]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, letterSpacing: -0.2),
+                          ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 17, color: kSub),
+                ]),
+              ),
+              const SizedBox(height: 22),
+              QuickInput(hint: '지금 떠오른 것, 탁 적기', multi: true, onSubmit: (t) {
+                store.addMemo(t);
+                toast(context, '메모에 적었어요');
+              }),
+
+              // 오늘
+              Sec('오늘', thin: plans.isEmpty && annToday.isEmpty ? '일정 없음' : '${plans.length + annToday.length}건', more: store.hasTab('cal') ? '일정' : null, onMore: () => jumpTo('cal')),
+              if (plans.isEmpty && annToday.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('오늘은 비어 있어요.', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+              for (final a in annToday) _Line(left: '기념일', leftColor: kRed, text: a.title),
+              for (final p in plans) _Line(left: p.time.isEmpty ? '하루' : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
+
+              // 할 일
+              if (store.hasTab('todo')) ...[
+                Sec('할 일', thin: open.isEmpty ? '모두 끝냄' : '${open.length}개 남음', more: '전체', onMore: () => jumpTo('todo')),
+                for (final t in open.take(3))
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    GestureDetector(
+                      onTap: () => store.toggleTodo(t),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
+                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: kMute, width: 1))),
+                      ),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => openSheet(context, TodoSheet(t)),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          child: Text(ka(t.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3)),
+                        ),
+                      ),
+                    ),
+                  ]),
+                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text('외 ${open.length - 3}개', style: const TextStyle(fontSize: 11.5, color: kMute))),
+              ],
+
+              // 다가오는 기념일 + 다음 알람: 짧은 것끼리 한 줄에 둘
+              if ((store.hasTab('dday') && soon.isNotEmpty) || (store.hasTab('alarm') && onAlarms.isNotEmpty)) ...[
+                const SizedBox(height: 22),
+                IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (store.hasTab('dday') && soon.isNotEmpty)
+                      Expanded(
+                        child: _Card(
+                          onTap: () => jumpTo('dday'),
+                          label: '다가오는 기념일',
+                          big: dLabel(soon.first.left(now)),
+                          text: soon.first.title,
+                          sub: soon.length > 1 ? '다음 ${soon[1].title} ${dLabel(soon[1].left(now))}' : '',
+                        ),
+                      ),
+                    if (store.hasTab('dday') && soon.isNotEmpty && store.hasTab('alarm') && onAlarms.isNotEmpty) const SizedBox(width: 10),
+                    if (store.hasTab('alarm') && onAlarms.isNotEmpty)
+                      Expanded(
+                        child: _Card(
+                          onTap: () => jumpTo('alarm'),
+                          label: '다음 알람',
+                          big: onAlarms.first.time,
+                          text: onAlarms.first.label.isEmpty ? '알람' : onAlarms.first.label,
+                          sub: '${dayLabel(onAlarms.first.nextAt(now), now)} · ${onAlarms.first.daysText}',
+                        ),
+                      ),
+                  ]),
+                ),
+              ],
+
+              // 최근 메모
+              Sec('최근 메모', thin: '${store.memos.length}', more: store.hasTab('memo') ? '전체' : null, onMore: () => jumpTo('memo')),
+              if (memos.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('아직 적은 것이 없어요.', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+              for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: firstLine(m.text), onTap: () => openSheet(context, MemoSheet(m))),
+            ],
+          );
+        },
+      );
+}
+
+class _Line extends StatelessWidget {
+  final String left;
+  final Color leftColor;
+  final bool leftBold;
+  final String text;
+  final VoidCallback? onTap;
+  const _Line({required this.left, required this.leftColor, required this.text, this.onTap, this.leftBold = true});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: 50,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1.5),
+                child: Text(left, style: TextStyle(fontSize: 12, fontWeight: leftBold ? FontWeight.w700 : FontWeight.w400, color: leftColor, letterSpacing: -0.2)),
+              ),
+            ),
+            Expanded(child: Text(ka(text), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+          ]),
+        ),
+      );
+}
+
+class _Card extends StatelessWidget {
+  final String label;
+  final String big;
+  final String text;
+  final String sub;
+  final VoidCallback onTap;
+  const _Card({required this.label, required this.big, required this.text, required this.sub, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 13),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: kSub)),
+            const SizedBox(height: 6),
+            Text(big, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -1)),
+            const SizedBox(height: 7),
+            Text(ka(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3)),
+            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kMute))),
+          ]),
+        ),
+      );
+}

@@ -52,6 +52,7 @@ class _CalPageState extends State<CalPage> {
             count[p.day] = (count[p.day] ?? 0) + 1;
           }
           final memoDays = <String>{for (final m in store.memos) ymd(m.time)};
+          final anns = store.annivsOn(_sel);
 
           // 달력 칸: 일요일부터
           final lead = _month.weekday % 7; // 1일 앞 빈 칸 수
@@ -105,7 +106,7 @@ class _CalPageState extends State<CalPage> {
                         final key = ymd(d);
                         final isSel = key == selKey;
                         final isToday = key == today;
-                        final k = count[key] ?? 0;
+                        final k = (count[key] ?? 0) + (store.annivs.any((a) => a.on(d)) ? 1 : 0);
                         return GestureDetector(
                           onTap: () => setState(() => _sel = d),
                           behavior: HitTestBehavior.opaque,
@@ -177,7 +178,15 @@ class _CalPageState extends State<CalPage> {
                 },
               ),
               const SizedBox(height: 8),
-              if (plans.isEmpty && memos.isEmpty) const Empty('이 날은 비어 있어요.'),
+              if (plans.isEmpty && memos.isEmpty && anns.isEmpty) const Empty('이 날은 비어 있어요.'),
+              for (final a in anns)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const SizedBox(width: 50, child: Padding(padding: EdgeInsets.only(top: 1.5), child: Text('기념일', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed, letterSpacing: -0.2)))),
+                    Expanded(child: Text(ka(a.title), style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+                  ]),
+                ),
               for (final p in plans)
                 InkWell(
                   onTap: () => openSheet(context, PlanSheet(p)),

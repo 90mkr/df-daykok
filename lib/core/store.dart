@@ -100,6 +100,70 @@ class Keep {
       Keep(id: '${j['id']}', title: '${j['title'] ?? ''}', body: '${j['body'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
 }
 
+/// 기념일: 매년 돌아오는 날(생일 등) 또는 한 번뿐인 날(디데이)
+class Anniv {
+  String id;
+  String title;
+  String day; // 2026-12-25 (매년이면 해는 처음 정한 해)
+  bool yearly;
+  Anniv({required this.id, required this.title, required this.day, this.yearly = true});
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'day': day, 'yearly': yearly};
+  static Anniv from(Map<String, dynamic> j) =>
+      Anniv(id: '${j['id']}', title: '${j['title'] ?? ''}', day: '${j['day'] ?? ''}', yearly: j['yearly'] != false);
+
+  DateTime get date => parseYmd(day);
+
+  /// 다음에 돌아오는 날 (한 번뿐인 날은 그 날 그대로)
+  DateTime next(DateTime now) {
+    final d = date;
+    if (!yearly) return d;
+    final t = dayOnly(now);
+    var n = DateTime(t.year, d.month, d.day);
+    if (n.isBefore(t)) n = DateTime(t.year + 1, d.month, d.day);
+    return n;
+  }
+
+  /// 남은 날 수 (0 = 오늘, 음수 = 지남)
+  int left(DateTime now) => dayOnly(next(now)).difference(dayOnly(now)).inDays;
+
+  bool on(DateTime d) => yearly ? (date.month == d.month && date.day == d.day) : day == ymd(d);
+}
+
+/// 「D-12」「오늘」「D+3」
+String dLabel(int left) => left == 0 ? '오늘' : (left > 0 ? 'D-$left' : 'D+${-left}');
+
+/// 알람: 요일(1=월 … 7=일)이 비어 있으면 매일
+class Alarm {
+  String id;
+  int hour;
+  int min;
+  String label;
+  List<int> days;
+  bool on;
+  Alarm({required this.id, required this.hour, required this.min, this.label = '', List<int>? days, this.on = true}) : days = days ?? [];
+  Map<String, dynamic> toJson() => {'id': id, 'hour': hour, 'min': min, 'label': label, 'days': days, 'on': on};
+  static Alarm from(Map<String, dynamic> j) => Alarm(
+      id: '${j['id']}',
+      hour: (j['hour'] as num?)?.toInt() ?? 7,
+      min: (j['min'] as num?)?.toInt() ?? 0,
+      label: '${j['label'] ?? ''}',
+      days: [for (final d in (j['days'] as List? ?? const [])) (d as num).toInt()],
+      on: j['on'] != false);
+
+  String get time => '${two(hour)}:${two(min)}';
+  String get daysText => (days.isEmpty || days.length == 7) ? '매일' : (List<int>.from(days)..sort()).map((d) => kWeek[d - 1]).join(' ');
+
+  /// 다음에 울릴 때
+  DateTime nextAt(DateTime now) {
+    for (var i = 0; i < 8; i++) {
+      final d = DateTime(now.year, now.month, now.day + i, hour, min);
+      if (!d.isAfter(now)) continue;
+      if (days.isEmpty || days.contains(d.weekday)) return d;
+    }
+    return DateTime(now.year, now.month, now.day + 1, hour, min);
+  }
+}
+
 /// 보관함 분류 (날짜 없이 계속 쌓아 두고 꺼내 보는 것)
 class Shelf {
   String id;
@@ -119,6 +183,21 @@ class Store extends ChangeNotifier {
   final todos = <Todo>[];
   final plans = <Plan>[];
   final shelves = <Shelf>[];
+  final annivs = <Anniv>[];
+  final alarms = <Alarm>[];
+
+  // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
+  static const maxTabs = 6;
+  static const defaultTabs = ['home', 'memo', 'todo', 'cal', 'keep'];
+  List<String> tabs = List.of(defaultTabs);
+
+  // 날씨 볼 지역
+  String placeName = '서울';
+  double placeLat = 37.5665;
+  double placeLng = 126.9780;
+
+  /// 자료가 바뀔 때마다 부를 것 (알림 다시 맞추기) — main 에서 넣는다
+  void Function()? onChanged;
   SharedPreferences? _sp;
   int _seq = 0;
   bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
@@ -138,6 +217,14 @@ class Store extends ChangeNotifier {
     try {
       _sp = await SharedPreferences.getInstance();
       sky = _sp!.getBool('dk_sky') ?? false;
+      final tl = _sp!.getStringList('dk_tabs');
+      if (tl != null && tl.isNotEmpty) {
+        tabs = [if (!tl.contains('home')) 'home', ...tl];
+        if (tabs.length > maxTabs) tabs = tabs.sublist(0, maxTabs);
+      }
+      placeName = _sp!.getString('dk_place') ?? placeName;
+      placeLat = _sp!.getDouble('dk_lat') ?? placeLat;
+      placeLng = _sp!.getDouble('dk_lng') ?? placeLng;
       final raw = _sp!.getString(_key);
       if (raw == null || raw.isEmpty) {
         _seed();
@@ -169,6 +256,14 @@ class Store extends ChangeNotifier {
     shelves
       ..clear()
       ..addAll(s);
+    final an = rows('annivs').map(Anniv.from).toList();
+    final al = rows('alarms').map(Alarm.from).toList();
+    annivs
+      ..clear()
+      ..addAll(an);
+    alarms
+      ..clear()
+      ..addAll(al);
   }
 
   Map<String, dynamic> dump() => {
@@ -178,6 +273,8 @@ class Store extends ChangeNotifier {
         'todos': [for (final e in todos) e.toJson()],
         'plans': [for (final e in plans) e.toJson()],
         'shelves': [for (final e in shelves) e.toJson()],
+        'annivs': [for (final e in annivs) e.toJson()],
+        'alarms': [for (final e in alarms) e.toJson()],
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
@@ -203,6 +300,66 @@ class Store extends ChangeNotifier {
   void changed() {
     notifyListeners();
     _save();
+    onChanged?.call();
+  }
+
+  // ── 탭 고르기
+  bool hasTab(String id) => tabs.contains(id);
+
+  void _saveTabs() {
+    try {
+      _sp?.setStringList('dk_tabs', tabs);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  /// 켜기/끄기. 개수 제한에 걸리면 false
+  bool toggleTab(String id) {
+    if (id == 'home') return true;
+    if (tabs.contains(id)) {
+      tabs.remove(id);
+    } else {
+      if (tabs.length >= maxTabs) return false;
+      tabs.add(id);
+    }
+    _saveTabs();
+    return true;
+  }
+
+  void moveTab(String id, int by) {
+    final i = tabs.indexOf(id);
+    final j = i + by;
+    if (i < 1 || j < 1 || j >= tabs.length) return; // 홈은 맨 위 고정
+    final t = tabs.removeAt(i);
+    tabs.insert(j, t);
+    _saveTabs();
+  }
+
+  void setPlace(String name, double lat, double lng) {
+    placeName = name;
+    placeLat = lat;
+    placeLng = lng;
+    try {
+      _sp?.setString('dk_place', name);
+      _sp?.setDouble('dk_lat', lat);
+      _sp?.setDouble('dk_lng', lng);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  // ── 기념일
+  List<Anniv> annivsOn(DateTime d) => annivs.where((a) => a.on(d)).toList();
+
+  /// 다가오는 순 (지난 한 번뿐인 날은 뒤로)
+  List<Anniv> annivsSorted(DateTime now) {
+    final l = List<Anniv>.from(annivs);
+    int key(Anniv a) {
+      final n = a.left(now);
+      return n >= 0 ? n : 100000 - n;
+    }
+
+    l.sort((a, b) => key(a).compareTo(key(b)));
+    return l;
   }
 
   // ── 메모
@@ -282,6 +439,13 @@ class Store extends ChangeNotifier {
     ]);
     plans.addAll([
       Plan(id: newId(), title: '데이콕 쓰기 시작한 날', day: ymd(n)),
+    ]);
+    annivs.addAll([
+      Anniv(id: newId(), title: '데이콕 시작한 날', day: ymd(n), yearly: true),
+      Anniv(id: newId(), title: '새해 첫날', day: '${n.year + 1}-01-01', yearly: true),
+    ]);
+    alarms.addAll([
+      Alarm(id: newId(), hour: 7, min: 0, label: '아침', days: [1, 2, 3, 4, 5], on: false),
     ]);
     shelves.addAll([
       Shelf(id: newId(), name: '자주 꺼내 보는 것', items: [

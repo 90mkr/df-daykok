@@ -341,3 +341,61 @@ class Empty extends StatelessWidget {
         child: Text(_ka(text), style: const TextStyle(fontSize: 13.5, height: 1.5, color: kMute, fontWeight: FontWeight.w300)),
       );
 }
+
+/// 묶음 머리: 굵은 말 + 가는 말 + 선 (+ 오른쪽 「전체」)
+class Sec extends StatelessWidget {
+  final String label;
+  final String thin;
+  final String? more;
+  final VoidCallback? onMore;
+  const Sec(this.label, {super.key, this.thin = '', this.more, this.onMore});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 4),
+        child: Row(children: [
+          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+          if (thin.isNotEmpty) ...[
+            const SizedBox(width: 7),
+            Text(thin, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+          ],
+          const SizedBox(width: 10),
+          const Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
+          if (more != null)
+            GestureDetector(
+              onTap: onMore,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10, top: 4, bottom: 4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(more!, style: const TextStyle(fontSize: 11.5, color: kSub)),
+                  const Icon(Icons.chevron_right_rounded, size: 15, color: kSub),
+                ]),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// 켜고 끄는 작은 단추
+class Toggle extends StatelessWidget {
+  final bool on;
+  final VoidCallback onTap;
+  const Toggle({super.key, required this.on, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: 42,
+            height: 24,
+            padding: const EdgeInsets.all(3),
+            alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(color: on ? kInk : const Color(0xFFD9DCE2), borderRadius: BorderRadius.circular(12)),
+            child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+          ),
+        ),
+      );
+}

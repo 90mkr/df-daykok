@@ -4,15 +4,17 @@
 //   고른 탭은 짙은 바탕 + 밝은 글.
 import 'package:flutter/material.dart';
 
+import 'feature.dart';
 import 'theme.dart';
 
 class DayFrame extends StatelessWidget {
   final Widget child;
+  final List<Feat> tabs;
   final int tab;
   final ValueChanged<int> onTab;
   final VoidCallback onMore;
   final bool sky; // 종이 바탕에 하늘·구름을 옅게
-  const DayFrame({super.key, required this.child, required this.tab, required this.onTab, required this.onMore, this.sky = false});
+  const DayFrame({super.key, required this.child, required this.tabs, required this.tab, required this.onTab, required this.onMore, this.sky = false});
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -24,14 +26,14 @@ class DayFrame extends StatelessWidget {
               child: LayoutBuilder(builder: (ctx, box) {
                 final h = box.maxHeight;
                 final bleed = MediaQuery.of(ctx).size.width < 600;
-                final tabH = ((h - 96 - 86) / kTabs.length - 6).clamp(46.0, 76.0);
+                final tabH = ((h - 96 - 80) / tabs.length - 6).clamp(38.0, 76.0);
                 return Stack(clipBehavior: Clip.none, children: [
                   // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
                   Positioned(
                     right: 6,
                     top: 96,
                     child: Column(children: [
-                      for (var i = 0; i < kTabs.length; i++)
+                      for (var i = 0; i < tabs.length; i++)
                         GestureDetector(
                           onTap: () => onTab(i),
                           behavior: HitTestBehavior.opaque,
@@ -42,13 +44,13 @@ class DayFrame extends StatelessWidget {
                             margin: const EdgeInsets.only(bottom: 6),
                             padding: const EdgeInsets.only(left: 10),
                             decoration: BoxDecoration(
-                              color: tab == i ? kInk : kTabs[i].$3,
+                              color: tab == i ? kInk : tabs[i].color,
                               borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                             ),
                             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(kTabs[i].$2, size: tabH < 60 ? 16 : 18, color: tab == i ? Colors.white : kInk),
-                              const SizedBox(height: 4),
-                              Text(kTabs[i].$1,
+                              Icon(tabs[i].icon, size: tabH < 60 ? 16 : 18, color: tab == i ? Colors.white : kInk),
+                              SizedBox(height: tabH < 56 ? 2 : 4),
+                              Text(tabs[i].name,
                                   style: TextStyle(fontSize: 11.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: tab == i ? Colors.white : kInk, letterSpacing: -0.4)),
                             ]),
                           ),

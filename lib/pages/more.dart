@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/feature.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -38,9 +39,54 @@ class _MoreState extends State<_More> {
     final keeps = store.shelves.fold<int>(0, (a, s) => a + s.items.length);
     return SheetBody(title: '설정', thin: '$kAppName $kVersion', children: [
       Text('메모 ${store.memos.length} · 할 일 ${store.todos.length} · 일정 ${store.plans.length} · 보관 $keeps', style: const TextStyle(fontSize: 13, color: kSub)),
-      const SizedBox(height: 10),
+      const SizedBox(height: 6),
       const Text('지금은 적은 내용이 이 기기 안에만 저장됩니다.\nPC·새 휴대폰과 맞추기는 다음 단계에서 붙입니다.', style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
-      const SizedBox(height: 16),
+      const SizedBox(height: 18),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const Text('탭 고르기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(width: 7),
+        Text('${store.tabs.length} / ${Store.maxTabs}개', style: const TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
+      ]),
+      const SizedBox(height: 4),
+      // 켠 것(순서대로) 먼저, 꺼 둔 것은 아래
+      for (final f in [for (final id in store.tabs) featOf(id), ...kFeats.where((f) => !store.hasTab(f.id))])
+        Container(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Container(width: 6, height: 26, decoration: BoxDecoration(color: store.hasTab(f.id) ? f.color : kLine, borderRadius: BorderRadius.circular(3))),
+            const SizedBox(width: 10),
+            Icon(f.icon, size: 17, color: store.hasTab(f.id) ? kInk : kMute),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: f.name, style: TextStyle(fontWeight: FontWeight.w600, color: store.hasTab(f.id) ? kInk : kMute)),
+                  TextSpan(text: '  ${f.desc}', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, letterSpacing: -0.3),
+              ),
+            ),
+            if (f.id == 'home')
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 12), child: Text('늘 있음', style: TextStyle(fontSize: 11.5, color: kMute)))
+            else ...[
+              if (store.hasTab(f.id)) ...[
+                GestureDetector(onTap: () => setState(() => store.moveTab(f.id, -1)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: kSub))),
+                GestureDetector(onTap: () => setState(() => store.moveTab(f.id, 1)), behavior: HitTestBehavior.opaque, child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub))),
+              ],
+              Toggle(
+                  on: store.hasTab(f.id),
+                  onTap: () {
+                    final ok = store.toggleTab(f.id);
+                    setState(() {});
+                    if (!ok) toast(context, '탭은 ${Store.maxTabs}개까지 켤 수 있어요. 하나를 끄고 켜 주세요');
+                  }),
+            ],
+          ]),
+        ),
+      const SizedBox(height: 18),
       const Text('바탕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
       Row(children: [
