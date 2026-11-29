@@ -109,7 +109,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                           ? Transform(
                               alignment: Alignment.centerLeft,
                               transform: Matrix4.identity()
-                                ..setEntry(3, 2, 0.0011)
+                                ..setEntry(3, 2, 0.0005)
                                 ..rotateY(turn * 1.5708),
                               child: DecoratedBox(
                                 position: DecorationPosition.foreground,
