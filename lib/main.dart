@@ -83,6 +83,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       _ac.value = 1;
     }
     jumpTo = _go;
+    if (q['demo'] == 'draw') {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await newDrawMemo(context);
+        _go('memo');
+      });
+    }
   }
 
   @override

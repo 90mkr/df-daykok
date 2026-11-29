@@ -221,7 +221,7 @@ class _CalPageState extends State<CalPage> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(width: 50, child: Padding(padding: const EdgeInsets.only(top: 1.5), child: Text(hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute)))),
-                      Expanded(child: Text(ka(firstLine(m.text)), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
+                      Expanded(child: Text(ka(m.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, height: 1.4, color: kSub, letterSpacing: -0.2))),
                     ]),
                   ),
               ],

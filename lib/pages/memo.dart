@@ -1,9 +1,66 @@
 // 메모 — 데이콕의 첫 화면. 떠오르는 대로 탁 적고, 분류는 나중에.
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../core/att.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'draw.dart';
+
+/// 사진 한 장 고르기 (찍기 / 앨범). 긴 변 1600 으로 줄여 받는다.
+Future<Uint8List?> pickPhoto(BuildContext context) async {
+  final src = await showDialog<ImageSource>(
+    context: context,
+    builder: (c) => SimpleDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Text('사진 붙이기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+      children: [
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.camera), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('지금 찍기', style: TextStyle(fontSize: 15, color: kInk))),
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, ImageSource.gallery), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13), child: const Text('앨범에서 고르기', style: TextStyle(fontSize: 15, color: kInk))),
+      ],
+    ),
+  );
+  if (src == null) return null;
+  try {
+    final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+    if (x == null) return null;
+    return await x.readAsBytes();
+  } catch (_) {
+    if (context.mounted) toast(context, '사진을 가져오지 못했어요');
+    return null;
+  }
+}
+
+/// 사진으로 새 메모 → 바로 열어 글을 덧붙일 수 있게
+Future<void> newPhotoMemo(BuildContext context) async {
+  final b = await pickPhoto(context);
+  if (b == null) return;
+  final id = await putAtt(b, 'p');
+  if (!context.mounted) return;
+  if (id == null) {
+    toast(context, '사진을 저장하지 못했어요');
+    return;
+  }
+  final m = store.addMemo('', [id]);
+  openSheet(context, MemoSheet(m));
+}
+
+/// 필기로 새 메모
+Future<void> newDrawMemo(BuildContext context) async {
+  final b = await openDraw(context);
+  if (b == null) return;
+  final id = await putAtt(b, 'd');
+  if (!context.mounted) return;
+  if (id == null) {
+    toast(context, '필기를 저장하지 못했어요');
+    return;
+  }
+  store.addMemo('', [id]);
+  toast(context, '필기를 메모에 넣었어요');
+}
 
 class MemoPage extends StatelessWidget {
   const MemoPage({super.key});
@@ -60,12 +117,43 @@ class MemoPage extends StatelessWidget {
               ]),
               const SizedBox(height: 22),
               QuickInput(hint: '지금 떠오른 것, 탁 적기', multi: true, onSubmit: (t) => store.addMemo(t)),
-              const SizedBox(height: 8),
+              // 글 말고: 손으로 쓰기 · 사진으로 남기기
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  _Mini(Icons.gesture_rounded, '필기로', () => newDrawMemo(context)),
+                  const SizedBox(width: 8),
+                  _Mini(Icons.photo_camera_outlined, '사진으로', () => newPhotoMemo(context)),
+                ]),
+              ),
+              const SizedBox(height: 2),
               if (rows.isEmpty) const Empty('아직 적은 것이 없어요.\n위 칸에 한 줄 적어 보세요.'),
               ...rows,
             ],
           );
         },
+      );
+}
+
+class _Mini extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _Mini(this.icon, this.label, this.onTap);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 15, color: kInk),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.2)),
+          ]),
+        ),
       );
 }
 
@@ -108,12 +196,13 @@ class _MemoRow extends StatelessWidget {
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
+              if (head.isNotEmpty) Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
               if (body.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
                   child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
                 ),
+              if (m.atts.isNotEmpty) Padding(padding: EdgeInsets.only(top: head.isEmpty ? 1 : 7), child: AttStrip(m.atts)),
             ]),
           ),
           if (m.pin) const Padding(padding: EdgeInsets.only(left: 8, top: 2), child: Icon(Icons.push_pin_outlined, size: 14, color: kBlue)),
@@ -123,7 +212,7 @@ class _MemoRow extends StatelessWidget {
   }
 }
 
-/// 메모 한 개: 고치기 · 고정 · 다른 곳으로 보내기 · 지우기
+/// 메모 한 개: 고치기 · 사진·필기 붙이기 · 고정 · 다른 곳으로 보내기 · 지우기
 class MemoSheet extends StatefulWidget {
   final Memo m;
   const MemoSheet(this.m, {super.key});
@@ -143,8 +232,15 @@ class _MemoSheetState extends State<MemoSheet> {
   Memo get m => widget.m;
   String get _text => _c.text.trim();
 
+  void _wipe() {
+    for (final a in m.atts) {
+      dropAtt(a);
+    }
+    store.removeMemo(m);
+  }
+
   void _save() {
-    if (_text.isEmpty) {
+    if (_text.isEmpty && m.atts.isEmpty) {
       store.removeMemo(m);
     } else {
       m.text = _text;
@@ -153,27 +249,57 @@ class _MemoSheetState extends State<MemoSheet> {
     Navigator.pop(context);
   }
 
-  void _toTodo() {
-    if (_text.isEmpty) return;
-    store.memos.removeWhere((e) => e.id == m.id);
-    store.addTodo(firstLine(_text));
+  Future<void> _add(bool draw) async {
+    if (m.atts.length >= kMaxAtts) {
+      toast(context, '메모 하나에 $kMaxAtts장까지 붙일 수 있어요');
+      return;
+    }
+    final b = draw ? await openDraw(context) : await pickPhoto(context);
+    if (b == null) return;
+    final id = await putAtt(b, draw ? 'd' : 'p');
+    if (!mounted) return;
+    if (id == null) {
+      toast(context, '저장하지 못했어요');
+      return;
+    }
+    setState(() => m.atts.add(id));
+    m.text = _text;
+    store.changed();
+  }
+
+  /// 다른 곳으로 보낼 때: 사진·필기는 따라가지 않는다는 것을 먼저 알림
+  Future<bool> _okToSend() async {
+    if (_text.isEmpty) {
+      toast(context, '보낼 글이 없어요. 글을 먼저 적어 주세요');
+      return false;
+    }
+    if (m.atts.isEmpty) return true;
+    return confirm(context, '붙인 사진·필기는 함께 가지 않고 지워져요.\n글만 보낼까요?', yes: '글만 보내기');
+  }
+
+  Future<void> _toTodo() async {
+    if (!await _okToSend() || !mounted) return;
+    final t = firstLine(_text);
+    _wipe();
+    store.addTodo(t);
     Navigator.pop(context);
     toast(context, '할 일로 보냈어요');
   }
 
   Future<void> _toPlan() async {
-    if (_text.isEmpty) return;
+    if (!await _okToSend() || !mounted) return;
     final now = DateTime.now();
     final d = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: '언제 일정인가요?');
     if (d == null || !mounted) return;
-    store.memos.removeWhere((e) => e.id == m.id);
-    store.addPlan(firstLine(_text), ymd(d));
+    final t = firstLine(_text);
+    _wipe();
+    store.addPlan(t, ymd(d));
     Navigator.pop(context);
     toast(context, '${d.month}월 ${d.day}일 일정으로 보냈어요');
   }
 
   Future<void> _toKeep() async {
-    if (_text.isEmpty) return;
+    if (!await _okToSend() || !mounted) return;
     if (store.shelves.isEmpty) store.addShelf('자주 꺼내 보는 것');
     final s = await showDialog<Shelf>(
       context: context,
@@ -191,9 +317,10 @@ class _MemoSheetState extends State<MemoSheet> {
       ),
     );
     if (s == null || !mounted) return;
+    final head = firstLine(_text);
     final body = restLines(_text);
-    store.memos.removeWhere((e) => e.id == m.id);
-    store.addKeep(s, firstLine(_text), body);
+    _wipe();
+    store.addKeep(s, head, body);
     Navigator.pop(context);
     toast(context, '「${s.name}」에 보관했어요');
   }
@@ -201,7 +328,7 @@ class _MemoSheetState extends State<MemoSheet> {
   Future<void> _delete() async {
     if (!await confirm(context, '이 메모를 지울까요?')) return;
     if (!mounted) return;
-    store.removeMemo(m);
+    _wipe();
     Navigator.pop(context);
   }
 
@@ -210,9 +337,46 @@ class _MemoSheetState extends State<MemoSheet> {
         title: '메모',
         thin: '${dayLabel(m.time, DateTime.now())} ${hm(m.time)}',
         children: [
-          Field(controller: _c, minLines: 4, maxLines: 10, hint: '내용'),
+          Field(controller: _c, minLines: m.atts.isEmpty ? 4 : 2, maxLines: 10, hint: '내용'),
+          if (m.atts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final a in m.atts)
+                Stack(clipBehavior: Clip.none, children: [
+                  GestureDetector(
+                    onTap: () => viewAtt(context, a),
+                    child: Container(
+                      width: 84,
+                      height: 84,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), border: Border.all(color: kLineDark, width: 1)),
+                      child: AttImage(a),
+                    ),
+                  ),
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() => m.atts.remove(a));
+                        dropAtt(a);
+                        store.changed();
+                      },
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
+                        child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ]),
+            ]),
+          ],
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
+            Act(Icons.gesture_rounded, '필기', onTap: () => _add(true)),
+            Act(Icons.photo_camera_outlined, '사진', onTap: () => _add(false)),
             Act(m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? '고정됨' : '고정', on: m.pin, onTap: () {
               setState(() => m.pin = !m.pin);
               store.changed();
@@ -220,7 +384,7 @@ class _MemoSheetState extends State<MemoSheet> {
             Act(Icons.check_box_outlined, '할 일로', onTap: _toTodo),
             Act(Icons.calendar_today_outlined, '일정으로', onTap: _toPlan),
             Act(Icons.folder_outlined, '보관함으로', onTap: _toKeep),
-            Act(Icons.copy_rounded, '복사', onTap: () => copyText(context, _text)),
+            if (_text.isNotEmpty) Act(Icons.copy_rounded, '복사', onTap: () => copyText(context, _text)),
           ]),
           const SizedBox(height: 18),
           Row(children: [

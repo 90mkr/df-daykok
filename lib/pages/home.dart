@@ -154,7 +154,7 @@ class _HomePageState extends State<HomePage> {
               // 최근 메모
               Sec('최근 메모', thin: '${store.memos.length}', more: store.hasTab('memo') ? '전체' : null, onMore: () => jumpTo('memo')),
               if (memos.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('아직 적은 것이 없어요.', style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
-              for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: firstLine(m.text), onTap: () => openSheet(context, MemoSheet(m))),
+              for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: m.title, onTap: () => openSheet(context, MemoSheet(m))),
             ],
           );
         },

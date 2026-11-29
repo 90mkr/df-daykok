@@ -55,11 +55,15 @@ class Memo {
   String text;
   int at; // 적은 때
   bool pin;
-  Memo({required this.id, required this.text, required this.at, this.pin = false});
+  List<String> atts; // 붙인 사진·필기 이름 (파일은 따로 보관)
+  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts}) : atts = atts ?? [];
+
+  /// 목록에 보일 첫 줄 (글이 없으면 붙인 것으로 알려 줌)
+  String get title => firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? '필기 메모' : '사진 메모'));
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
-  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin};
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts};
   static Memo from(Map<String, dynamic> j) =>
-      Memo(id: '${j['id']}', text: '${j['text'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0, pin: j['pin'] == true);
+      Memo(id: '${j['id']}', text: '${j['text'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0, pin: j['pin'] == true, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
 }
 
 class Todo {
@@ -363,8 +367,8 @@ class Store extends ChangeNotifier {
   }
 
   // ── 메모
-  Memo addMemo(String text) {
-    final m = Memo(id: newId(), text: text.trim(), at: now);
+  Memo addMemo(String text, [List<String>? atts]) {
+    final m = Memo(id: newId(), text: text.trim(), at: now, atts: atts);
     memos.add(m);
     changed();
     return m;

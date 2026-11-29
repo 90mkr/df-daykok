@@ -52,6 +52,25 @@ with sync_playwright() as p:
 
     shot(b, "phone_0_홈", 390, 844, "tab=home", after=weather)
     shot(b, "phone_9_넘김중간", 390, 844, "tab=cal&flip=1")
+
+    def draw(pg):
+        # 필기 화면에서 몇 획 긋고 완료 → 메모 탭에 붙은 모습
+        for (x0, y0, pts) in ((70, 260, [(40, -60), (80, 30), (120, -50), (160, 20)]), (90, 420, [(60, 0), (130, 10), (200, -6)]), (120, 520, [(30, 40), (70, -10), (110, 45)])):
+            pg.mouse.move(x0, y0)
+            pg.mouse.down()
+            for dx, dy in pts:
+                pg.mouse.move(x0 + dx, y0 + dy, steps=6)
+            pg.mouse.up()
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_a_필기중.png")
+        pg.mouse.click(390 - 40, 26)
+        time.sleep(4)
+        pg.screenshot(path=f"{OUT}/phone_a_필기후_메모.png")
+        pg.mouse.click(200, 415)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_a_필기메모창.png")
+
+    shot(b, "phone_a_필기", 390, 844, "tab=home&demo=draw", after=draw)
     b.close()
 open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
 print("\n".join(log))
