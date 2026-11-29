@@ -131,11 +131,18 @@ class _DayFrameState extends State<DayFrame> {
                                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                       Icon(tabs[i].icon, size: tabH < 60 ? 20 : 23, color: fg(i)),
                                       SizedBox(height: tabH < 56 ? 2 : 4),
-                                      Text(tr(tabs[i].name),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          textScaler: TextScaler.noScaling,
-                                          style: TextStyle(fontSize: isKo ? 12.5 : 10.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: fg(i), letterSpacing: -0.4)),
+                                      // 번역하면 글자 수가 달라진다: 탭 너비(42)를 넘으면 글자를 줄여서 한 줄에 맞춘다
+                                      SizedBox(
+                                        width: 42,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(tr(tabs[i].name),
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              textScaler: TextScaler.noScaling,
+                                              style: TextStyle(fontSize: isKo ? 12.5 : 11, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: fg(i), letterSpacing: isKo ? -0.4 : -0.2)),
+                                        ),
+                                      ),
                                     ]),
                         ),
                       ),
@@ -167,7 +174,7 @@ class _DayFrameState extends State<DayFrame> {
                           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Icon(Icons.settings_outlined, size: 18, color: sk.moreTabFg ?? kInk),
                               SizedBox(height: 3),
-                              Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 9.5, fontWeight: FontWeight.w500, color: sk.moreTabFg ?? kInk, letterSpacing: -0.4)),
+                              SizedBox(width: 42, child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 11, fontWeight: FontWeight.w500, color: sk.moreTabFg ?? kInk, letterSpacing: -0.4)))),
                             ]),
                     ),
                   ),
