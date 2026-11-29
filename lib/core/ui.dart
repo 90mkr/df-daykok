@@ -111,7 +111,8 @@ class Field extends StatelessWidget {
   final int? maxLines;
   final bool autofocus;
   final bool bold;
-  const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false});
+  final bool number; // 숫자 자판
+  const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false, this.number = false});
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
@@ -121,7 +122,7 @@ class Field extends StatelessWidget {
           autofocus: autofocus,
           minLines: minLines,
           maxLines: maxLines,
-          keyboardType: maxLines == 1 ? TextInputType.text : TextInputType.multiline,
+          keyboardType: number ? TextInputType.number : (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
           style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
           decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: TextStyle(color: kMute, fontWeight: FontWeight.w400)),
         ),

@@ -14,7 +14,9 @@ import 'pages/diary.dart';
 import 'pages/home.dart';
 import 'pages/keep.dart';
 import 'pages/memo.dart';
+import 'pages/money.dart';
 import 'pages/more.dart';
+import 'pages/shop.dart';
 import 'pages/skins.dart';
 import 'pages/todo.dart';
 
@@ -62,6 +64,8 @@ class DayApp extends StatelessWidget {
 Widget pageOf(String id) => switch (id) {
       'memo' => const MemoPage(),
       'diary' => const DiaryPage(),
+      'shop' => const ShopPage(),
+      'money' => const MoneyPage(),
       'todo' => const TodoPage(),
       'cal' => const CalPage(),
       'keep' => const KeepPage(),

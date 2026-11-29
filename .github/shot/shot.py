@@ -153,6 +153,36 @@ with sync_playwright() as p:
 
     shot(b, "phone_k_검정_일기", 390, 844, "all=1&tab=diary&skin=noir", after=diary_noir)
 
+    def shop(pg):
+        for w in ["우유 2개", "달걀 한 판", "대파", "두부"]:
+            pg.mouse.click(150, 113)
+            pg.keyboard.type(w, delay=5)
+            pg.keyboard.press("Enter")
+            time.sleep(0.6)
+        pg.mouse.click(120, 222)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_m_장보기_적은뒤.png")
+
+    shot(b, "phone_m_장보기", 390, 844, "all=1&tab=shop", after=shop)
+
+    def money(pg):
+        for w in ["점심 8000", "커피 4500", "마트 32,400", "택시 1만"]:
+            pg.mouse.click(150, 113)
+            pg.keyboard.type(w, delay=5)
+            pg.keyboard.press("Enter")
+            time.sleep(0.6)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_m_가계부_적은뒤.png")
+        pg.mouse.click(150, 470)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_m_가계부_창.png")
+
+    shot(b, "phone_m_가계부", 390, 844, "all=1&tab=money", after=money)
+    shot(b, "phone_m_가계부_영어", 390, 844, "all=1&tab=money&lang=en", after=None)
+    shot(b, "phone_m_장보기_가죽", 390, 844, "all=1&tab=shop&skin=leather")
+    shot(b, "phone_m_가계부_밤", 390, 844, "all=1&tab=money&skin=night")
+    shot(b, "phone_m_홈_전체탭", 390, 844, "all=1&tab=home")
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

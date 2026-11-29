@@ -88,6 +88,32 @@ class Diary {
       id: '${j['id']}', day: '${j['day'] ?? ''}', text: '${j['text'] ?? ''}', mood: (j['mood'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt() ?? 0, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
 }
 
+/// 장보기 한 줄
+class Shop {
+  String id;
+  String text;
+  bool done;
+  int at;
+  Shop({required this.id, required this.text, this.done = false, required this.at});
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'done': done, 'at': at};
+  static Shop from(Map<String, dynamic> j) => Shop(id: '${j['id']}', text: '${j['text'] ?? ''}', done: j['done'] == true, at: (j['at'] as num?)?.toInt() ?? 0);
+}
+
+/// 가계부 한 줄
+class Money {
+  String id;
+  String day; // 2026-11-29
+  int amount;
+  bool income; // 들어온 돈
+  String cat; // 분류 (한국어 이름)
+  String memo;
+  int at;
+  Money({required this.id, required this.day, required this.amount, required this.income, required this.cat, required this.memo, required this.at});
+  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'amount': amount, 'income': income, 'cat': cat, 'memo': memo, 'at': at};
+  static Money from(Map<String, dynamic> j) => Money(
+      id: '${j['id']}', day: '${j['day'] ?? ''}', amount: (j['amount'] as num?)?.toInt() ?? 0, income: j['income'] == true, cat: '${j['cat'] ?? '기타'}', memo: '${j['memo'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
+}
+
 class Todo {
   String id;
   String text;
@@ -233,6 +259,9 @@ class Store extends ChangeNotifier {
   final shelves = <Shelf>[];
   final annivs = <Anniv>[];
   final diaries = <Diary>[];
+  final shops = <Shop>[];
+  final shopHist = <String, int>{}; // 산 적 있는 것: 이름 → 횟수
+  final moneys = <Money>[];
   final alarms = <Alarm>[];
 
   // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
@@ -339,6 +368,17 @@ class Store extends ChangeNotifier {
     final an = rows('annivs').map(Anniv.from).toList();
     final al = rows('alarms').map(Alarm.from).toList();
     final di = rows('diaries').map(Diary.from).toList();
+    final sh = rows('shops').map(Shop.from).toList();
+    final mo = rows('moneys').map(Money.from).toList();
+    shops
+      ..clear()
+      ..addAll(sh);
+    moneys
+      ..clear()
+      ..addAll(mo);
+    shopHist
+      ..clear()
+      ..addAll({for (final e in ((j['shopHist'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toInt() ?? 0});
     diaries
       ..clear()
       ..addAll(di);
@@ -360,6 +400,9 @@ class Store extends ChangeNotifier {
         'annivs': [for (final e in annivs) e.toJson()],
         'alarms': [for (final e in alarms) e.toJson()],
         'diaries': [for (final e in diaries) e.toJson()],
+        'shops': [for (final e in shops) e.toJson()],
+        'shopHist': shopHist,
+        'moneys': [for (final e in moneys) e.toJson()],
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
@@ -430,6 +473,56 @@ class Store extends ChangeNotifier {
       _sp?.setDouble('dk_lng', lng);
     } catch (_) {}
     notifyListeners();
+  }
+
+  // ── 장보기
+  void addShop(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    // 이미 살 것에 있으면 또 넣지 않는다
+    if (shops.any((s) => !s.done && s.text == t)) return;
+    shops.add(Shop(id: newId(), text: t, at: DateTime.now().millisecondsSinceEpoch));
+    changed();
+  }
+
+  void toggleShop(Shop s) {
+    s.done = !s.done;
+    if (s.done) shopHist[s.text] = (shopHist[s.text] ?? 0) + 1;
+    changed();
+  }
+
+  void removeShop(Shop s) {
+    shops.remove(s);
+    changed();
+  }
+
+  void clearShopDone() {
+    shops.removeWhere((s) => s.done);
+    changed();
+  }
+
+  /// 자주 사는 것 (지금 살 것에 없는 것만, 많이 산 순으로 여덟 개)
+  List<String> shopOften() {
+    final open = {for (final s in shops.where((s) => !s.done)) s.text};
+    final l = shopHist.entries.where((e) => !open.contains(e.key)).toList()..sort((a, b) => b.value.compareTo(a.value));
+    return [for (final e in l.take(8)) e.key];
+  }
+
+  // ── 가계부
+  void addMoney(Money m) {
+    moneys.add(m);
+    changed();
+  }
+
+  void removeMoney(Money m) {
+    moneys.remove(m);
+    changed();
+  }
+
+  /// 그 달에 쓴 돈
+  int spentIn(DateTime month) {
+    final key = '${month.year}-${two(month.month)}';
+    return moneys.where((m) => !m.income && m.day.startsWith(key)).fold<int>(0, (s, m) => s + m.amount);
   }
 
   // ── 일기 (하루에 한 편)

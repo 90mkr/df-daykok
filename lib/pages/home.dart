@@ -9,6 +9,7 @@ import '../core/weather.dart';
 import 'cal.dart';
 import 'diary.dart';
 import 'memo.dart';
+import 'money.dart';
 import 'todo.dart';
 import 'weather.dart';
 
@@ -150,6 +151,16 @@ class _HomePageState extends State<HomePage> {
                       ),
                   ]),
                 ),
+              ],
+
+              // 장보기·가계부 (탭을 켠 경우에만 한 줄씩)
+              if (store.hasTab('shop') && store.shops.any((s) => !s.done)) ...[
+                Sec(tr('장보기'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
+                _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
+              ],
+              if (store.hasTab('money')) ...[
+                Sec(tr('가계부'), thin: monthName(now.month), more: tr('전체'), onMore: () => jumpTo('money')),
+                _Line(left: tr('쓴 돈'), leftColor: kBlue, text: '${won(store.spentIn(now))}${tr(' 원')}', onTap: () => jumpTo('money')),
               ],
 
               // 오늘 일기 (일기 탭을 켠 경우)
