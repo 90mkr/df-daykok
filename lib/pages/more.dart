@@ -225,7 +225,7 @@ class _NoteSettingsState extends State<NoteSettings> {
       const SizedBox(height: 10),
       // 아침 보고
       Row(children: [
-        Expanded(child: _label(tr('아침 보고'), tr('오늘 챙길 것을 한 줄로'))),
+        Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(tr('아침 보고'), maxLines: 1, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk)))),
         if (store.brief) ...[
           GestureDetector(
             onTap: _pickTime,
