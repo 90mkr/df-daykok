@@ -43,7 +43,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
@@ -176,7 +176,7 @@ class _Line extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
-              width: 50,
+              width: 50 * fz(context),
               child: Padding(
                 padding: const EdgeInsets.only(top: 1.5),
                 child: Text(left, style: TextStyle(fontSize: 12, fontWeight: leftBold ? FontWeight.w700 : FontWeight.w400, color: leftColor, letterSpacing: -0.2)),
@@ -204,7 +204,7 @@ class _Card extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w300, color: kSub)),
             const SizedBox(height: 6),
-            Text(big, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -1)),
+            Text(big, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -1)),
             const SizedBox(height: 7),
             Text(ka(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3)),
             if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kMute))),

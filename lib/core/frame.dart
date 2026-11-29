@@ -48,16 +48,17 @@ class DayFrame extends StatelessWidget {
                             margin: const EdgeInsets.only(bottom: 6),
                             padding: const EdgeInsets.only(left: 10),
                             decoration: BoxDecoration(
-                              color: tab == i ? kInk : tabs[i].color,
+                              color: tab == i ? kInk : kTab,
                               borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                             ),
                             child: tabs[i].id == 'home'
-                                ? Icon(tabs[i].icon, size: 20, color: tab == i ? Colors.white : kInk)
+                                ? Icon(tabs[i].icon, size: 20, color: Colors.white)
                                 : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Icon(tabs[i].icon, size: tabH < 60 ? 16 : 18, color: tab == i ? Colors.white : kInk),
+                                    Icon(tabs[i].icon, size: tabH < 60 ? 17 : 19, color: Colors.white),
                                     SizedBox(height: tabH < 56 ? 2 : 4),
                                     Text(tabs[i].name,
-                                        style: TextStyle(fontSize: 11.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: tab == i ? Colors.white : kInk, letterSpacing: -0.4)),
+                                        textScaler: TextScaler.noScaling,
+                                        style: TextStyle(fontSize: 12.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: Colors.white, letterSpacing: -0.4)),
                                   ]),
                           ),
                         ),
@@ -82,7 +83,7 @@ class DayFrame extends StatelessWidget {
                         child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Icon(Icons.settings_outlined, size: 16, color: kInk),
                           SizedBox(height: 3),
-                          Text('설정', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
+                          Text('설정', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
                         ]),
                       ),
                     ),

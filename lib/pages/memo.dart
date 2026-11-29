@@ -96,7 +96,7 @@ class MemoPage extends StatelessWidget {
             children: [
               // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: kInk)),
                 const SizedBox(width: 12),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
@@ -188,7 +188,7 @@ class _MemoRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
-            width: 46,
+            width: 46 * fz(context),
             child: Padding(
               padding: const EdgeInsets.only(top: 2.5),
               child: Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: const TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),

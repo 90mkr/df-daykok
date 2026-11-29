@@ -54,7 +54,7 @@ class _MoreState extends State<_More> {
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(children: [
-            Container(width: 6, height: 26, decoration: BoxDecoration(color: store.hasTab(f.id) ? f.color : kLine, borderRadius: BorderRadius.circular(3))),
+            Container(width: 6, height: 26, decoration: BoxDecoration(color: store.hasTab(f.id) ? kTab : kLine, borderRadius: BorderRadius.circular(3))),
             const SizedBox(width: 10),
             Icon(f.icon, size: 17, color: store.hasTab(f.id) ? kInk : kMute),
             const SizedBox(width: 8),
@@ -107,7 +107,7 @@ class _MoreState extends State<_More> {
       const Text('글자 크기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final f in const [('작게', 0.9), ('보통', 1.0), ('크게', 1.12), ('아주 크게', 1.25)])
+        for (final f in const [('작게', 0.85), ('보통', 1.0), ('크게', 1.12), ('아주 크게', 1.25)])
           Act(Icons.text_fields_rounded, f.$1, on: (store.font - f.$2).abs() < 0.01, onTap: () => setState(() => store.setFont(f.$2))),
       ]),
       const SizedBox(height: 18),

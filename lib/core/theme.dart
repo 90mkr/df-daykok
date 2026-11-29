@@ -9,6 +9,12 @@ const kAppName = '데이콕';
 const kAppSub = '메모·일정 다이어리';
 const kVersion = '0.1.0';
 
+/// 기본 글자 배율 (대표님 11-29: 지금보다 훨씬 크게). 설정의 글자 크기는 여기에 더 곱한다.
+const kFontBase = 1.4;
+
+/// 색인 탭 색: 모두 같은 회색(청회색), 고른 탭만 짙은 남색 (대표님 11-29: 탭마다 색이 다르면 어지럽고 약함)
+const kTab = Color(0xFF5E7B80);
+
 const kInk = Color(0xFF1B2437); // 글자·단추
 const kBlue = Color(0xFF2456E6); // 짚을 곳
 const kRed = Color(0xFFE5484D);

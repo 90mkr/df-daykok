@@ -58,8 +58,8 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(children: [
           SizedBox(
-            width: 84,
-            child: Text(dLabel(left), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: left < 0 ? kMute : (near ? kBlue : kInk), height: 1, letterSpacing: -1)),
+            width: 92,
+            child: Text(dLabel(left), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: left < 0 ? kMute : (near ? kBlue : kInk), height: 1, letterSpacing: -1)),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

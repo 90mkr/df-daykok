@@ -57,7 +57,9 @@ class _WeatherPageState extends State<WeatherPage> {
         builder: (ctx, _) {
           final w = wx.data;
           final now = DateTime.now();
-          return ListView(
+          return MediaQuery(
+            data: MediaQuery.of(ctx).copyWith(textScaler: const TextScaler.linear(1.2)),
+            child: ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 26, kPad, 40),
             children: [
               Head('날씨',
@@ -80,7 +82,7 @@ class _WeatherPageState extends State<WeatherPage> {
                 const SizedBox(height: 26),
                 // 지금: 기온을 아주 크게, 나머지는 작게 (쏠림 배치)
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('${w.temp.round()}°', style: const TextStyle(fontSize: 84, fontWeight: FontWeight.w700, color: kInk, height: 0.9, letterSpacing: -4)),
+                  Text('${w.temp.round()}°', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 84, fontWeight: FontWeight.w700, color: kInk, height: 0.9, letterSpacing: -4)),
                   const SizedBox(width: 14),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -97,7 +99,7 @@ class _WeatherPageState extends State<WeatherPage> {
                 ]),
                 const Sec('시간별'),
                 SizedBox(
-                  height: 92,
+                  height: 108,
                   child: ListView(scrollDirection: Axis.horizontal, children: [
                     for (final h in w.hours)
                       SizedBox(
@@ -133,6 +135,7 @@ class _WeatherPageState extends State<WeatherPage> {
                   ),
               ],
             ],
+          ),
           );
         },
       );

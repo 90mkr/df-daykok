@@ -43,7 +43,7 @@ class DayApp extends StatelessWidget {
           return ListenableBuilder(
             listenable: store,
             builder: (c, _) {
-              final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * store.font)), child: child!);
+              final w = MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!);
               return store.dark ? ColorFiltered(colorFilter: kDarkFilter, child: w) : w;
             },
           );

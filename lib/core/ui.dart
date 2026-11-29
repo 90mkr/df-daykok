@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'theme.dart';
 import 'voice.dart';
 
+/// 지금 글자 크기 배율 (왼쪽 시간 칸처럼 글자에 맞춰 넓어져야 하는 자리에 곱한다)
+double fz(BuildContext c) => MediaQuery.textScalerOf(c).scale(1);
+
 String _ka(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) => m[0]!.runes.map(String.fromCharCode).join('\u2060'));
 
 void toast(BuildContext context, String msg) {
@@ -272,6 +275,7 @@ class _QuickInputState extends State<QuickInput> {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 11),
               hintText: _hear ? '듣고 있어요… 말씀하세요' : widget.hint,
+              hintMaxLines: 1,
               hintStyle: TextStyle(color: _hear ? kRed : kMute, fontWeight: FontWeight.w300),
             ),
           ),
@@ -320,9 +324,10 @@ class Head extends StatelessWidget {
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: Text.rich(
+            textScaler: TextScaler.noScaling,
             TextSpan(children: [
-              TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 34, letterSpacing: -1.4)),
-              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 15, color: kSub, letterSpacing: -0.3)),
+              TextSpan(text: bold, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 36, letterSpacing: -1.4)),
+              if (thin.isNotEmpty) TextSpan(text: '  $thin', style: const TextStyle(fontWeight: FontWeight.w300, fontSize: 18, color: kSub, letterSpacing: -0.3)),
             ]),
             style: const TextStyle(color: kInk, height: 1.1),
           ),

@@ -46,7 +46,7 @@ class AlarmPage extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(a.time, style: TextStyle(fontSize: 30, fontWeight: a.on ? FontWeight.w700 : FontWeight.w300, color: a.on ? kInk : kMute, height: 1, letterSpacing: -1.2)),
+                            Text(a.time, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 32, fontWeight: a.on ? FontWeight.w700 : FontWeight.w300, color: a.on ? kInk : kMute, height: 1, letterSpacing: -1.2)),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Padding(
@@ -134,7 +134,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
         onTap: _pick,
         behavior: HitTestBehavior.opaque,
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('${two(_h)}:${two(_m)}', style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -2)),
+          Text('${two(_h)}:${two(_m)}', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w700, color: kInk, height: 1, letterSpacing: -2)),
           const SizedBox(width: 10),
           const Padding(padding: EdgeInsets.only(bottom: 6), child: Text('눌러서 시간 바꾸기', style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
         ]),

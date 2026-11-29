@@ -31,6 +31,8 @@ with sync_playwright() as p:
     for i, t in enumerate(TABS):
         shot(b, f"phone_{i + 1}_{t}", 390, 844, f"all=1&tab={t}")
     shot(b, "small_1_home", 360, 640, "all=1&tab=home")
+    shot(b, "small_3_alarm", 360, 640, "all=1&tab=alarm")
+    shot(b, "small_4_dday", 360, 640, "all=1&tab=dday")
     shot(b, "small_2_cal", 360, 640, "all=1&tab=cal")
     shot(b, "tablet_1_home", 1180, 820, "all=1&tab=home")
     shot(b, "phone_0_기본탭", 390, 844, "tab=home")
@@ -54,7 +56,7 @@ with sync_playwright() as p:
     shot(b, "phone_9_넘김중간", 390, 844, "tab=cal&flip=1")
     shot(b, "phone_b_검정_홈", 390, 844, "all=1&tab=home&dark=1")
     shot(b, "phone_b_검정_일정", 390, 844, "all=1&tab=cal&dark=1")
-    shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.25")
+    shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.12")
     shot(b, "small_b_큰글자_메모", 360, 640, "all=1&tab=memo&font=1.25")
 
     def lunar(pg):
