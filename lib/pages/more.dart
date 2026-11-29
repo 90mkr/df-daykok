@@ -39,7 +39,7 @@ class _MoreState extends State<_More> {
     return SheetBody(title: kAppName, thin: '$kAppSub · $kVersion', children: [
       Text('메모 ${store.memos.length} · 할 일 ${store.todos.length} · 일정 ${store.plans.length} · 보관 $keeps', style: const TextStyle(fontSize: 13, color: kSub)),
       const SizedBox(height: 10),
-      const Text('지금은 적은 내용이 이 기기 안에만 저장됩니다.\n휴대폰을 바꾸거나 PC에서 같이 쓰는 기능은 다음 단계에서 붙입니다.', style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
+      const Text('지금은 적은 내용이 이 기기 안에만 저장됩니다.\nPC·새 휴대폰과 맞추기는 다음 단계에서 붙입니다.', style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
       const SizedBox(height: 16),
       const Text('바탕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
