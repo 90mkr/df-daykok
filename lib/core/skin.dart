@@ -62,6 +62,7 @@ class Skin {
   final bool secChip; // 묶음 제목을 옅은 상자에
   final Color? secInk; // 묶음 제목 글자 색
   final bool wave; // 종이 아래 물결 + 금빛 선
+  final double artFade; // 종이 위·아래 그림의 진하기 (글과 겹치므로 아주 옅게 — 대표님 11-29)
   final double artTopW; // 위 그림 너비·오른쪽에서 띄움
   final double artTopRight;
   final String? artTop; // 종이 오른쪽 위 그림 파일
@@ -119,6 +120,7 @@ class Skin {
     this.secChip = false,
     this.secInk,
     this.wave = false,
+    this.artFade = 0.22,
     this.artTopW = 150,
     this.artTopRight = 0,
     this.artTop,

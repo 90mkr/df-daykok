@@ -305,8 +305,8 @@ class _PaperBgState extends State<PaperBg> {
             builder: (_, y, __) => Positioned(top: -y.clamp(-400.0, 400.0), left: 0, right: 0, height: kBandH + 16, child: IgnorePointer(child: CustomPaint(painter: _Band(sk.bandFrom!, sk.bandTo ?? sk.bandFrom!, sk.paper)))),
           ),
         if (sk.wave) const Positioned(left: 0, right: 0, bottom: 0, height: 190, child: IgnorePointer(child: CustomPaint(painter: _Wave()))),
-        if (sk.artTop != null) Positioned(top: 0, right: sk.artTopRight, width: sk.artTopW, child: IgnorePointer(child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
-        if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
+        if (sk.artTop != null) Positioned(top: 0, right: sk.artTopRight, width: sk.artTopW, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)))),
+        if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)))),
         body,
       ]);
     }
