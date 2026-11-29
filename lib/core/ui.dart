@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'theme.dart';
+import 'voice.dart';
 
 String _ka(String s) => s.replaceAllMapped(RegExp(r'\S+'), (m) => m[0]!.runes.map(String.fromCharCode).join('\u2060'));
 
@@ -181,7 +182,8 @@ class QuickInput extends StatefulWidget {
   final bool multi; // 여러 줄
   final ValueChanged<String> onSubmit;
   final Widget? extra; // 보내기 단추 왼쪽 (예: 시간 고르기)
-  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra});
+  final bool voice; // 말로 적기 단추
+  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra, this.voice = true});
   @override
   State<QuickInput> createState() => _QuickInputState();
 }
@@ -189,6 +191,32 @@ class QuickInput extends StatefulWidget {
 class _QuickInputState extends State<QuickInput> {
   final _c = TextEditingController();
   final _f = FocusNode();
+  bool _hear = false; // 듣는 중
+  String _before = ''; // 듣기 전 적혀 있던 글
+
+  Future<void> _mic() async {
+    if (_hear) {
+      await Voice.stop();
+      if (mounted) setState(() => _hear = false);
+      return;
+    }
+    _before = _c.text.trim();
+    setState(() => _hear = true);
+    final ok = await Voice.start(
+      onWords: (w) {
+        if (!mounted) return;
+        final t = _before.isEmpty ? w : '$_before $w';
+        _c.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+      },
+      onStop: () {
+        if (mounted && _hear) setState(() => _hear = false);
+      },
+    );
+    if (!ok && mounted) {
+      setState(() => _hear = false);
+      toast(context, '이 기기에서는 말로 적기를 쓸 수 없어요');
+    }
+  }
 
   @override
   void initState() {
@@ -199,6 +227,7 @@ class _QuickInputState extends State<QuickInput> {
 
   @override
   void dispose() {
+    if (_hear) Voice.stop();
     _c.dispose();
     _f.dispose();
     super.dispose();
@@ -207,6 +236,10 @@ class _QuickInputState extends State<QuickInput> {
   void _send() {
     final t = _c.text.trim();
     if (t.isEmpty) return;
+    if (_hear) {
+      Voice.stop();
+      _hear = false;
+    }
     widget.onSubmit(t);
     _c.clear();
     if (!widget.multi) _f.requestFocus(); // 이어서 탁탁 적게
@@ -219,7 +252,7 @@ class _QuickInputState extends State<QuickInput> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _f.hasFocus ? kInk : kLineDark, width: 1),
+        border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : kLineDark), width: 1),
         boxShadow: kShadow,
       ),
       padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
@@ -238,12 +271,27 @@ class _QuickInputState extends State<QuickInput> {
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 11),
-              hintText: widget.hint,
-              hintStyle: const TextStyle(color: kMute, fontWeight: FontWeight.w300),
+              hintText: _hear ? '듣고 있어요… 말씀하세요' : widget.hint,
+              hintStyle: TextStyle(color: _hear ? kRed : kMute, fontWeight: FontWeight.w300),
             ),
           ),
         ),
         if (widget.extra != null) Padding(padding: const EdgeInsets.only(bottom: 3, right: 4), child: widget.extra!),
+        if (widget.voice)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 3, right: 4),
+            child: GestureDetector(
+              onTap: _mic,
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: _hear ? kRed : Colors.white, borderRadius: BorderRadius.circular(10)),
+                child: Icon(_hear ? Icons.stop_rounded : Icons.mic_none_rounded, size: 20, color: _hear ? Colors.white : kSub),
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(bottom: 3),
           child: GestureDetector(

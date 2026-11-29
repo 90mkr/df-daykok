@@ -29,6 +29,18 @@ with sync_playwright() as p:
                 ctx.close()
             except Exception as e:
                 log.append(f"[{tag} {name}] 오류: {e}")
+    try:
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR")
+        pg = ctx.new_page()
+        pg.goto(f"{URL}?sky=1", wait_until="networkidle", timeout=90000)
+        time.sleep(8)
+        pg.screenshot(path=f"{OUT}/phone_6_하늘바탕.png")
+        pg.mouse.click(390 - 28, 844 - 36)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_7_더보기.png")
+        ctx.close()
+    except Exception as e:
+        log.append(f"[하늘] 오류: {e}")
     b.close()
 open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
 print("\n".join(log))

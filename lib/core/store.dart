@@ -121,6 +121,15 @@ class Store extends ChangeNotifier {
   final shelves = <Shelf>[];
   SharedPreferences? _sp;
   int _seq = 0;
+  bool sky = false; // 바탕: 하늘·구름 (기본은 흰색)
+
+  void setSky(bool v) {
+    sky = v;
+    try {
+      _sp?.setBool('dk_sky', v);
+    } catch (_) {}
+    notifyListeners();
+  }
 
   String newId() => '${DateTime.now().millisecondsSinceEpoch}_${_seq++}';
   int get now => DateTime.now().millisecondsSinceEpoch;
@@ -128,6 +137,7 @@ class Store extends ChangeNotifier {
   Future<void> load() async {
     try {
       _sp = await SharedPreferences.getInstance();
+      sky = _sp!.getBool('dk_sky') ?? false;
       final raw = _sp!.getString(_key);
       if (raw == null || raw.isEmpty) {
         _seed();

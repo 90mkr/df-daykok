@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.3.0
+  speech_to_text: ^7.0.0
 
 dev_dependencies:
   flutter_test:

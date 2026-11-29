@@ -53,18 +53,24 @@ class _ShellState extends State<Shell> {
     // 주소 뒤 ?tab=2 처럼 열면 그 탭부터 (화면 확인용)
     final t = int.tryParse(Uri.base.queryParameters['tab'] ?? '');
     if (t != null && t >= 0 && t < kTabs.length) _tab = t;
+    if (Uri.base.queryParameters['sky'] == '1') store.sky = true;
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: kCover,
-        body: DayFrame(
+        body: ListenableBuilder(
+          listenable: store,
+          builder: (ctx, child) => DayFrame(
+          sky: store.sky,
           tab: _tab,
           onTab: (i) {
             FocusManager.instance.primaryFocus?.unfocus();
             setState(() => _tab = i);
           },
           onMore: () => openMore(context),
+          child: child!,
+          ),
           child: IndexedStack(index: _tab, children: const [MemoPage(), TodoPage(), CalPage(), KeepPage()]),
         ),
       );

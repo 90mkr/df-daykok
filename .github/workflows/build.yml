@@ -1,6 +1,6 @@
 name: 앱 제작
 
-# main 에 올리면: 크롬 미리보기(깃허브 페이지) + 안드로이드 설치 파일(releases/latest)
+# main 에 올리면: 안드로이드 설치 파일(releases/latest). 크롬 미리보기는 pages.yml 이 이어서 만든다.
 on:
   push:
     branches: [ main ]
@@ -9,54 +9,8 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - name: 저장소 받기
-        uses: actions/checkout@v4
-
-      - name: 플러터 준비
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: 크롬 미리보기 만들기
-        run: |
-          flutter create --org kr.designfeel --project-name daykok --platforms web .
-          python3 tool/brand.py web
-          flutter pub get
-          flutter build web --release --base-href /df-daykok/
-
-      - name: 새 화면이 바로 보이게 (판 번호 찍기)
-        run: python3 tool/stamp_web.py ${{ github.run_id }}
-
-      - name: 미리보기 게시 준비
-        uses: actions/configure-pages@v5
-
-      - name: 크롬 미리보기 올리기
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/web
-
-  deploy:
-    needs: web
-    runs-on: ubuntu-latest
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: 크롬 미리보기 게시
-        id: deployment
-        uses: actions/deploy-pages@v4
-
   apk:
     runs-on: ubuntu-latest
     steps:

@@ -10,8 +10,13 @@ import '../core/ui.dart';
 
 void openMore(BuildContext context) => openSheet(context, const _More());
 
-class _More extends StatelessWidget {
+class _More extends StatefulWidget {
   const _More();
+  @override
+  State<_More> createState() => _MoreState();
+}
+
+class _MoreState extends State<_More> {
 
   Future<void> _import(BuildContext context) async {
     final d = await Clipboard.getData('text/plain');
@@ -36,6 +41,14 @@ class _More extends StatelessWidget {
       const SizedBox(height: 10),
       const Text('지금은 적은 내용이 이 기기 안에만 저장됩니다.\n휴대폰을 바꾸거나 PC에서 같이 쓰는 기능은 다음 단계에서 붙입니다.', style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
       const SizedBox(height: 16),
+      const Text('바탕', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+      const SizedBox(height: 8),
+      Row(children: [
+        Act(Icons.crop_square_rounded, '흰색', on: !store.sky, onTap: () => setState(() => store.setSky(false))),
+        const SizedBox(width: 8),
+        Act(Icons.cloud_outlined, '하늘', on: store.sky, onTap: () => setState(() => store.setSky(true))),
+      ]),
+      const SizedBox(height: 18),
       Row(children: [
         Expanded(child: InkBtn('전체 내보내기 (복사)', line: true, onTap: () => copyText(context, jsonEncode(store.dump()), '전체 자료를 복사했어요'))),
         const SizedBox(width: 10),

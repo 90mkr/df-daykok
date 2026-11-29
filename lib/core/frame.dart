@@ -11,7 +11,8 @@ class DayFrame extends StatelessWidget {
   final int tab;
   final ValueChanged<int> onTab;
   final VoidCallback onMore;
-  const DayFrame({super.key, required this.child, required this.tab, required this.onTab, required this.onMore});
+  final bool sky; // 종이 바탕에 하늘·구름을 옅게
+  const DayFrame({super.key, required this.child, required this.tab, required this.onTab, required this.onMore, this.sky = false});
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -78,7 +79,7 @@ class DayFrame extends StatelessWidget {
                         border: Border.all(color: kLine, width: 1),
                         boxShadow: kShadow,
                       ),
-                      child: child,
+                      child: sky ? CustomPaint(painter: _Sky(), child: child) : child,
                     ),
                   ),
                 ]);
@@ -87,4 +88,36 @@ class DayFrame extends StatelessWidget {
           ),
         ),
       );
+}
+
+// 하늘 바탕: 위쪽만 옅은 하늘색, 아래로 갈수록 흰색 + 흐린 구름 몇 점 (글 읽기를 방해하지 않게 아주 옅게)
+class _Sky extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Offset.zero & s;
+    canvas.drawRect(
+        r,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFCFE4FB), Color(0xFFE6F1FD), Color(0xFFFFFFFF)],
+            stops: [0, 0.22, 0.5],
+          ).createShader(r));
+    final cloud = Paint()
+      ..color = const Color(0xD9FFFFFF)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+    void puff(double x, double y, double w) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: w, height: w * 0.34), cloud);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x - w * 0.18, y - w * 0.1), width: w * 0.46, height: w * 0.3), cloud);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x + w * 0.12, y - w * 0.15), width: w * 0.5, height: w * 0.36), cloud);
+    }
+
+    puff(s.width * 0.78, 54, 150);
+    puff(s.width * 0.3, 128, 110);
+    puff(s.width * 0.92, 196, 90);
+  }
+
+  @override
+  bool shouldRepaint(_Sky o) => false;
 }
