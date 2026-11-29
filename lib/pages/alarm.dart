@@ -160,7 +160,7 @@ class _AlarmSheetState extends State<AlarmSheet> {
                     left: d == 1 ? BorderSide(color: _days.contains(d) ? kInk : kLineDark, width: 1) : BorderSide.none,
                   ),
                 ),
-                child: Text(tr(kWeek[d - 1]), style: TextStyle(fontSize: 13, fontWeight: _days.contains(d) ? FontWeight.w700 : FontWeight.w400, color: _days.contains(d) ? Colors.white : kInk)),
+                child: Text(tr(kWeek[d - 1]), style: TextStyle(fontSize: 13, fontWeight: _days.contains(d) ? FontWeight.w700 : FontWeight.w400, color: _days.contains(d) ? kOnInk : kInk)),
               ),
             ),
           ),

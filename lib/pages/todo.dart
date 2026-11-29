@@ -75,7 +75,7 @@ class _TodoRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: t.done ? kInk : kMute, width: 1),
               ),
-              child: t.done ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
+              child: t.done ? Icon(Icons.check_rounded, size: 15, color: kOnInk) : null,
             ),
           ),
         ),

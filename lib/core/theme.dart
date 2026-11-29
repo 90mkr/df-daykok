@@ -30,6 +30,11 @@ Color get kPaper => gSkin.paper; // 종이
 Color get kField => gSkin.field; // 적는 칸·단추 바탕
 Color get kSoft => gSkin.soft; // 옅은 채움
 Color get kOff => gSkin.off; // 꺼진 스위치
+Color get kOnInk => gSkin.onInk; // 짙은 단추(kInk 바탕) 위의 글자
+Color get kSecInk => gSkin.secInk ?? gSkin.ink; // 묶음 제목 글자
+
+/// 필기 펜 기본 색 (필기 종이는 어느 테마에서나 흰색)
+const kPenInk = Color(0xFF1B2437);
 const kPad = 24.0; // 종이 안 왼쪽 여백
 const kPadR = 20.0;
 
@@ -39,7 +44,7 @@ ThemeData dayTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'Pretendard',
-    colorScheme: ColorScheme.fromSeed(seedColor: kInk, primary: kInk, surface: kPaper),
+    colorScheme: ColorScheme.fromSeed(seedColor: gSkin.dark ? gSkin.accent : kInk, brightness: gSkin.dark ? Brightness.dark : Brightness.light, primary: kInk, onPrimary: kOnInk, surface: kPaper, onSurface: kInk),
     scaffoldBackgroundColor: kCover,
     splashFactory: NoSplash.splashFactory,
     highlightColor: kInk.withValues(alpha: 0.04),

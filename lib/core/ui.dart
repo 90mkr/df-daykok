@@ -15,7 +15,7 @@ void toast(BuildContext context, String msg) {
   final m = ScaffoldMessenger.maybeOf(context);
   m?.hideCurrentSnackBar();
   m?.showSnackBar(SnackBar(
-    content: Text(msg, style: const TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: Colors.white)),
+    content: Text(msg, style: TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: kOnInk)),
     duration: const Duration(milliseconds: 1600),
     margin: const EdgeInsets.fromLTRB(20, 0, 70, 20),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -146,7 +146,7 @@ class InkBtn extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(color: line ? kField : c, borderRadius: BorderRadius.circular(12), border: Border.all(color: line ? kLineDark : c, width: 1)),
-        child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: line ? c : Colors.white, letterSpacing: -0.2)),
+        child: Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: line ? c : kOnInk, letterSpacing: -0.2)),
       ),
     );
   }
@@ -306,7 +306,7 @@ class _QuickInputState extends State<QuickInput> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(color: has ? kInk : kSoft, borderRadius: BorderRadius.circular(10)),
-              child: Icon(Icons.arrow_upward_rounded, size: 19, color: has ? Colors.white : kMute),
+              child: Icon(Icons.arrow_upward_rounded, size: 19, color: has ? kOnInk : kMute),
             ),
           ),
         ),
@@ -359,7 +359,7 @@ class Sec extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 4),
         child: Row(children: [
-          Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+          SecLabel(label, size: 13),
           if (thin.isNotEmpty) ...[
             const SizedBox(width: 7),
             Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
@@ -400,8 +400,21 @@ class Toggle extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             alignment: on ? Alignment.centerRight : Alignment.centerLeft,
             decoration: BoxDecoration(color: on ? kInk : kOff, borderRadius: BorderRadius.circular(12)),
-            child: Container(width: 18, height: 18, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+            child: Container(width: 18, height: 18, decoration: BoxDecoration(color: kPaper, shape: BoxShape.circle)),
           ),
         ),
       );
+}
+
+/// 묶음 제목 글자 (테마에 따라 색이 바뀌거나 옅은 상자에 담긴다)
+class SecLabel extends StatelessWidget {
+  final String label;
+  final double size;
+  const SecLabel(this.label, {super.key, this.size = 12.5});
+  @override
+  Widget build(BuildContext context) {
+    final t = Text(label, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: kSecInk, letterSpacing: -0.3));
+    if (!gSkin.secChip) return t;
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(5)), child: t);
+  }
 }

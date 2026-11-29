@@ -106,7 +106,7 @@ class _AnnivSheetState extends State<AnnivSheet> {
                     height: 38,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: (month ? md.$1 : md.$2) == i ? kInk : kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
-                    child: Text('$i', style: TextStyle(fontSize: 14, color: (month ? md.$1 : md.$2) == i ? Colors.white : kInk)),
+                    child: Text('$i', style: TextStyle(fontSize: 14, color: (month ? md.$1 : md.$2) == i ? kOnInk : kInk)),
                   ),
                 ),
             ]),

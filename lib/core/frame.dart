@@ -201,6 +201,9 @@ class _DayFrameState extends State<DayFrame> {
                     ),
                   ),
                 ),
+                // 스프링 고리 (종이 왼쪽 끝)
+                if (sk.rings)
+                  Positioned(left: bleed ? 0 : 4, top: paperTop + 34, bottom: paperBottom + 30, width: 20, child: const IgnorePointer(child: CustomPaint(painter: _Rings()))),
                 // 집게 (종이 위쪽 가운데를 문다)
                 if (sk.clip)
                   AnimatedPositioned(
@@ -218,7 +221,7 @@ class _DayFrameState extends State<DayFrame> {
                     curve: Curves.easeOut,
                     top: paperTop - 6,
                     right: (_open ? 50 : 30) + 20,
-                    child: IgnorePointer(child: CustomPaint(size: const Size(20, 34), painter: _Ribbon(sk.red))),
+                    child: IgnorePointer(child: CustomPaint(size: const Size(20, 34), painter: _Ribbon(sk.ribbonColor ?? sk.red, sk.ribbonStar))),
                   ),
               ]);
             }),
@@ -287,14 +290,15 @@ class _PaperBgState extends State<PaperBg> {
         child: OnBand(child: body),
       );
     }
-    if (band || sk.artTop != null || sk.artBottom != null) {
+    if (band || sk.wave || sk.artTop != null || sk.artBottom != null) {
       body = Stack(fit: StackFit.expand, children: [
         if (band)
           ValueListenableBuilder<double>(
             valueListenable: _y,
             builder: (_, y, __) => Positioned(top: -y.clamp(-400.0, 400.0), left: 0, right: 0, height: kBandH + 16, child: IgnorePointer(child: CustomPaint(painter: _Band(sk.bandFrom!, sk.bandTo ?? sk.bandFrom!, sk.paper)))),
           ),
-        if (sk.artTop != null) Positioned(top: 0, right: 0, width: 150, child: IgnorePointer(child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
+        if (sk.wave) const Positioned(left: 0, right: 0, bottom: 0, height: 190, child: IgnorePointer(child: CustomPaint(painter: _Wave()))),
+        if (sk.artTop != null) Positioned(top: 0, right: sk.artTopRight, width: sk.artTopW, child: IgnorePointer(child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
         if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
         body,
       ]);
@@ -404,7 +408,8 @@ class _StitchBoxPainter extends BoxPainter {
 // 책갈피 끈
 class _Ribbon extends CustomPainter {
   final Color c;
-  _Ribbon(this.c);
+  final bool star;
+  _Ribbon(this.c, this.star);
   @override
   void paint(Canvas canvas, Size s) {
     final p = Path()
@@ -420,10 +425,21 @@ class _Ribbon extends CustomPainter {
     canvas.drawPath(p, Paint()..shader = LinearGradient(colors: [Color.lerp(c, const Color(0xFF000000), 0.18)!, c, Color.lerp(c, const Color(0xFF000000), 0.1)!], stops: const [0, 0.45, 1]).createShader(Offset.zero & s));
     _stitch(canvas, Path()..moveTo(3, 2)..lineTo(3, s.height - 6), const Color(0x66FFFFFF), dash: 2.5, gap: 2.5, w: 0.7);
     _stitch(canvas, Path()..moveTo(s.width - 3, 2)..lineTo(s.width - 3, s.height - 6), const Color(0x66FFFFFF), dash: 2.5, gap: 2.5, w: 0.7);
+    if (star) {
+      final st = Path();
+      final c0 = Offset(s.width / 2, s.height * 0.42);
+      for (var i = 0; i < 10; i++) {
+        final r = i.isEven ? 5.2 : 2.2;
+        final a = -math.pi / 2 + i * math.pi / 5;
+        final p = c0 + Offset(math.cos(a) * r, math.sin(a) * r);
+        i == 0 ? st.moveTo(p.dx, p.dy) : st.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(st..close(), Paint()..color = const Color(0xFFFFFFFF));
+    }
   }
 
   @override
-  bool shouldRepaint(_Ribbon o) => o.c != c;
+  bool shouldRepaint(_Ribbon o) => o.c != c || o.star != star;
 }
 
 // 종이 오른쪽 아래의 옅은 잎 그림 (글 읽기를 방해하지 않게 아주 옅게)
@@ -542,4 +558,68 @@ class _Clip extends CustomPainter {
 
   @override
   bool shouldRepaint(_Clip o) => false;
+}
+
+// 스프링 고리: 종이 왼쪽 끝에 일정한 간격으로 (구멍 + 은색 고리)
+class _Rings extends CustomPainter {
+  const _Rings();
+  @override
+  void paint(Canvas canvas, Size s) {
+    const step = 37.0;
+    final n = (s.height / step).floor();
+    final pad = (s.height - n * step) / 2;
+    for (var i = 0; i <= n; i++) {
+      final y = pad + i * step;
+      canvas.drawCircle(Offset(13, y), 3.2, Paint()..color = const Color(0xFF3A4252));
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(-6, y - 3, 20, 6), const Radius.circular(3));
+      canvas.drawRRect(r.shift(const Offset(0, 1.2)), Paint()
+        ..color = const Color(0x33000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5));
+      canvas.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2F3F5), Color(0xFF9AA0AB), Color(0xFF5E6470)], stops: [0, 0.6, 1]).createShader(r.outerRect));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rings o) => false;
+}
+
+// 검정 테마 아래쪽: 어두운 언덕 두 겹 + 금빛 선 한 줄
+class _Wave extends CustomPainter {
+  const _Wave();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width;
+    final h = s.height;
+    final back = Path()
+      ..moveTo(0, h * 0.42)
+      ..cubicTo(w * 0.25, h * 0.30, w * 0.45, h * 0.78, w * 0.72, h * 0.62)
+      ..cubicTo(w * 0.86, h * 0.54, w * 0.95, h * 0.44, w, h * 0.40)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(back, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x05FFFFFF)]).createShader(Offset.zero & s));
+    final front = Path()
+      ..moveTo(0, h * 0.98)
+      ..cubicTo(w * 0.35, h * 0.80, w * 0.55, h * 0.72, w, h * 0.16)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(front, Paint()..color = const Color(0xCC0E0E10));
+    final line = Path()
+      ..moveTo(w * 0.05, h * 0.97)
+      ..cubicTo(w * 0.38, h * 0.80, w * 0.56, h * 0.71, w, h * 0.16);
+    final g = const LinearGradient(colors: [Color(0x00E2B45C), Color(0xFFF1CF85), Color(0x66E2B45C)], stops: [0, 0.7, 1]).createShader(Offset.zero & s);
+    canvas.drawPath(line, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..shader = g
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    canvas.drawPath(line, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..shader = g);
+  }
+
+  @override
+  bool shouldRepaint(_Wave o) => false;
 }

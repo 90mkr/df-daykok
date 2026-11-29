@@ -166,7 +166,7 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 6),
         child: Row(children: [
-          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
+          SecLabel(label),
           const SizedBox(width: 7),
           Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
           const SizedBox(width: 10),
@@ -366,8 +366,8 @@ class _MemoSheetState extends State<MemoSheet> {
                       child: Container(
                         width: 22,
                         height: 22,
-                        decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
-                        child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+                        decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: kOnInk, width: 1)),
+                        child: Icon(Icons.close_rounded, size: 13, color: kOnInk),
                       ),
                     ),
                   ),

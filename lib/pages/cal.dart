@@ -126,7 +126,7 @@ class _CalPageState extends State<CalPage> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: isSel || isToday ? FontWeight.w700 : FontWeight.w400,
-                                      color: isSel ? Colors.white : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
+                                      color: isSel ? kOnInk : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
                                     )),
                               ),
                               const SizedBox(height: 3),

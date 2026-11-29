@@ -59,7 +59,7 @@ class DrawPage extends StatefulWidget {
 class _DrawPageState extends State<DrawPage> {
   final _strokes = <_Stroke>[];
   int _tick = 0;
-  Color _color = kInk;
+  Color _color = kPenInk;
   double _w = 3.2;
   bool _erase = false;
   Size _size = Size.zero;
@@ -145,7 +145,7 @@ class _DrawPageState extends State<DrawPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kCover,
+        backgroundColor: kPaper,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -163,7 +163,7 @@ class _DrawPageState extends State<DrawPage> {
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(10)),
-                        child: Text(_busy ? tr('저장 중') : tr('완료'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                        child: Text(_busy ? tr('저장 중') : tr('완료'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kOnInk)),
                       ),
                     ),
                   ]),
@@ -190,7 +190,7 @@ class _DrawPageState extends State<DrawPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
                   child: Row(children: [
-                    _dot(kInk),
+                    _dot(kPenInk),
                     _dot(kBlue),
                     _dot(kRed),
                     const SizedBox(width: 4),

@@ -122,7 +122,7 @@ class SkinThumb extends StatelessWidget {
                 decoration: BoxDecoration(color: k.paper, borderRadius: BorderRadius.horizontal(right: Radius.circular(k.paperR * 0.3 * u)), border: Border.all(color: k.line, width: 1)),
                 child: Stack(children: [
                   if (k.bandFrom != null) Positioned(top: 0, left: 0, right: 0, height: 30 * u, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [k.bandFrom!, k.bandTo ?? k.bandFrom!])))),
-                  if (k.artTop != null) Positioned(top: 0, right: 0, width: 38 * u, child: Image.asset(k.artTop!, fit: BoxFit.fitWidth)),
+                  if (k.artTop != null) Positioned(top: 0, right: k.artTopRight * 0.26 * u, width: k.artTopW * 0.26 * u, child: Image.asset(k.artTop!, fit: BoxFit.fitWidth)),
                   if (k.artBottom != null) Positioned(bottom: 1 * u, right: 0, width: 46 * u, child: Image.asset(k.artBottom!, fit: BoxFit.fitWidth)),
                   Padding(
                     padding: EdgeInsets.fromLTRB(9 * u, 9 * u, 7 * u, 0),
@@ -143,7 +143,8 @@ class SkinThumb extends StatelessWidget {
               ),
             ),
             if (k.clip) Positioned(top: 2 * u, left: 34 * u, child: Container(width: 14 * u, height: 6 * u, decoration: BoxDecoration(color: const Color(0xFFD9B548), borderRadius: BorderRadius.circular(1.5 * u)))),
-            if (k.ribbon) Positioned(top: 4 * u, right: 24 * u, child: Container(width: 6 * u, height: 12 * u, color: k.red)),
+            if (k.ribbon) Positioned(top: 4 * u, right: 24 * u, child: Container(width: 6 * u, height: 12 * u, color: k.ribbonColor ?? k.red)),
+            if (k.rings) Positioned(left: 0, top: 14 * u, bottom: 12 * u, width: 5 * u, child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (var i = 0; i < 9; i++) Container(height: 1.8 * u, decoration: BoxDecoration(color: const Color(0xFF9AA0AB), borderRadius: BorderRadius.circular(u)))])),
             SizedBox(width: w, height: h),
           ]),
         );

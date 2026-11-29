@@ -127,6 +127,32 @@ with sync_playwright() as p:
     shot(b, "phone_j_밤_홈2", 390, 844, "all=1&tab=home&skin=night", after=scrolled)
     shot(b, "phone_j_밤_영어", 390, 844, "all=1&tab=cal&skin=night&lang=en")
 
+    shot(b, "phone_k_노트_메모", 390, 844, "all=1&tab=memo&skin=note")
+    shot(b, "phone_k_노트_홈", 390, 844, "all=1&tab=home&skin=note")
+    shot(b, "phone_k_노트_일정", 390, 844, "all=1&tab=cal&skin=note")
+    shot(b, "phone_k_노트_보관함", 390, 844, "all=1&tab=keep&skin=note")
+    shot(b, "phone_k_노트_알람", 390, 844, "all=1&tab=alarm&skin=note")
+    shot(b, "phone_k_검정_메모", 390, 844, "all=1&tab=memo&skin=noir")
+    shot(b, "phone_k_검정_홈", 390, 844, "all=1&tab=home&skin=noir")
+    shot(b, "phone_k_검정_일정", 390, 844, "all=1&tab=cal&skin=noir")
+    shot(b, "phone_k_검정_보관함", 390, 844, "all=1&tab=keep&skin=noir")
+    shot(b, "phone_k_검정_알람", 390, 844, "all=1&tab=alarm&skin=noir")
+    def noir_sheet(pg):
+        pg.mouse.click(390 - 28, 844 - 43)
+        time.sleep(2)
+        pg.screenshot(path=f"{OUT}/phone_k_검정_설정.png")
+
+    shot(b, "phone_k_검정_할일", 390, 844, "all=1&tab=todo&skin=noir", after=noir_sheet)
+    shot(b, "phone_k_검정_테마창", 390, 844, "tab=home&skin=noir&demo=skins")
+    def diary_noir(pg):
+        pg.mouse.click(170, 150)
+        time.sleep(2)
+        pg.keyboard.type("검정 테마에서 일기 쓰기.", delay=5)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_k_검정_일기창.png")
+
+    shot(b, "phone_k_검정_일기", 390, 844, "all=1&tab=diary&skin=noir", after=diary_noir)
+
     def themes(pg):
         pg.mouse.click(390 - 28, 844 - 43)
         time.sleep(2)

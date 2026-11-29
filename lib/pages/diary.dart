@@ -267,8 +267,8 @@ class _DiarySheetState extends State<DiarySheet> {
                     child: Container(
                       width: 22,
                       height: 22,
-                      decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
-                      child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+                      decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: kOnInk, width: 1)),
+                      child: Icon(Icons.close_rounded, size: 13, color: kOnInk),
                     ),
                   ),
                 ),

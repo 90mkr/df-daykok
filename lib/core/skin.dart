@@ -54,6 +54,16 @@ class Skin {
   final bool clip; // 종이 위쪽 집게
   final Color? moreTab; // 설정 탭 색 (없으면 칸 색)
   final Color? moreTabFg;
+  final bool dark; // 어두운 종이 (달력·시계 창도 어둡게)
+  final Color onInk; // 짙은 단추 위의 글자
+  final Color? ribbonColor; // 책갈피 색 (없으면 빨강)
+  final bool ribbonStar; // 책갈피에 별
+  final bool rings; // 왼쪽 스프링 고리
+  final bool secChip; // 묶음 제목을 옅은 상자에
+  final Color? secInk; // 묶음 제목 글자 색
+  final bool wave; // 종이 아래 물결 + 금빛 선
+  final double artTopW; // 위 그림 너비·오른쪽에서 띄움
+  final double artTopRight;
   final String? artTop; // 종이 오른쪽 위 그림 파일
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
@@ -101,6 +111,16 @@ class Skin {
     this.clip = false,
     this.moreTab,
     this.moreTabFg,
+    this.dark = false,
+    this.onInk = const Color(0xFFFFFFFF),
+    this.ribbonColor,
+    this.ribbonStar = false,
+    this.rings = false,
+    this.secChip = false,
+    this.secInk,
+    this.wave = false,
+    this.artTopW = 150,
+    this.artTopRight = 0,
     this.artTop,
     this.artBottom,
   });
@@ -272,6 +292,87 @@ const kSkins = <Skin>[
     headSub: Color(0xFFD3DDF0),
     moreTab: Color(0xFF233A6E),
     moreTabFg: Color(0xFFFFFFFF),
+  ),
+  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 스프링 고리 + 만년필 + 별 책갈피 + 파스텔 탭
+  Skin(
+    id: 'note',
+    name: '남색 노트',
+    paid: true,
+    ink: Color(0xFF17233D),
+    sub: Color(0xFF6A7488),
+    mute: Color(0xFFA3ABBA),
+    line: Color(0xFFE1E5EC),
+    lineDark: Color(0xFFCDD4DF),
+    accent: Color(0xFF2F74D0),
+    red: Color(0xFFE5343C),
+    paper: Color(0xFFFDFDFE),
+    field: Color(0xFFFFFFFF),
+    soft: Color(0xFFDCE9FB),
+    off: Color(0xFFD2DAE6),
+    cover: Color(0xFF2C4066),
+    coverTo: Color(0xFF22324F),
+    tab: Color(0xFFE3EEFA),
+    tabFg: Color(0xFF17233D),
+    tabOn: Color(0xFF24365A),
+    tabOnFg: Color(0xFFFFFFFF),
+    shadow: Color(0xFF0B1426),
+    paperR: 24,
+    tabR: 14,
+    tabGap: 4,
+    tabShadow: true,
+    pastelTabs: true,
+    grain: true,
+    board: Color(0xFF32486F),
+    boardTo: Color(0xFF263A5C),
+    boardStitch: Color(0xE6FFFFFF),
+    edge1: Color(0xFFEDEFF3),
+    edge2: Color(0xFFDADFE7),
+    ribbon: true,
+    ribbonStar: true,
+    rings: true,
+    secChip: true,
+    artTop: 'assets/skin/note_top.png',
+    artTopW: 92,
+    artTopRight: 34,
+  ),
+  // 검정·금 (대표님 11-29 그림 기준): 검은 종이 + 흰 글자 + 금색 강조·책갈피 + 아래 금빛 물결
+  Skin(
+    id: 'noir',
+    name: '검정 금빛',
+    paid: true,
+    ink: Color(0xFFF5F4F1),
+    sub: Color(0xFFADADB2),
+    mute: Color(0xFF7B7B81),
+    line: Color(0xFF2F2F34),
+    lineDark: Color(0xFF3D3D43),
+    accent: Color(0xFFE2B45C),
+    red: Color(0xFFEF6F63),
+    paper: Color(0xFF18181B),
+    field: Color(0xFF212125),
+    soft: Color(0xFF2C2C31),
+    off: Color(0xFF3D3D43),
+    cover: Color(0xFF121214),
+    coverTo: Color(0xFF09090A),
+    tab: Color(0xFF1E1E22),
+    tabFg: Color(0xFFFFFFFF),
+    tabOn: Color(0xFFD7AB52),
+    tabOnFg: Color(0xFF1C1508),
+    tabLine: Color(0xFF38383E),
+    shadow: Color(0xFF000000),
+    paperR: 26,
+    tabR: 14,
+    tabGap: 4,
+    tabShadow: true,
+    board: Color(0xFF232327),
+    boardTo: Color(0xFF151517),
+    moreTab: Color(0xFF1E1E22),
+    moreTabFg: Color(0xFFFFFFFF),
+    dark: true,
+    onInk: Color(0xFF18181B),
+    ribbon: true,
+    ribbonColor: Color(0xFFD7AB52),
+    secInk: Color(0xFFE2B45C),
+    wave: true,
   ),
 ];
 
