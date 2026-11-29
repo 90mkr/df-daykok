@@ -16,7 +16,7 @@ def shot(b, name, W, H, q, wait=8, after=None):
         ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
         pg = ctx.new_page()
         pg.on("console", lambda m: log.append(f"[{name} 콘솔] {m.text}"[:300]) if m.type == "error" else None)
-        pg.goto(f"{URL}?{q}", wait_until="networkidle", timeout=90000)
+        pg.goto(f"{URL}?open=1&{q}", wait_until="networkidle", timeout=90000)
         time.sleep(wait)
         pg.screenshot(path=f"{OUT}/{name}.png")
         if after:
@@ -86,6 +86,23 @@ with sync_playwright() as p:
         pg.screenshot(path=f"{OUT}/phone_a_필기메모창.png")
 
     shot(b, "phone_a_필기", 390, 844, "tab=home&demo=draw", after=draw)
+    try:
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ko-KR", timezone_id="Asia/Seoul")
+        pg = ctx.new_page()
+        pg.goto(f"{URL}?all=1&tab=memo", wait_until="networkidle", timeout=90000)
+        time.sleep(9)
+        pg.screenshot(path=f"{OUT}/phone_d_탭숨김.png")
+        pg.mouse.click(390 - 12, 400)
+        time.sleep(1)
+        pg.screenshot(path=f"{OUT}/phone_d_탭다시나옴.png")
+        pg.mouse.click(390 - 28, 96 + 50 + 82 * 2 + 38)
+        time.sleep(1.5)
+        pg.screenshot(path=f"{OUT}/phone_d_탭누른뒤.png")
+        time.sleep(3)
+        pg.screenshot(path=f"{OUT}/phone_d_다시숨음.png")
+        ctx.close()
+    except Exception as e:
+        log.append(f"[탭숨김] 오류: {e}")
     b.close()
 open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
 print("\n".join(log))

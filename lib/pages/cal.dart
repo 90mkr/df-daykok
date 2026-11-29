@@ -156,7 +156,7 @@ class _CalPageState extends State<CalPage> {
               ]), style: const TextStyle(color: kInk, height: 1.2)),
               const SizedBox(height: 12),
               QuickInput(
-                hint: '이 날 일정 적기',
+                hint: '일정 적기',
                 extra: GestureDetector(
                   onTap: _time.isEmpty ? _pickTime : () => setState(() => _time = ''),
                   behavior: HitTestBehavior.opaque,

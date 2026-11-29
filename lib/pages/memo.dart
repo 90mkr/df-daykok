@@ -116,7 +116,7 @@ class MemoPage extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 22),
-              QuickInput(hint: '지금 떠오른 것, 탁 적기', multi: true, onSubmit: (t) => store.addMemo(t)),
+              QuickInput(hint: '떠오른 것 적기', multi: true, onSubmit: (t) => store.addMemo(t)),
               // 글 말고: 손으로 쓰기 · 사진으로 남기기
               Padding(
                 padding: const EdgeInsets.only(top: 8),

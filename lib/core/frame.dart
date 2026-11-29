@@ -2,98 +2,167 @@
 // 대표님 11-29: 실사 다이어리가 아니라 깔끔한 디지털 화면. 옆에 색인 탭만 붙여 다이어리 느낌을 준다.
 //   휴대폰에서는 종이가 왼쪽 화면 밖까지 이어진 것처럼 (글 쓰는 자리가 넓게).
 //   고른 탭은 짙은 바탕 + 밝은 글.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'feature.dart';
 import 'theme.dart';
 
-class DayFrame extends StatelessWidget {
+class DayFrame extends StatefulWidget {
   final Widget child;
   final List<Feat> tabs;
   final int tab;
   final ValueChanged<int> onTab;
   final VoidCallback onMore;
-  final bool sky; // 종이 바탕에 하늘·구름을 옅게
-  const DayFrame({super.key, required this.child, required this.tabs, required this.tab, required this.onTab, required this.onMore, this.sky = false});
+  const DayFrame({super.key, required this.child, required this.tabs, required this.tab, required this.onTab, required this.onMore});
+  @override
+  State<DayFrame> createState() => _DayFrameState();
+}
+
+// 탭 숨김 (대표님 11-29): 탭은 손이 갈 때만 다 보이고, 잠깐 지나거나 종이를 만지면 종이가 넓어지며 탭은 반쯤만 남는다.
+//   숨은 탭 쪽을 누르면 먼저 다시 나오고(이때는 넘어가지 않음), 나온 상태에서 누르면 그 탭으로 간다.
+class _DayFrameState extends State<DayFrame> {
+  bool _open = true;
+  Timer? _t;
+  late final bool _keep = Uri.base.queryParameters['open'] == '1'; // 화면 확인용: 늘 펼침
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: kCover,
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: LayoutBuilder(builder: (ctx, box) {
-                final h = box.maxHeight;
-                final bleed = MediaQuery.of(ctx).size.width < 600;
-                // 홈 탭은 아이콘만(낮게) — 나머지 탭이 자리를 더 쓰게 (대표님 11-29)
-                const homeH = 44.0;
-                final hasHome = tabs.isNotEmpty && tabs.first.id == 'home';
-                final rest = tabs.length - (hasHome ? 1 : 0);
-                final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + 6 : 0)) / rest - 6).clamp(38.0, 76.0);
-                return Stack(clipBehavior: Clip.none, children: [
-                  // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
-                  Positioned(
-                    right: 6,
-                    top: 96,
-                    child: Column(children: [
-                      for (var i = 0; i < tabs.length; i++)
-                        GestureDetector(
-                          onTap: () => onTab(i),
-                          behavior: HitTestBehavior.opaque,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 54,
-                            height: tabs[i].id == 'home' ? homeH : tabH,
-                            margin: const EdgeInsets.only(bottom: 6),
-                            padding: const EdgeInsets.only(left: 10),
-                            decoration: BoxDecoration(
-                              color: tab == i ? kInk : kTab,
-                              borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
-                            ),
-                            child: tabs[i].id == 'home'
-                                ? Icon(tabs[i].icon, size: 20, color: Colors.white)
-                                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Icon(tabs[i].icon, size: tabH < 60 ? 17 : 19, color: Colors.white),
-                                    SizedBox(height: tabH < 56 ? 2 : 4),
-                                    Text(tabs[i].name,
-                                        textScaler: TextScaler.noScaling,
-                                        style: TextStyle(fontSize: 12.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: Colors.white, letterSpacing: -0.4)),
-                                  ]),
+  void initState() {
+    super.initState();
+    _later();
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  void _later() {
+    _t?.cancel();
+    if (_keep) return;
+    _t = Timer(const Duration(milliseconds: 2600), () {
+      if (mounted) setState(() => _open = false);
+    });
+  }
+
+  void _show() {
+    if (!_open) setState(() => _open = true);
+    _later();
+  }
+
+  void _hide() {
+    if (_keep || !_open) return;
+    _t?.cancel();
+    setState(() => _open = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = widget.tabs;
+    final tab = widget.tab;
+    return ColoredBox(
+      color: kCover,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: LayoutBuilder(builder: (ctx, box) {
+              final h = box.maxHeight;
+              final bleed = MediaQuery.of(ctx).size.width < 600;
+              // 홈 탭은 아이콘만(낮게) — 나머지 탭이 자리를 더 쓰게 (대표님 11-29)
+              const homeH = 44.0;
+              final hasHome = tabs.isNotEmpty && tabs.first.id == 'home';
+              final rest = tabs.length - (hasHome ? 1 : 0);
+              final tabH = rest <= 0 ? 60.0 : ((h - 96 - 80 - (hasHome ? homeH + 6 : 0)) / rest - 6).clamp(38.0, 76.0);
+              const dur = Duration(milliseconds: 260);
+              return Stack(clipBehavior: Clip.none, children: [
+                // 색인 탭 (종이 뒤에서 오른쪽으로 나옴)
+                Positioned(
+                  right: 6,
+                  top: 96,
+                  child: Column(children: [
+                    for (var i = 0; i < tabs.length; i++)
+                      GestureDetector(
+                        onTap: () {
+                          if (!_open) {
+                            _show();
+                            return;
+                          }
+                          widget.onTab(i);
+                          _later();
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 54,
+                          height: tabs[i].id == 'home' ? homeH : tabH,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.only(left: 10),
+                          decoration: BoxDecoration(
+                            color: tab == i ? kInk : kTab,
+                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
                           ),
+                          child: !_open
+                              // 숨은 상태: 남은 좁은 자리에 아이콘만
+                              ? Align(alignment: Alignment.centerRight, child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(tabs[i].icon, size: 16, color: Colors.white)))
+                              : tabs[i].id == 'home'
+                                  ? Icon(tabs[i].icon, size: 23, color: Colors.white)
+                                  : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                      Icon(tabs[i].icon, size: tabH < 60 ? 20 : 23, color: Colors.white),
+                                      SizedBox(height: tabH < 56 ? 2 : 4),
+                                      Text(tabs[i].name,
+                                          textScaler: TextScaler.noScaling,
+                                          style: TextStyle(fontSize: 12.5, fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500, color: Colors.white, letterSpacing: -0.4)),
+                                    ]),
                         ),
-                    ]),
-                  ),
-                  // 설정 (바탕 고르기·내보내기·안내) — 대표님 11-29: 점 세 개만으로는 못 찾음 → 글자가 있는 탭으로
-                  Positioned(
-                    right: 6,
-                    bottom: 18,
-                    child: GestureDetector(
-                      onTap: onMore,
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        width: 54,
-                        height: 50,
-                        padding: const EdgeInsets.only(left: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
-                          border: Border.all(color: kLineDark, width: 1),
-                        ),
-                        child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(Icons.settings_outlined, size: 16, color: kInk),
-                          SizedBox(height: 3),
-                          Text('설정', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
-                        ]),
                       ),
+                  ]),
+                ),
+                // 설정 (바탕 고르기·내보내기·안내) — 대표님 11-29: 점 세 개만으로는 못 찾음 → 글자가 있는 탭으로
+                Positioned(
+                  right: 6,
+                  bottom: 18,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (!_open) {
+                        _show();
+                        return;
+                      }
+                      widget.onMore();
+                      _later();
+                    },
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: 54,
+                      height: 50,
+                      padding: const EdgeInsets.only(left: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(12)),
+                        border: Border.all(color: kLineDark, width: 1),
+                      ),
+                      child: !_open
+                          ? const Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(right: 2), child: Icon(Icons.settings_outlined, size: 15, color: kInk)))
+                          : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Icon(Icons.settings_outlined, size: 18, color: kInk),
+                              SizedBox(height: 3),
+                              Text('설정', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.4)),
+                            ]),
                     ),
                   ),
-                  // 종이
-                  Positioned(
-                    left: bleed ? -1 : 12,
-                    top: bleed ? 6 : 12,
-                    right: 50,
-                    bottom: bleed ? 6 : 12,
+                ),
+                // 종이 (탭이 숨으면 오른쪽으로 넓어진다). 종이를 만지면 탭은 바로 숨는다.
+                AnimatedPositioned(
+                  duration: dur,
+                  curve: Curves.easeOut,
+                  left: bleed ? -1 : 12,
+                  top: bleed ? 6 : 12,
+                  right: _open ? 50 : 28,
+                  bottom: bleed ? 6 : 12,
+                  child: Listener(
+                    onPointerDown: (_) => _hide(),
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
@@ -102,15 +171,17 @@ class DayFrame extends StatelessWidget {
                         border: Border.all(color: kLine, width: 1),
                         boxShadow: kShadow,
                       ),
-                      child: child,
+                      child: widget.child,
                     ),
                   ),
-                ]);
-              }),
-            ),
+                ),
+              ]);
+            }),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// 종이 한 장의 바탕 (흰색 또는 하늘). 장마다 따로 깔아야 넘어갈 때 뒷장이 비치지 않는다.
