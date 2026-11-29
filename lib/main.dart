@@ -7,6 +7,7 @@ import 'core/frame.dart';
 import 'core/notes.dart';
 import 'core/store.dart';
 import 'core/theme.dart';
+import 'core/ui.dart';
 import 'pages/alarm.dart';
 import 'pages/cal.dart';
 import 'pages/dday.dart';
@@ -110,6 +111,28 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       store.tabs = [for (final t in store.tabs) if (!store.icons.contains(t)) t];
     }
     if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
+    // 화면 확인용 가계부 예시: ?demo=budget(예산·고정 지출·지난달 자료) · moneyset · fixed · moneyedit(창 열기)
+    if (const ['budget', 'moneyset', 'fixed', 'moneyedit'].contains(q['demo'])) {
+      final n = DateTime.now();
+      final k = '${n.year}-${two(n.month)}';
+      final p = DateTime(n.year, n.month - 1);
+      final pk = '${p.year}-${two(p.month)}';
+      store.budget = 1200000;
+      store.moneys.addAll([
+        Money(id: 'd1', day: '$k-03', amount: 620000, income: false, cat: '생활', memo: '월세', at: 1, pay: '계좌', fx: 'f1'),
+        Money(id: 'd2', day: '$k-12', amount: 84000, income: false, cat: '장보기', memo: '마트', at: 2, pay: '카드'),
+        Money(id: 'd3', day: '$k-20', amount: 46000, income: false, cat: '식비', memo: '저녁 모임', at: 3, pay: '카드'),
+        Money(id: 'd4', day: '$k-25', amount: 2800000, income: true, cat: '월급', memo: '', at: 4),
+        Money(id: 'd5', day: ymd(n), amount: 8000, income: false, cat: '식비', memo: '점심', at: 5, pay: '현금'),
+        Money(id: 'd6', day: '$pk-10', amount: 700000, income: false, cat: '생활', memo: '월세', at: 6),
+      ]);
+      store.fixeds.addAll([Fixed(id: 'f1', memo: '월세', amount: 620000, cat: '생활', pay: '계좌', day: 3), Fixed(id: 'f2', memo: '통신비', amount: 55000, cat: '생활', pay: '카드', day: 28)]);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (q['demo'] == 'moneyset') openSheet(context, const MoneySetSheet());
+        if (q['demo'] == 'fixed') openSheet(context, const FixedListSheet());
+        if (q['demo'] == 'moneyedit') openSheet(context, MoneySheet(store.moneys.firstWhere((m) => m.id == 'd2')));
+      });
+    }
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));
     if (q['demo'] == 'draw') {
       WidgetsBinding.instance.addPostFrameCallback((_) async {

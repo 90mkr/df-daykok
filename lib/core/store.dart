@@ -108,10 +108,35 @@ class Money {
   String cat; // 분류 (한국어 이름)
   String memo;
   int at;
-  Money({required this.id, required this.day, required this.amount, required this.income, required this.cat, required this.memo, required this.at});
-  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'amount': amount, 'income': income, 'cat': cat, 'memo': memo, 'at': at};
+  String pay; // 결제 수단 (카드·현금·계좌, 없으면 빈칸)
+  String fx; // 고정 지출에서 자동으로 들어온 것이면 그 고정 지출 id
+  Money({required this.id, required this.day, required this.amount, required this.income, required this.cat, required this.memo, required this.at, this.pay = '', this.fx = ''});
+  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'amount': amount, 'income': income, 'cat': cat, 'memo': memo, 'at': at, if (pay.isNotEmpty) 'pay': pay, if (fx.isNotEmpty) 'fx': fx};
   static Money from(Map<String, dynamic> j) => Money(
-      id: '${j['id']}', day: '${j['day'] ?? ''}', amount: (j['amount'] as num?)?.toInt() ?? 0, income: j['income'] == true, cat: '${j['cat'] ?? '기타'}', memo: '${j['memo'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
+      id: '${j['id']}',
+      day: '${j['day'] ?? ''}',
+      amount: (j['amount'] as num?)?.toInt() ?? 0,
+      income: j['income'] == true,
+      cat: '${j['cat'] ?? '기타'}',
+      memo: '${j['memo'] ?? ''}',
+      at: (j['at'] as num?)?.toInt() ?? 0,
+      pay: '${j['pay'] ?? ''}',
+      fx: '${j['fx'] ?? ''}');
+}
+
+/// 고정 지출·수입: 매달 정한 날에 가계부에 자동으로 들어간다
+class Fixed {
+  String id;
+  String memo;
+  int amount;
+  bool income;
+  String cat;
+  String pay;
+  int day; // 1~31 (그 달에 없는 날이면 말일)
+  Fixed({required this.id, required this.memo, required this.amount, this.income = false, required this.cat, this.pay = '', this.day = 1});
+  Map<String, dynamic> toJson() => {'id': id, 'memo': memo, 'amount': amount, 'income': income, 'cat': cat, 'pay': pay, 'day': day};
+  static Fixed from(Map<String, dynamic> j) => Fixed(
+      id: '${j['id']}', memo: '${j['memo'] ?? ''}', amount: (j['amount'] as num?)?.toInt() ?? 0, income: j['income'] == true, cat: '${j['cat'] ?? '기타'}', pay: '${j['pay'] ?? ''}', day: (j['day'] as num?)?.toInt() ?? 1);
 }
 
 class Todo {
@@ -262,6 +287,11 @@ class Store extends ChangeNotifier {
   final shops = <Shop>[];
   final shopHist = <String, int>{}; // 산 적 있는 것: 이름 → 횟수
   final moneys = <Money>[];
+  final fixeds = <Fixed>[];
+  int budget = 0; // 한 달 예산 (0 = 안 정함)
+  String lastPay = ''; // 마지막에 고른 결제 수단 (다음에 적을 때 그대로)
+  static const defaultOutCats = ['식비', '카페·간식', '장보기', '교통', '생활', '쇼핑', '병원·약', '문화·여가', '기타'];
+  List<String> outCats = [...defaultOutCats]; // 지출 분류 (고칠 수 있음)
   final alarms = <Alarm>[];
 
   // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
@@ -377,6 +407,15 @@ class Store extends ChangeNotifier {
     moneys
       ..clear()
       ..addAll(mo);
+    final fx = rows('fixeds').map(Fixed.from).toList();
+    fixeds
+      ..clear()
+      ..addAll(fx);
+    final ms = Map<String, dynamic>.from((j['moneySet'] as Map?) ?? const {});
+    budget = (ms['budget'] as num?)?.toInt() ?? 0;
+    lastPay = '${ms['lastPay'] ?? ''}';
+    final oc = [for (final c in (ms['outCats'] as List? ?? const [])) '$c'];
+    outCats = oc.isEmpty ? [...defaultOutCats] : oc;
     shopHist
       ..clear()
       ..addAll({for (final e in ((j['shopHist'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toInt() ?? 0});
@@ -404,6 +443,8 @@ class Store extends ChangeNotifier {
         'shops': [for (final e in shops) e.toJson()],
         'shopHist': shopHist,
         'moneys': [for (final e in moneys) e.toJson()],
+        'fixeds': [for (final e in fixeds) e.toJson()],
+        'moneySet': {'budget': budget, 'lastPay': lastPay, 'outCats': outCats},
       };
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
@@ -540,6 +581,28 @@ class Store extends ChangeNotifier {
   void removeMoney(Money m) {
     moneys.remove(m);
     changed();
+  }
+
+  /// 고정 지출·수입을 이번 달 가계부에 넣기 (정한 날이 됐고 아직 안 들어간 것만). 화면을 열 때 부른다.
+  void applyFixed() {
+    final now = DateTime.now();
+    final key = '${now.year}-${two(now.month)}';
+    final last = DateTime(now.year, now.month + 1, 0).day;
+    var added = false;
+    for (final f in fixeds) {
+      final d = f.day.clamp(1, last);
+      if (now.day < d) continue;
+      if (moneys.any((m) => m.fx == f.id && m.day.startsWith(key))) continue;
+      moneys.add(Money(id: newId(), day: '$key-${two(d)}', amount: f.amount, income: f.income, cat: f.cat, memo: f.memo, at: now.millisecondsSinceEpoch, pay: f.pay, fx: f.id));
+      added = true;
+    }
+    if (added) changed();
+  }
+
+  /// 그 달 1일부터 [untilDay]일까지 쓴 돈
+  int spentUntil(DateTime month, int untilDay) {
+    final key = '${month.year}-${two(month.month)}';
+    return moneys.where((m) => !m.income && m.day.startsWith(key) && (int.tryParse(m.day.substring(8)) ?? 99) <= untilDay).fold<int>(0, (s, m) => s + m.amount);
   }
 
   /// 그 달에 쓴 돈
