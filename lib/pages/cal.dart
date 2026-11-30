@@ -108,7 +108,8 @@ class _CalPageState extends State<CalPage> {
                         final key = ymd(d);
                         final isSel = key == selKey;
                         final isToday = key == today;
-                        final k = (count[key] ?? 0) + (store.annivs.any((a) => a.on(d)) ? 1 : 0);
+                        final np = count[key] ?? 0; // 일정 수
+                        final hasAnn = store.annivs.any((a) => a.on(d));
                         return GestureDetector(
                           onTap: () => setState(() => _sel = d),
                           behavior: HitTestBehavior.opaque,
@@ -120,7 +121,8 @@ class _CalPageState extends State<CalPage> {
                                 height: 30,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: isSel ? kInk : Colors.transparent,
+                                  // 일정 있는 날은 칸에 옅은 파란 바탕 (점만으로는 눈에 안 띔 — 대표님 11-30)
+                                  color: isSel ? kInk : (np > 0 ? kBlue.withValues(alpha: 0.13) : (hasAnn ? kRed.withValues(alpha: 0.10) : Colors.transparent)),
                                   shape: BoxShape.circle,
                                   border: isToday && !isSel ? Border.all(color: kInk, width: 1) : null,
                                 ),
@@ -132,13 +134,14 @@ class _CalPageState extends State<CalPage> {
                                     )),
                               ),
                               const SizedBox(height: 3),
-                              // 일정 있는 날: 파란 점(많으면 두 개) · 메모만 있는 날: 옅은 점
+                              // 일정: 파란 점(둘 이상이면 두 개) · 기념일: 빨간 점 · 메모만 있는 날: 옅은 점
                               SizedBox(
-                                height: 4,
+                                height: 6,
                                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (k > 0) _Dot(kBlue),
-                                  if (k > 1) Padding(padding: EdgeInsets.only(left: 2), child: _Dot(kBlue)),
-                                  if (k == 0 && memoDays.contains(key)) _Dot(kLineDark),
+                                  if (np > 0) _Dot(kBlue),
+                                  if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(kBlue)),
+                                  if (hasAnn) Padding(padding: EdgeInsets.only(left: np > 0 ? 2.5 : 0), child: _Dot(kRed)),
+                                  if (np == 0 && !hasAnn && memoDays.contains(key)) _Dot(kLineDark),
                                 ]),
                               ),
                             ]),
@@ -251,7 +254,7 @@ class _Dot extends StatelessWidget {
   final Color color;
   const _Dot(this.color);
   @override
-  Widget build(BuildContext context) => Container(width: 4, height: 4, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  Widget build(BuildContext context) => Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
 
 class _Arrow extends StatelessWidget {
