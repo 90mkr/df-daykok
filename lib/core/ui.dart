@@ -311,8 +311,12 @@ class _QuickInputState extends State<QuickInput> {
               duration: const Duration(milliseconds: 160),
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: gSkin.sendFill ? kBlue.withValues(alpha: has ? 1 : 0.78) : (has ? kInk : kSoft), borderRadius: BorderRadius.circular(6)),
-              child: Icon(Icons.arrow_upward_rounded, size: 19, color: gSkin.sendFill ? Colors.white : (has ? kOnInk : kMute)),
+              // 파랗게 채우면 상자 머리 칸과 같아 보여 산만 → 흰 바탕에 파란 테두리(2)만 (대표님 11-30)
+              alignment: Alignment.center,
+              decoration: gSkin.sendFill
+                  ? BoxDecoration(color: kField, borderRadius: BorderRadius.circular(6), border: Border.all(color: kBlue.withValues(alpha: has ? 1 : 0.7), width: 2))
+                  : BoxDecoration(color: has ? kInk : kSoft, borderRadius: BorderRadius.circular(6)),
+              child: Icon(Icons.arrow_upward_rounded, size: 19, color: gSkin.sendFill ? kBlue : (has ? kOnInk : kMute)),
             ),
           ),
         ),

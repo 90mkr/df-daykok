@@ -38,7 +38,8 @@ class _HomePageState extends State<HomePage> {
           final annToday = store.annivsOn(now);
           final open = store.todos.where((t) => !t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
           final soon = store.annivsSorted(now).where((a) => a.left(now) > 0 && a.left(now) <= 60).take(3).toList();
-          final memos = (List<Memo>.from(store.memos)..sort((a, b) => b.at.compareTo(a.at))).take(3).toList();
+          // 홈 아래에는 고정해 둔 메모만 (대표님 11-30)
+          final memos = (store.memos.where((m) => m.pin).toList()..sort((a, b) => b.at.compareTo(a.at))).take(5).toList();
           final onAlarms = store.alarms.where((a) => a.on).toList()..sort((a, b) => a.nextAt(now).compareTo(b.nextAt(now)));
           final w = wx.data;
 
@@ -205,12 +206,24 @@ class _HomePageState extends State<HomePage> {
                 }),
               ],
 
-              // 최근 메모
-              if (!store.hidden('memo')) _Zone(children: [
-              _ZoneHead('memo', tr('최근 메모'), thin: '${store.memos.length}', more: store.shows('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
-              if (memos.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('아직 적은 것이 없어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
-              for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: m.title, onTap: () => openSheet(context, MemoSheet(m))),
-              ]),
+              // 고정 메모 — 상자 없이 줄만 (대표님 11-30). 고정한 것이 없으면 아무것도 안 나온다
+              if (!store.hidden('memo') && memos.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (var i = 0; i < memos.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: kLine),
+                  GestureDetector(
+                    onTap: () => openSheet(context, MemoSheet(memos[i])),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 9, 4, 9),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(padding: const EdgeInsets.only(top: 3, right: 9), child: Icon(Icons.push_pin_outlined, size: 14, color: kMute)),
+                        Expanded(child: Text(memos[i].title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.4, color: kInk))),
+                      ]),
+                    ),
+                  ),
+                ],
+              ],
               const SizedBox(height: 8),
             ],
           );
