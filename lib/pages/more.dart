@@ -146,16 +146,17 @@ class _MoreState extends State<_More> {
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
               tickMarkShape: SliderTickMarkShape.noTickMark,
             ),
+            // 기본 크기가 가운데 (대표님 11-30). 왼쪽 끝 80% · 오른쪽 끝 175% — 양쪽 폭이 달라 가운데를 기준으로 따로 나눈다
             child: Slider(
-              value: store.font.clamp(0.8, 1.4),
-              min: 0.8,
-              max: 1.4,
+              value: _fontPos(store.font),
+              min: -1,
+              max: 1,
               divisions: 12,
               onChanged: (v) => setState(() {
-                store.font = v;
+                store.font = _fontOf(v);
                 store.refresh();
               }),
-              onChangeEnd: (v) => store.setFont(v),
+              onChangeEnd: (v) => store.setFont(_fontOf(v)),
             ),
           ),
         ),
@@ -363,3 +364,7 @@ class _VoiceSettingsState extends State<VoiceSettings> {
         ],
       ]);
 }
+
+/// 글자 크기 막대: 자리(-1 … 0 … 1) ↔ 배율(0.8 … 1.0 … 1.75)
+double _fontOf(double t) => double.parse((t <= 0 ? 1 + 0.2 * t : 1 + 0.75 * t).toStringAsFixed(3));
+double _fontPos(double f) => (f <= 1 ? (f - 1) / 0.2 : (f - 1) / 0.75).clamp(-1.0, 1.0).toDouble();

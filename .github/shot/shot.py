@@ -255,6 +255,9 @@ with sync_playwright() as p:
     shot(b, "phone_v_나누기_빈", 390, 844, "tab=cal&demo=split0")
     shot(b, "phone_v_일정", 390, 844, "tab=cal")
     shot(b, "phone_v_홈_노트", 390, 1100, "tab=home&skin=note")
+    shot(b, "phone_x_기본글자_홈", 390, 844, "tab=home")
+    shot(b, "phone_x_기본글자_메모", 390, 844, "tab=memo")
+    shot(b, "phone_x_기본글자_입출금", 390, 844, "all=1&tab=money")
     shot(b, "phone_s_알림설정", 390, 844, "all=1&tab=home&demo=notes")
     shot(b, "phone_s_알림설정_영어", 390, 844, "all=1&tab=home&demo=notes&lang=en")
     shot(b, "phone_s_알림설정_검정", 390, 844, "all=1&tab=home&demo=notes&skin=noir")
@@ -293,8 +296,8 @@ with sync_playwright() as p:
 
     shot(b, "phone_i_테마창", 390, 844, "tab=home&demo=skins")
     shot(b, "phone_i_설정", 390, 844, "tab=home", after=themes)
-    shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.12")
-    shot(b, "small_b_큰글자_메모", 360, 640, "all=1&tab=memo&font=1.25")
+    shot(b, "phone_b_큰글자_홈", 390, 844, "all=1&tab=home&font=1.4")
+    shot(b, "small_b_큰글자_메모", 360, 640, "all=1&tab=memo&font=1.56")
 
     def lunar(pg):
         pg.mouse.click(180, 117)

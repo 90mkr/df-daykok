@@ -486,6 +486,15 @@ class Store extends ChangeNotifier {
       skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
+      // 기본 배율을 1.4 → 1.12 로 낮췄으니, 전에 정해 둔 크기는 화면에서 그대로 보이도록 한 번만 바꿔 적는다
+      if ((_sp!.getInt('dk_fontv') ?? 1) < 2) {
+        if (_sp!.containsKey('dk_font')) {
+          font = (font * 1.25).clamp(0.8, 1.75).toDouble();
+          if ((font - 1.0).abs() < 0.03) font = 1.0;
+          _sp!.setDouble('dk_font', font);
+        }
+        _sp!.setInt('dk_fontv', 2);
+      }
       brief = _sp!.getBool('dk_brief') ?? true;
       memoGrid = _sp!.getBool('dk_memogrid') ?? true;
       voice = _sp!.getBool('dk_voice') ?? false;
