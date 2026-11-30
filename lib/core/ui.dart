@@ -259,7 +259,7 @@ class _QuickInputState extends State<QuickInput> {
     return Container(
       decoration: BoxDecoration(
         color: kField,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(9),
         border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : Color.lerp(kLineDark, kSub, 0.4)!), width: 1),
         boxShadow: kShadow,
       ),
@@ -298,7 +298,7 @@ class _QuickInputState extends State<QuickInput> {
                 width: 38,
                 height: 38,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(6)),
                 child: _hear ? const Icon(Icons.stop_rounded, size: 22, color: Colors.white) : DkIcon('mic', size: 27, color: kSecInk),
               ),
             ),
@@ -311,7 +311,7 @@ class _QuickInputState extends State<QuickInput> {
               duration: const Duration(milliseconds: 160),
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: gSkin.sendFill ? kBlue.withValues(alpha: has ? 1 : 0.78) : (has ? kInk : kSoft), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: gSkin.sendFill ? kBlue.withValues(alpha: has ? 1 : 0.78) : (has ? kInk : kSoft), borderRadius: BorderRadius.circular(6)),
               child: Icon(Icons.arrow_upward_rounded, size: 19, color: gSkin.sendFill ? Colors.white : (has ? kOnInk : kMute)),
             ),
           ),

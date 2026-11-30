@@ -70,7 +70,7 @@ class _HomePageState extends State<HomePage> {
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(13), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
                         child: DkIcon('months', size: 27, color: kSecInk),
                       ),
                     ),
@@ -135,7 +135,7 @@ class _HomePageState extends State<HomePage> {
                       behavior: HitTestBehavior.opaque,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
-                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(6), border: Border.all(color: kMute, width: 1))),
+                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(4), border: Border.all(color: kMute, width: 1))),
                       ),
                     ),
                     Expanded(
@@ -193,7 +193,7 @@ class _HomePageState extends State<HomePage> {
                         width: 70,
                         margin: const EdgeInsets.only(right: 7),
                         padding: const EdgeInsets.fromLTRB(4, 11, 4, 9),
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           DkIcon(id, size: 34, color: kInk, fallback: featOf(id).icon),
                           const SizedBox(height: 5),
@@ -241,7 +241,7 @@ class _Line extends StatelessWidget {
                 child: leftBold
                     ? Container(
                         padding: const EdgeInsets.fromLTRB(7, 3, 7, 3.5),
-                        decoration: BoxDecoration(color: leftColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(7)),
+                        decoration: BoxDecoration(color: leftColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(4)),
                         child: Text(left, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: leftColor, letterSpacing: -0.2)),
                       )
                     : Padding(padding: const EdgeInsets.only(top: 3), child: Text(left, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: leftColor, letterSpacing: -0.2))),
@@ -288,7 +288,7 @@ class _ZoneHead extends StatelessWidget {
         Row(children: [
           Container(
             padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
-            decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(5)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               DkIcon(icon, size: 21, color: kSecInk),
               const SizedBox(width: 6),
