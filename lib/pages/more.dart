@@ -42,93 +42,186 @@ class _MoreState extends State<_More> {
   @override
   Widget build(BuildContext context) {
     final keeps = store.shelves.fold<int>(0, (a, s) => a + s.items.length);
+    // 대표님 설정 시안(11-30)의 틀: 묶음마다 상자 — 색은 모두 테마 값(아이콘도 한 가지 색)
+    final feats = [for (final id in store.tabs) featOf(id), for (final id in store.icons) featOf(id), ...kFeats.where((f) => !store.uses(f.id))].where((f) => f.id != 'home').toList();
+    Widget stat(String icon, String label, int n) => Expanded(
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            DkIcon(icon, size: 22, color: kInk),
+            const SizedBox(width: 9),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: TextStyle(fontSize: 11.5, height: 1.2, color: kSub)),
+              Text('$n', style: TextStyle(fontSize: 17, height: 1.25, fontWeight: FontWeight.w700, color: kInk)),
+            ]),
+          ]),
+        );
+    Widget bar() => Container(width: 1, height: 26, color: kLine);
     return SheetBody(title: tr('설정'), thin: '${tr(kAppName)} $kVersion', children: [
-      Text(tr('메모 {0} · 할 일 {1} · 일정 {2} · 보관 {3}', [store.memos.length, store.todos.length, store.plans.length, keeps]), style: TextStyle(fontSize: 13, color: kSub)),
-      const SizedBox(height: 6),
-      Text(ka(tr('지금은 적은 내용이 이 기기 안에만 저장됩니다. 내보내기는 글 전체를 복사하고, 가져오기는 복사해 둔 글을 다시 넣습니다. 사진·필기는 따라가지 않아요.')), style: TextStyle(fontSize: 13, height: 1.5, color: kSub, fontWeight: FontWeight.w300)),
-      const SizedBox(height: 18),
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(tr('기능 놓는 곳'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-        const SizedBox(width: 7),
+      // 지금 적어 둔 것
+      _Box(
+        pad: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+        child: Row(children: [stat('memo', tr('메모'), store.memos.length), bar(), stat('todo', tr('할 일'), store.todos.length), bar(), stat('cal', tr('일정'), store.plans.length), bar(), stat('keep', tr('보관'), keeps)]),
+      ),
+      const SizedBox(height: 10),
+      _Box(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.info_outline_rounded, size: 17, color: kSub)),
+          const SizedBox(width: 9),
+          Expanded(child: Text(ka(tr('지금은 적은 내용이 이 기기 안에만 저장됩니다. 내보내기는 글 전체를 복사하고, 가져오기는 복사해 둔 글을 다시 넣습니다. 사진·필기는 따라가지 않아요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300))),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      // 기능 놓는 곳
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Text(tr('기능 놓는 곳'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+        const SizedBox(width: 8),
         Text(tr('탭 {0} / {1}개', [store.tabs.length, Store.maxTabs]), style: TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
+        const Spacer(),
+        GestureDetector(
+          onTap: () async {
+            if (!await confirm(context, tr('기능 놓는 곳을 처음 상태로 돌릴까요?'), yes: tr('초기화'))) return;
+            setState(() => store.resetPlaces());
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 6, 13, 6),
+            decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(20), border: Border.all(color: kLineDark, width: 1)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.refresh_rounded, size: 14, color: kSub),
+              const SizedBox(width: 4),
+              Text(tr('초기화'), style: TextStyle(fontSize: 12, color: kInk)),
+            ]),
+          ),
+        ),
       ]),
-      const SizedBox(height: 3),
-      Text(ka(tr('탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
       const SizedBox(height: 4),
-      // 탭(순서대로) → 홈 아이콘 → 끈 것
-      // 홈은 늘 맨 위 탭이라 고를 것이 없으므로 줄을 두지 않는다 (대표님 11-29)
-      for (final f in [for (final id in store.tabs) featOf(id), for (final id in store.icons) featOf(id), ...kFeats.where((f) => !store.uses(f.id))].where((f) => f.id != 'home'))
-        Container(
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [
-            Container(width: 6, height: 26, decoration: BoxDecoration(color: store.hasTab(f.id) ? kTab : kLine, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 10),
-            DkIcon(f.id, size: 18, color: store.uses(f.id) ? kInk : kMute, fallback: f.icon),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: tr(f.name), style: TextStyle(fontWeight: FontWeight.w600, color: store.uses(f.id) ? kInk : kMute)),
-                  TextSpan(text: '  ${tr(f.desc)}', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, letterSpacing: -0.3),
-              ),
-            ),
-            if (f.id == 'home')
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7), child: Text(tr('고정'), style: TextStyle(fontSize: 11.5, color: kMute)))
-            else ...[
-              if (store.hasTab(f.id)) ...[
-                GestureDetector(onTap: () => setState(() => store.moveTab(f.id, -1)), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: kSub))),
-                GestureDetector(onTap: () => setState(() => store.moveTab(f.id, 1)), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5), child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub))),
-                const SizedBox(width: 4),
-              ],
-              // 놓는 곳 세 가지
-              Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  for (final w in const [('tab', '탭'), ('icon', '홈'), ('off', '끔')])
-                    GestureDetector(
-                      onTap: () {
-                        final ok = store.setPlaceOf(f.id, w.$1);
-                        setState(() {});
-                        if (!ok) toast(context, tr('탭은 {0}개까지 켤 수 있어요. 하나를 끄고 켜 주세요', [Store.maxTabs]));
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        width: 36,
-                        height: 30,
-                        alignment: Alignment.center,
-                        color: store.placeOf(f.id) == w.$1 ? kInk : null,
-                        child: Text(tr(w.$2), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: store.placeOf(f.id) == w.$1 ? FontWeight.w700 : FontWeight.w400, color: store.placeOf(f.id) == w.$1 ? kOnInk : kSub)),
-                      ),
+      Text(ka(tr('탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+      const SizedBox(height: 8),
+      // 탭(순서대로) → 홈 아이콘 → 끈 것. 홈은 늘 맨 위 탭이라 줄을 두지 않는다 (대표님 11-29)
+      _Box(
+        pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Column(children: [
+          for (var i = 0; i < feats.length; i++)
+            Container(
+              decoration: BoxDecoration(border: i == feats.length - 1 ? null : Border(bottom: BorderSide(color: kLine, width: 1))),
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Builder(builder: (_) {
+                final f = feats[i];
+                final uses = store.uses(f.id);
+                final isTab = store.hasTab(f.id);
+                return Row(children: [
+                  // 아이콘 칸 (옅은 바탕 · 한 가지 색)
+                  Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: uses ? kSoft : Colors.transparent, borderRadius: BorderRadius.circular(9)),
+                    child: DkIcon(f.id, size: 18, color: uses ? kSecInk : kMute, fallback: f.icon),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: tr(f.name), style: TextStyle(fontWeight: FontWeight.w700, color: uses ? kInk : kMute)),
+                        TextSpan(text: '  ${tr(f.desc)}', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, letterSpacing: -0.3),
                     ),
+                  ),
+                  // 순서: 탭은 탭끼리, 홈 아이콘은 홈 아이콘끼리
+                  if (uses) ...[
+                    GestureDetector(onTap: () => setState(() => isTab ? store.moveTab(f.id, -1) : store.moveIcon(f.id, -1)), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5), child: Icon(Icons.keyboard_arrow_up_rounded, size: 20, color: kSub))),
+                    GestureDetector(onTap: () => setState(() => isTab ? store.moveTab(f.id, 1) : store.moveIcon(f.id, 1)), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5), child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: kSub))),
+                    const SizedBox(width: 5),
+                  ],
+                  // 놓는 곳 세 가지 (둥근 칸)
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(17), border: Border.all(color: kLineDark, width: 1)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      for (final w in const [('tab', '탭'), ('icon', '홈'), ('off', '끔')])
+                        GestureDetector(
+                          onTap: () {
+                            final ok = store.setPlaceOf(f.id, w.$1);
+                            setState(() {});
+                            if (!ok) toast(context, tr('탭은 {0}개까지 켤 수 있어요. 하나를 끄고 켜 주세요', [Store.maxTabs]));
+                          },
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            width: 34,
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: store.placeOf(f.id) == w.$1 ? kInk : null, borderRadius: BorderRadius.circular(13)),
+                            child: Text(tr(w.$2), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: store.placeOf(f.id) == w.$1 ? FontWeight.w700 : FontWeight.w400, color: store.placeOf(f.id) == w.$1 ? kOnInk : kSub)),
+                          ),
+                        ),
+                    ]),
+                  ),
+                ]);
+              }),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      // 언어 · 테마 (나란히)
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            flex: 3,
+            child: _Box(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _BoxHead(Icons.language_rounded, tr('언어')),
+                const SizedBox(height: 10),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  Act(Icons.smartphone_outlined, tr('자동'), on: store.lang == 'auto', onTap: () => setState(() => store.setLang('auto'))),
+                  for (final l in kLangs) Act(Icons.language_outlined, l.$2, on: store.lang == l.$1, onTap: () => setState(() => store.setLang(l.$1))),
                 ]),
-              ),
-            ],
+              ]),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: _Box(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _BoxHead(Icons.palette_outlined, tr('테마')),
+                const SizedBox(height: 10),
+                // 테마는 따로 열리는 창에서 미리보기를 보고 고른다 (대표님 11-29)
+                Act(Icons.palette_outlined, '${tr(gSkin.name)}  ›', onTap: () => openSkins(context).then((_) => setState(() {}))),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      // 잠금: 한 줄로 두고, 누르면 창이 따로 열린다
+      GestureDetector(
+        onTap: () => openSheet(context, SheetBody(title: tr('잠금'), children: const [LockSettings()])).then((_) {
+          if (mounted) setState(() {});
+        }),
+        behavior: HitTestBehavior.opaque,
+        child: _Box(
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Flexible(child: _BoxHead(store.hasPin ? Icons.lock_rounded : Icons.lock_outline_rounded, tr('잠금'))),
+                  if (store.hasPin) Padding(padding: const EdgeInsets.only(left: 8), child: Text(store.lockAll ? tr('앱 전체') : tr('{0}개 잠금', [store.lockIds.length]), style: TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w600))),
+                ]),
+                const SizedBox(height: 5),
+                Text(ka(tr('비밀번호를 정하면 앱 전체나, 일기·입출금처럼 고른 기능만 잠글 수 있어요.')), style: TextStyle(fontSize: 12, height: 1.4, color: kSub, fontWeight: FontWeight.w300)),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded, size: 20, color: kSub),
           ]),
         ),
-      const SizedBox(height: 18),
-      Text(tr('언어'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-      const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        Act(Icons.smartphone_outlined, tr('자동'), on: store.lang == 'auto', onTap: () => setState(() => store.setLang('auto'))),
-        for (final l in kLangs) Act(Icons.language_outlined, l.$2, on: store.lang == l.$1, onTap: () => setState(() => store.setLang(l.$1))),
-      ]),
-      const SizedBox(height: 18),
-      Text(tr('테마'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-      const SizedBox(height: 8),
-      // 테마는 따로 열리는 창에서 미리보기를 보고 고른다 (대표님 11-29)
-      Align(alignment: Alignment.centerLeft, child: Act(Icons.palette_outlined, '${tr(gSkin.name)}  ›', onTap: () => openSkins(context).then((_) => setState(() {})))),
-      const SizedBox(height: 18),
-      const LockSettings(),
-      const SizedBox(height: 18),
-      const NoteSettings(),
-      const SizedBox(height: 18),
-      const VoiceSettings(),
+      ),
+      const SizedBox(height: 10),
+      const _Box(child: NoteSettings()),
+      const SizedBox(height: 10),
+      const _Box(child: VoiceSettings()),
       const SizedBox(height: 18),
       Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
       const SizedBox(height: 8),
@@ -368,3 +461,30 @@ class _VoiceSettingsState extends State<VoiceSettings> {
 /// 글자 크기 막대: 자리(-1 … 0 … 1) ↔ 배율(0.8 … 1.0 … 1.75)
 double _fontOf(double t) => double.parse((t <= 0 ? 1 + 0.2 * t : 1 + 0.75 * t).toStringAsFixed(3));
 double _fontPos(double f) => (f <= 1 ? (f - 1) / 0.2 : (f - 1) / 0.75).clamp(-1.0, 1.0).toDouble();
+
+/// 설정의 한 묶음 상자 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자)
+class _Box extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets pad;
+  const _Box({required this.child, this.pad = const EdgeInsets.fromLTRB(14, 13, 14, 13)});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: pad,
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+        child: child,
+      );
+}
+
+/// 상자 머리: 작은 그림 + 이름
+class _BoxHead extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _BoxHead(this.icon, this.label);
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 18, color: kInk),
+        const SizedBox(width: 7),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3))),
+      ]);
+}

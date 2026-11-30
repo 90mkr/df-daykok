@@ -184,6 +184,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));
     if (q['demo'] == 'split') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, const SplitSheet(text: '12월.일정표에 넣으시요.\n15일.아침.7시반에 출발.\nㅡ1시도착(일광신도시)\n유치원샘들만남.\n16일.이성자.나부경.선유림\n만남.(차검사감)\n17일.연수네부부.점심.\n18일.회장님.박부위원장님.\n미희언니.오빠만나.\n진하해수욕장.횟집\n저녁\n밤늦게ㅡ올라옴.')));
     if (q['demo'] == 'split0') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, const SplitSheet()));
+    if (q['demo'] == 'more') WidgetsBinding.instance.addPostFrameCallback((_) => openMore(context));
     if (q['demo'] == 'months') WidgetsBinding.instance.addPostFrameCallback((_) => openMonths(context));
     if (q['demo'] == 'notes') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('알림'), children: const [NoteSettings()])));
     if (q['demo'] == 'skins') WidgetsBinding.instance.addPostFrameCallback((_) => openSkins(context));

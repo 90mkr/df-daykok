@@ -760,6 +760,29 @@ class Store extends ChangeNotifier {
     return true;
   }
 
+  /// 홈 아이콘 순서 바꾸기
+  void moveIcon(String id, int by) {
+    final i = icons.indexOf(id);
+    final j = i + by;
+    if (i < 0 || j < 0 || j >= icons.length) return;
+    final t = icons.removeAt(i);
+    icons.insert(j, t);
+    try {
+      _sp?.setStringList('dk_icons', icons);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  /// 기능 놓는 곳을 처음 상태로
+  void resetPlaces() {
+    tabs = List.of(defaultTabs);
+    icons = [];
+    try {
+      _sp?.setStringList('dk_icons', icons);
+    } catch (_) {}
+    _saveTabs();
+  }
+
   void moveTab(String id, int by) {
     final i = tabs.indexOf(id);
     final j = i + by;
