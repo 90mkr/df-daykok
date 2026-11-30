@@ -267,7 +267,8 @@ class _Narrow extends StatelessWidget {
 /// 위쪽 띠가 있는 테마에서는 띠가 글과 함께 밀려 올라가도록 스크롤을 따라간다.
 class PaperBg extends StatefulWidget {
   final Widget child;
-  const PaperBg({super.key, required this.child});
+  final bool home; // 홈 장인가 (위쪽 그림을 홈에만 까는 테마가 있다)
+  const PaperBg({super.key, required this.child, this.home = false});
   @override
   State<PaperBg> createState() => _PaperBgState();
 }
@@ -295,7 +296,9 @@ class _PaperBgState extends State<PaperBg> {
         child: OnBand(child: body),
       );
     }
-    if (band || sk.wave || sk.artTop != null || sk.artBottom != null) {
+    // 위쪽 그림을 홈에만 까는 테마(남색 노트 — 대표님 11-30): 다른 장에서는 그림 없이 종이만
+    final art = sk.artTop != null && (!sk.artHomeOnly || widget.home) ? sk.artTop : null;
+    if (band || sk.wave || art != null || sk.artBottom != null) {
       body = Stack(fit: StackFit.expand, children: [
         if (band)
           ValueListenableBuilder<double>(
@@ -303,7 +306,8 @@ class _PaperBgState extends State<PaperBg> {
             builder: (_, y, __) => Positioned(top: -y.clamp(-400.0, 400.0), left: 0, right: 0, height: kBandH + 16, child: IgnorePointer(child: CustomPaint(painter: _Band(sk.bandFrom!, sk.bandTo ?? sk.bandFrom!, sk.paper)))),
           ),
         if (sk.wave) const Positioned(left: 0, right: 0, bottom: 0, height: 190, child: IgnorePointer(child: CustomPaint(painter: _Wave()))),
-        if (sk.artTop != null) Positioned(top: 0, right: sk.artTopRight, width: sk.artTopW, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(sk.artTop!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)))),
+        if (art != null && sk.artHomeOnly) Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(art, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))))
+        else if (art != null) Positioned(top: 0, right: sk.artTopRight, width: sk.artTopW, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(art, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)))),
         if (sk.artBottom != null) Positioned(bottom: 4, right: 2, width: 176, child: IgnorePointer(child: Opacity(opacity: sk.artFade, child: Image.asset(sk.artBottom!, fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium)))),
         body,
       ]);

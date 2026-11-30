@@ -252,13 +252,13 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(colors: [Colors.black.withValues(alpha: 0.02 * turn), Colors.black.withValues(alpha: 0.22 * turn)]),
                                 ),
-                                child: PaperBg(child: pageOf(i)),
+                                child: PaperBg(home: i == 'home', child: pageOf(i)),
                               ),
                             )
                           : DecoratedBox(
                               position: DecorationPosition.foreground,
                               decoration: BoxDecoration(color: Colors.black.withValues(alpha: (moving && i == under) ? 0.10 * (1 - turn) : 0)),
-                              child: PaperBg(child: pageOf(i)),
+                              child: PaperBg(home: i == 'home', child: pageOf(i)),
                             ),
                     ),
                   ),

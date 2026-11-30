@@ -67,6 +67,7 @@ class Skin {
   final double artTopW; // 위 그림 너비·오른쪽에서 띄움
   final double artTopRight;
   final String? artTop; // 종이 오른쪽 위 그림 파일
+  final bool artHomeOnly; // 위 그림을 홈에만, 종이 너비에 꽉 차게 (다른 장은 그림 없음)
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
   const Skin({
@@ -126,6 +127,7 @@ class Skin {
     this.artTopW = 150,
     this.artTopRight = 0,
     this.artTop,
+    this.artHomeOnly = false,
     this.artBottom,
   });
 }
@@ -275,7 +277,7 @@ const kSkins = <Skin>[
     lineDark: Color(0xFFCDD4DF),
     accent: Color(0xFF2F74D0),
     red: Color(0xFFE5343C),
-    paper: Color(0xFFF5F8FD), // 종이는 아주 옅은 하늘빛 — 흰 상자가 떠 보이게 (대표님 시안 11-30)
+    paper: Color(0xFFF4F5FE), // 종이는 아주 옅은 하늘빛(바탕 그림 색에 맞춤) — 흰 상자가 떠 보이게 (대표님 시안 11-30)
     field: Color(0xFFFFFFFF),
     soft: Color(0xFFDCE9FB),
     off: Color(0xFFD2DAE6),
@@ -298,10 +300,11 @@ const kSkins = <Skin>[
     edge1: Color(0xFFEDEFF3),
     edge2: Color(0xFFDADFE7),
     secChip: true,
-    // 대표님 시안(11-30: 너무 밋밋함): 종이 위쪽에 옅은 하늘빛 번짐 + 겹겹이 흐르는 얇은 천 같은 물결, 보내기 단추는 파랗게
-    // (처음엔 공책·책갈피 그림이었는데 만화 같고 유치하다 하셔서 사물 없이 물결만 — 대표님 11-30)
-    // 그림은 직접 그린 것(tool/art/note_top.svg → assets/skin/note_top.png). 이미 옅게 그려 두어 그대로 얹는다.
+    // 위쪽 그림: 대표님이 주신 바탕 그림(11-30 밤 — 옅은 연보라·하늘빛 물결 + 오른쪽 위 공책)을 그대로 씀.
+    // 전에 직접 그린 물결은 어둡다 하셔서 바꿈. 아래·왼쪽 끝은 투명하게 풀어 종이에 이음매 없이 녹임.
+    // 홈에만 종이 너비에 꽉 차게 깔고, 다른 장(서브)은 위쪽 그림 없이 둔다 (대표님 11-30)
     artTop: 'assets/skin/note_top.png',
+    artHomeOnly: true,
     artTopW: 390,
     artFade: 1.0,
     sendFill: true,

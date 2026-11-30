@@ -67,11 +67,11 @@ class _HomePageState extends State<HomePage> {
                     child: Padding(
                       padding: const EdgeInsets.only(left: 12, bottom: 6),
                       child: Container(
-                        width: 40,
-                        height: 40,
+                        width: 44,
+                        height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
-                        child: DkIcon('months', size: 21, color: kSub),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(13), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+                        child: DkIcon('months', size: 27, color: kSecInk),
                       ),
                     ),
                   ),
@@ -153,7 +153,7 @@ class _HomePageState extends State<HomePage> {
               ]),
 
               // 떠오른 것 적기 — 오늘·할 일 아래 (대표님 11-30)
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) {
                 // 「살 것 우유」「장보기 우유」처럼 적거나 말하면 살 것으로 보낸다 (대표님 11-30)
                 final buy = shopWords(t);
@@ -182,7 +182,7 @@ class _HomePageState extends State<HomePage> {
 
               // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
               if (store.icons.isNotEmpty) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 7),
                 // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
                 SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   for (final id in store.icons)
@@ -190,13 +190,13 @@ class _HomePageState extends State<HomePage> {
                       onTap: () => jumpTo(id),
                       behavior: HitTestBehavior.opaque,
                       child: Container(
-                        width: 64,
-                        margin: const EdgeInsets.only(right: 8),
+                        width: 70,
+                        margin: const EdgeInsets.only(right: 7),
                         padding: const EdgeInsets.fromLTRB(4, 11, 4, 9),
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          DkIcon(id, size: 27, color: kInk, fallback: featOf(id).icon),
-                          const SizedBox(height: 6),
+                          DkIcon(id, size: 34, color: kInk, fallback: featOf(id).icon),
+                          const SizedBox(height: 5),
                           FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
                         ]),
                       ),
@@ -262,9 +262,9 @@ class _Zone extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(top: 12),
+        margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.fromLTRB(12, 11, 14, 7),
-        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
         // 머리 아래 줄들 사이에 가는 줄을 넣는다 (대표님 시안 11-30)
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < children.length; i++) ...[
@@ -290,7 +290,7 @@ class _ZoneHead extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
             decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              DkIcon(icon, size: 18, color: kSecInk),
+              DkIcon(icon, size: 21, color: kSecInk),
               const SizedBox(width: 6),
               Text(label, style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w700, color: kSecInk, letterSpacing: -0.4)),
             ]),
