@@ -246,6 +246,7 @@ with sync_playwright() as p:
     shot(b, "phone_u_달력창_영어", 390, 844, "tab=home&demo=months&lang=en")
     shot(b, "phone_u_음성설정", 390, 844, "tab=home&demo=voice&voice=1")
     shot(b, "phone_w_메모쪽지", 390, 844, "tab=memo")
+    shot(b, "tab_w_메모쪽지", 820, 1100, "tab=memo")
     shot(b, "phone_w_메모쪽지_노트", 390, 844, "tab=memo&skin=note")
     shot(b, "phone_w_메모쪽지_가죽", 390, 844, "tab=memo&skin=leather")
     shot(b, "phone_w_메모쪽지_검정", 390, 844, "tab=memo&skin=noir")

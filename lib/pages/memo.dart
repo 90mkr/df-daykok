@@ -77,6 +77,7 @@ class MemoPage extends StatelessWidget {
 
           // 쪽지 모양이면 두 칸씩, 줄 모양이면 한 줄씩
           final grid = store.memoGrid;
+          final cols = MediaQuery.sizeOf(ctx).width >= 600 ? 2 : 1;
           final rows = <Widget>[];
           void put(List<Memo> list, {bool showDay = false}) {
             if (!grid) {
@@ -85,14 +86,17 @@ class MemoPage extends StatelessWidget {
               }
               return;
             }
-            for (var i = 0; i < list.length; i += 2) {
+            // 휴대폰은 한 줄에 하나, 넓은 화면(태블릿·펼친 폰)은 둘씩 (대표님 11-30)
+            for (var i = 0; i < list.length; i += cols) {
               rows.add(Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _Note(list[i], showDay: showDay)),
-                  const SizedBox(width: 12),
-                  Expanded(child: i + 1 < list.length ? _Note(list[i + 1], showDay: showDay) : const SizedBox.shrink()),
-                ]),
+                padding: const EdgeInsets.only(bottom: 14),
+                child: cols == 1
+                    ? _Note(list[i], showDay: showDay)
+                    : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: _Note(list[i], showDay: showDay)),
+                        const SizedBox(width: 14),
+                        Expanded(child: i + 1 < list.length ? _Note(list[i + 1], showDay: showDay) : const SizedBox.shrink()),
+                      ]),
               ));
             }
           }
@@ -227,7 +231,8 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paper = Color.alphaBlend(kInk.withValues(alpha: 0.05), kField);
+    // 종이색: 글자색을 조금 더 섞어 바탕과 구분되게 + 1px 선 + 그림자 (대표님 11-30: 바탕과 표가 너무 안 남)
+    final paper = Color.alphaBlend(kInk.withValues(alpha: 0.085), kField);
     final hasAtt = m.atts.isNotEmpty;
     final text = m.text.trim();
     return GestureDetector(
@@ -235,32 +240,32 @@ class _Note extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Stack(clipBehavior: Clip.none, children: [
         Container(
-          height: 108 * fz(context),
           width: double.infinity,
-          decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(3), boxShadow: kShadow),
+          // 높이는 글 길이를 따라 늘어난다 (아주 긴 글만 열두 줄에서 줄임)
+          constraints: BoxConstraints(minHeight: 58 * fz(context)),
+          decoration: BoxDecoration(
+            color: paper,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: kInk.withValues(alpha: 0.11), width: 1),
+            boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.13), blurRadius: 12, offset: Offset.zero)],
+          ),
           child: CustomPaint(
-            painter: _Fold(Color.alphaBlend(kInk.withValues(alpha: 0.13), kField), kPaper),
+            painter: _Fold(Color.alphaBlend(kInk.withValues(alpha: 0.2), kField), kPaper),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11, 15, 11, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              padding: const EdgeInsets.fromLTRB(14, 16, 30, 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (hasAtt) ...[
-                  ClipRRect(borderRadius: BorderRadius.circular(3), child: SizedBox(height: text.isEmpty ? 66 : 44, width: double.infinity, child: AttImage(m.atts.first))),
-                  const SizedBox(height: 6),
+                  ClipRRect(borderRadius: BorderRadius.circular(3), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 150), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
+                  const SizedBox(height: 8),
                 ],
-                Expanded(
-                  child: text.isEmpty
-                      ? (hasAtt ? const SizedBox.shrink() : Text(m.title, style: TextStyle(fontSize: 13, color: kMute)))
-                      : LayoutBuilder(builder: (c, box) {
-                          // 쪽지 높이에 들어가는 줄 수만큼만 보이고 나머지는 줄임표
-                          final line = 13 * 1.38 * fz(c);
-                          final n = (box.maxHeight / line).floor().clamp(1, 8);
-                          return Text(ka(text), maxLines: n, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.38, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3));
-                        }),
-                ),
-                const SizedBox(height: 3),
+                if (text.isNotEmpty)
+                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))
+                else if (!hasAtt)
+                  Text(m.title, style: TextStyle(fontSize: 13, color: kMute)),
+                const SizedBox(height: 7),
                 Row(children: [
-                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 10.5, color: kMute, letterSpacing: -0.2)),
-                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: TextStyle(fontSize: 10.5, color: kMute)),
+                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 10.5, color: kSub, letterSpacing: -0.2)),
+                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: TextStyle(fontSize: 10.5, color: kSub)),
                 ]),
               ]),
             ),
@@ -272,7 +277,7 @@ class _Note extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 34, height: 11, decoration: BoxDecoration(color: kInk.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(1.5))),
+            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 44, height: 12, decoration: BoxDecoration(color: kInk.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(1.5))),
           ),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)
@@ -282,7 +287,7 @@ class _Note extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _remove(context),
             behavior: HitTestBehavior.opaque,
-            child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 7, 10), child: Icon(Icons.close_rounded, size: 14, color: kMute)),
+            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: Icon(Icons.close_rounded, size: 15, color: kSub)),
           ),
         ),
       ]),
