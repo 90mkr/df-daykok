@@ -31,7 +31,7 @@ class Skin {
 
   // ── 모양
   final double paperR; // 종이 모서리
-  final double tabR; // 탭 모서리
+  final double tabR; // 탭 모서리 (대표님 11-30: 접힌 탭이 너무 동글동글해 절반으로 줄임)
   final double tabGap; // 탭 사이
   final bool tabStitch; // 탭 안쪽 바느질 선
   final bool tabShadow; // 탭 그늘
@@ -91,7 +91,7 @@ class Skin {
     this.tabLine = const Color(0x00000000),
     required this.shadow,
     this.paperR = 22,
-    this.tabR = 6,
+    this.tabR = 3,
     this.tabGap = 2,
     this.tabStitch = false,
     this.tabShadow = false,
@@ -175,7 +175,7 @@ const kSkins = <Skin>[
     tabLine: Color(0xFFD3B588),
     shadow: Color(0xFF2A160C),
     paperR: 26,
-    tabR: 12,
+    tabR: 6,
     tabGap: 4,
     tabStitch: true,
     tabShadow: true,
@@ -212,7 +212,7 @@ const kSkins = <Skin>[
     tabOnFg: Color(0xFFFFFFFF),
     shadow: Color(0xFF1F3B63),
     paperR: 26,
-    tabR: 14,
+    tabR: 7,
     tabGap: 4,
     tabShadow: true,
     pastelTabs: true,
@@ -248,7 +248,7 @@ const kSkins = <Skin>[
     tabOnFg: Color(0xFFFFFFFF),
     shadow: Color(0xFF24462D),
     paperR: 26,
-    tabR: 14,
+    tabR: 7,
     tabGap: 4,
     tabShadow: true,
     board: Color(0xFF9CC7A6),
@@ -285,7 +285,7 @@ const kSkins = <Skin>[
     tabOnFg: Color(0xFFFFFFFF),
     shadow: Color(0xFF0B1426),
     paperR: 24,
-    tabR: 14,
+    tabR: 7,
     tabGap: 4,
     tabShadow: true,
     pastelTabs: true,
@@ -322,7 +322,7 @@ const kSkins = <Skin>[
     tabLine: Color(0xFF38383E),
     shadow: Color(0xFF000000),
     paperR: 26,
-    tabR: 14,
+    tabR: 7,
     tabGap: 4,
     tabShadow: true,
     board: Color(0xFF232327),
