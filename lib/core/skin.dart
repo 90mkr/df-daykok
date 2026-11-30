@@ -137,27 +137,29 @@ class Skin {
 }
 
 const kSkins = <Skin>[
-  // 기본: 깔끔한 흰 종이 + 청회색 탭
+  // 기본 (대표님 11-30 밤: 칙칙해서 다시) — 맑지 않은 바다빛 파랑(코발트 말고 청록 쪽으로 살짝) 한 계통으로 탭·단추·머리 칸을 세트로.
+  // 종이는 아주 옅은 하늘빛 회색을 깔아 흰 상자가 구분되게.
   Skin(
     id: 'basic',
     name: '기본',
-    ink: Color(0xFF1B2437),
-    sub: Color(0xFF6B7385),
-    mute: Color(0xFFA3A9B6),
-    line: Color(0xFFE6E8EC),
-    lineDark: Color(0xFFD5D9E0),
-    accent: Color(0xFF2456E6),
-    red: Color(0xFFE5484D),
-    paper: Color(0xFFFFFFFF),
+    ink: Color(0xFF1C2B35),
+    sub: Color(0xFF627380),
+    mute: Color(0xFF9DAAB4),
+    line: Color(0xFFDDE6EB),
+    lineDark: Color(0xFFC9D6DD),
+    accent: Color(0xFF2E7FA0),
+    red: Color(0xFFD9534F),
+    paper: Color(0xFFF1F6F8),
     field: Color(0xFFFFFFFF),
-    soft: Color(0xFFEFF0F3),
-    off: Color(0xFFD9DCE2),
-    cover: Color(0xFFF0F1F3),
-    tab: Color(0xFF5E7B80),
-    tabFg: Color(0xFFFFFFFF),
-    tabOn: Color(0xFF1B2437),
+    soft: Color(0xFFE6EFF3),
+    off: Color(0xFFD3DFE5),
+    cover: Color(0xFFE3EDF1),
+    tab: Color(0xFFDCEBF1),
+    tabFg: Color(0xFF2E6680),
+    tabOn: Color(0xFF2E7FA0),
     tabOnFg: Color(0xFFFFFFFF),
-    shadow: Color(0xFF1B2437),
+    shadow: Color(0xFF1E4050),
+    sendFill: true,
   ),
   // 가죽 다이어리 (대표님 11-29 그림 기준): 갈색 가죽 겉장 + 크림색 종이 + 바느질한 가죽 탭
   Skin(
