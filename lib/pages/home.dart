@@ -290,7 +290,7 @@ class _ZoneHead extends StatelessWidget {
             // 머리 이름은 읽는 내용이 아니라 작게 (80% — 대표님 11-30)
             padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
             // 짙게 깔고 글·아이콘은 밝게 (대표님 11-30)
-            decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(5)),
+            decoration: BoxDecoration(color: kInk.withValues(alpha: 0.82), borderRadius: BorderRadius.circular(5)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               DkIcon(icon, size: 17, color: kOnInk),
               const SizedBox(width: 5),
