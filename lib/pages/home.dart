@@ -68,11 +68,11 @@ class _HomePageState extends State<HomePage> {
                     child: Padding(
                       padding: const EdgeInsets.only(left: 12, bottom: 6),
                       child: Container(
+                        // 흰 상자에 담으면 빌려 온 것처럼 따로 논다 하심(대표님 11-30) → 상자 없이 아이콘만 (남색 노트에서는 공책 그림 위에 그려 둔 것처럼)
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
-                        child: DkIcon('months', size: 27, color: kSecInk),
+                        child: DkIcon('months', size: 28, color: kSecInk.withValues(alpha: 0.8)),
                       ),
                     ),
                   ),
