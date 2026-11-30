@@ -355,10 +355,11 @@ class Sec extends StatelessWidget {
   final String thin;
   final String? more;
   final VoidCallback? onMore;
-  const Sec(this.label, {super.key, this.thin = '', this.more, this.onMore});
+  final double top; // 위 여백 (상자 안에서는 작게)
+  const Sec(this.label, {super.key, this.thin = '', this.more, this.onMore, this.top = 24});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 4),
+        padding: EdgeInsets.only(top: top, bottom: 4),
         child: Row(children: [
           SecLabel(label, size: 13),
           if (thin.isNotEmpty) ...[

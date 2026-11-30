@@ -50,6 +50,7 @@ const _en = <String, String>{
   '오늘은 기념일': "An event today",
   '알람 {0}': "Alarm {0}",
   // 음성 안내 · 여러 달 달력
+  '다가오는 것': "Coming up",
   '음성 안내': "Read aloud",
   '글자 읽어 주기': "Read text aloud",
   '휴대폰에 들어 있는 목소리로 읽습니다. 인터넷이 없어도 됩니다.': "Uses the voice built into your phone. Works offline.",

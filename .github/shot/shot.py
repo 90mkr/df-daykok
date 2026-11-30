@@ -237,6 +237,9 @@ with sync_playwright() as p:
     shot(b, "phone_t_날씨_일본", 390, 844, "tab=home", locale="ja-JP", tz="Asia/Tokyo")
     # 홈 새 배치 · 접는 폰 폭 · 여러 달 달력 · 음성 안내
     shot(b, "phone_u_홈_아이콘", 390, 844, "tab=home&icons=shop,dday,alarm,card,diary,money")
+    shot(b, "phone_u_홈_긴", 390, 1500, "tab=home&icons=shop,dday,alarm,card,diary,money")
+    shot(b, "phone_u_홈_긴_검정", 390, 1500, "tab=home&skin=noir")
+    shot(b, "phone_u_홈_긴_가죽", 390, 1500, "tab=home&skin=leather")
     shot(b, "phone_u_홈_폴드", 344, 882, "tab=home&icons=shop,dday,alarm,card,diary")
     shot(b, "phone_u_달력창", 390, 844, "tab=home&demo=months")
     shot(b, "phone_u_달력창_검정", 390, 844, "tab=home&demo=months&skin=noir")

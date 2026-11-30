@@ -92,22 +92,30 @@ class _HomePageState extends State<HomePage> {
                   Icon(Icons.chevron_right_rounded, size: 17, color: kSub),
                 ]),
               ),
-              if (!wxOn && gSkin.bandFrom != null) const SizedBox(height: 16),
-              // 오늘
-              Sec(tr('오늘'), thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
-              if (plans.isEmpty && annToday.isEmpty && !(store.shows('dday') && soon.isNotEmpty))
-                Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
-              for (final a in annToday) _Line(left: tr('기념일'), leftColor: kRed, text: a.title),
-              for (final p in plans) _Line(left: p.time.isEmpty ? tr('하루') : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
-              // 다가오는 기념일 · 다음 알람은 한 줄씩 (자리를 덜 차지하게 — 대표님 11-30)
-              if (store.shows('dday') && soon.isNotEmpty)
-                _Line(left: dLabel(soon.first.left(now)), leftColor: kRed, text: soon.length > 1 ? '${soon.first.title}  ·  ${tr('다음 {0} {1}', [soon[1].title, dLabel(soon[1].left(now))])}' : soon.first.title, onTap: () => jumpTo('dday'), one: true),
-              if (store.shows('alarm') && onAlarms.isNotEmpty)
-                _Line(left: onAlarms.first.time, leftColor: kSub, text: '${onAlarms.first.label.isEmpty ? tr('알람') : onAlarms.first.label}  ·  ${dayLabel(onAlarms.first.nextAt(now), now)}', onTap: () => jumpTo('alarm'), one: true),
+              SizedBox(height: !wxOn && gSkin.bandFrom != null ? 22 : 6),
+              // ── 묶음마다 상자 하나씩 (대표님 11-30: 줄줄이 이어져 구분이 안 됨 → 구획 정리)
+              // 오늘: 오늘 일정과 오늘인 기념일만
+              _Zone(children: [
+                Sec(tr('오늘'), top: 0, thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
+                if (plans.isEmpty && annToday.isEmpty)
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+                for (final a in annToday) _Line(left: tr('기념일'), leftColor: kRed, text: a.title),
+                for (final p in plans) _Line(left: p.time.isEmpty ? tr('하루') : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
+              ]),
+
+              // 다가오는 것: 기념일(D-며칠) · 다음 알람 — 오늘 것과 섞이지 않게 따로
+              if ((store.shows('dday') && soon.isNotEmpty) || (store.shows('alarm') && onAlarms.isNotEmpty))
+                _Zone(children: [
+                  Sec(tr('다가오는 것'), top: 0, more: store.shows('dday') && soon.isNotEmpty ? tr('기념일') : null, onMore: () => jumpTo('dday')),
+                  if (store.shows('dday'))
+                    for (final a in soon.take(2)) _Line(left: dLabel(a.left(now)), leftColor: kRed, text: a.title, onTap: () => jumpTo('dday'), one: true),
+                  if (store.shows('alarm') && onAlarms.isNotEmpty)
+                    _Line(left: onAlarms.first.time, leftColor: kSub, text: '${onAlarms.first.label.isEmpty ? tr('알람') : onAlarms.first.label}  ·  ${dayLabel(onAlarms.first.nextAt(now), now)}', onTap: () => jumpTo('alarm'), one: true),
+                ]),
 
               // 할 일
-              if (store.shows('todo')) ...[
-                Sec(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
+              if (store.shows('todo')) _Zone(children: [
+                Sec(tr('할 일'), top: 0, thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
                 for (final t in open.take(3))
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
@@ -129,11 +137,11 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ]),
-                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('외 {0}개', [open.length - 3]), style: TextStyle(fontSize: 11.5, color: kMute))),
-              ],
+                if (open.length > 3) Padding(padding: const EdgeInsets.only(top: 2, bottom: 4), child: Text(tr('외 {0}개', [open.length - 3]), style: TextStyle(fontSize: 11.5, color: kMute))),
+              ]),
 
               // 떠오른 것 적기 — 오늘·할 일 아래 (대표님 11-30)
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) {
                 // 「살 것 우유」「장보기 우유」처럼 적거나 말하면 살 것으로 보낸다 (대표님 11-30)
                 final buy = shopWords(t);
@@ -147,16 +155,16 @@ class _HomePageState extends State<HomePage> {
               }),
 
               // 살 것 (쓰는 경우에만 한 줄)
-              if (store.shows('shop') && store.shops.any((s) => !s.done)) ...[
-                Sec(tr('살 것'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
+              if (store.shows('shop') && store.shops.any((s) => !s.done)) _Zone(children: [
+                Sec(tr('살 것'), top: 0, thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
                 _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
-              ],
+              ]),
 
               // 가계부·일기는 홈에 내용을 보이지 않는다 (남이 볼 수 있는 화면 — 대표님 11-30)
 
               // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
               if (store.icons.isNotEmpty) ...[
-                const SizedBox(height: 26),
+                const SizedBox(height: 22),
                 // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
                 SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   for (final id in store.icons)
@@ -177,11 +185,12 @@ class _HomePageState extends State<HomePage> {
               ],
 
               // 최근 메모
-              if (!store.hidden('memo')) ...[
-              Sec(tr('최근 메모'), thin: '${store.memos.length}', more: store.shows('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
-              if (memos.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(tr('아직 적은 것이 없어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+              if (!store.hidden('memo')) _Zone(children: [
+              Sec(tr('최근 메모'), top: 0, thin: '${store.memos.length}', more: store.shows('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
+              if (memos.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('아직 적은 것이 없어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
               for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: m.title, onTap: () => openSheet(context, MemoSheet(m))),
-              ],
+              ]),
+              const SizedBox(height: 8),
             ],
           );
         },
@@ -216,3 +225,17 @@ class _Line extends StatelessWidget {
       );
 }
 
+
+/// 홈의 한 구획 — 상자 하나 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자). 겉모습은 나중에 대표님 디자인으로 바꾼다.
+class _Zone extends StatelessWidget {
+  final List<Widget> children;
+  const _Zone({required this.children});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: children),
+      );
+}
