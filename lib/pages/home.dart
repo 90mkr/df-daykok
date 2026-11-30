@@ -183,25 +183,26 @@ class _HomePageState extends State<HomePage> {
               // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
               if (store.icons.isNotEmpty) ...[
                 const SizedBox(height: 7),
-                // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
-                SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final id in store.icons)
-                    GestureDetector(
-                      onTap: () => jumpTo(id),
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        width: 70,
-                        margin: const EdgeInsets.only(right: 7),
-                        padding: const EdgeInsets.fromLTRB(4, 11, 4, 9),
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          DkIcon(id, size: 34, color: kInk, fallback: featOf(id).icon),
-                          const SizedBox(height: 5),
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
-                        ]),
+                // 한 줄에 다섯 칸(칸마다 너비의 20%), 여섯째부터는 옆으로 민다. 상자 없이 아이콘과 이름만 (대표님 11-30)
+                LayoutBuilder(builder: (context, box) {
+                  final w = box.maxWidth / 5;
+                  return SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final id in store.icons)
+                      GestureDetector(
+                        onTap: () => jumpTo(id),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: w,
+                          padding: const EdgeInsets.fromLTRB(2, 9, 2, 7),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            DkIcon(id, size: 37.5, color: kInk, fallback: featOf(id).icon),
+                            const SizedBox(height: 5),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
+                          ]),
+                        ),
                       ),
-                    ),
-                ])),
+                  ]));
+                }),
               ],
 
               // 최근 메모
