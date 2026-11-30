@@ -161,10 +161,11 @@ class _IconPaint extends CustomPainter {
       ..strokeWidth = k > 1 ? 1.3 / k : 1.3
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final soft = Paint()..color = color.withValues(alpha: color.a * 0.13);
     final solid = Paint()..color = color;
     for (final l in layers) {
-      canvas.drawPath(l.$2, l.$1 == 'f' ? soft : (l.$1 == 'd' ? solid : line));
+      // 옅게 채운 면은 그리지 않는다 — 회색으로 보여 칙칙하다 하심(대표님 11-30). 선만, 안은 투명
+      if (l.$1 == 'f') continue;
+      canvas.drawPath(l.$2, l.$1 == 'd' ? solid : line);
     }
     canvas.restore();
   }
