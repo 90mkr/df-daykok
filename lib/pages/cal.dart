@@ -86,73 +86,75 @@ class _CalPageState extends State<CalPage> {
                     _Arrow(Icons.chevron_left_rounded, () => _move(-1)),
                     _Arrow(Icons.chevron_right_rounded, () => _move(1)),
                   ])),
-              const SizedBox(height: 20),
-              Row(children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: Center(
-                      child: Text([tr('일'), tr('월'), tr('화'), tr('수'), tr('목'), tr('금'), tr('토')][i],
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: i == 0 ? kRed : (i == 6 ? kBlue : kMute))),
-                    ),
-                  ),
-              ]),
-              const SizedBox(height: 6),
-              for (var r = 0; r < cells ~/ 7; r++)
-                Row(children: [
-                  for (var c = 0; c < 7; c++)
-                    Expanded(
-                      child: Builder(builder: (_) {
-                        final n = r * 7 + c - lead + 1;
-                        if (n < 1 || n > days) return const SizedBox(height: 46);
-                        final d = DateTime(_month.year, _month.month, n);
-                        final key = ymd(d);
-                        final isSel = key == selKey;
-                        final isToday = key == today;
-                        final np = count[key] ?? 0; // 일정 수
-                        final hasAnn = store.annivs.any((a) => a.on(d));
-                        return GestureDetector(
-                          onTap: () => setState(() => _sel = d),
-                          behavior: HitTestBehavior.opaque,
-                          child: SizedBox(
-                            height: 46,
-                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Container(
-                                width: 30,
-                                height: 30,
-                                alignment: Alignment.center,
+              const SizedBox(height: 16),
+              // 달력을 상자 하나에 담고, 날짜 칸은 원이 아니라 둥근 네모로 (대표님 11-30: 엉성해 보임)
+              Container(
+                padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+                decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Row(children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Center(
+                          child: Text([tr('일'), tr('월'), tr('화'), tr('수'), tr('목'), tr('금'), tr('토')][i],
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: i == 0 ? kRed : (i == 6 ? kBlue : kSub))),
+                        ),
+                      ),
+                  ]),
+                  Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 5), child: Divider(height: 1, thickness: 1, color: kLine)),
+                  for (var r = 0; r < cells ~/ 7; r++)
+                    Row(children: [
+                      for (var c = 0; c < 7; c++)
+                        Expanded(
+                          child: Builder(builder: (_) {
+                            final n = r * 7 + c - lead + 1;
+                            if (n < 1 || n > days) return const SizedBox(height: 48);
+                            final d = DateTime(_month.year, _month.month, n);
+                            final key = ymd(d);
+                            final isSel = key == selKey;
+                            final isToday = key == today;
+                            final np = count[key] ?? 0; // 일정 수
+                            final hasAnn = store.annivs.any((a) => a.on(d));
+                            return GestureDetector(
+                              onTap: () => setState(() => _sel = d),
+                              behavior: HitTestBehavior.opaque,
+                              child: Container(
+                                height: 44,
+                                margin: const EdgeInsets.all(2),
                                 decoration: BoxDecoration(
-                                  // 일정 있는 날은 칸에 옅은 파란 바탕 (점만으로는 눈에 안 띔 — 대표님 11-30)
-                                  color: isSel ? kInk : (np > 0 ? kBlue.withValues(alpha: 0.13) : (hasAnn ? kRed.withValues(alpha: 0.10) : Colors.transparent)),
-                                  shape: BoxShape.circle,
+                                  // 일정 있는 날은 칸에 옅은 파란 바탕, 기념일은 옅은 빨강
+                                  color: isSel ? kInk : (np > 0 ? kBlue.withValues(alpha: 0.12) : (hasAnn ? kRed.withValues(alpha: 0.09) : Colors.transparent)),
+                                  borderRadius: BorderRadius.circular(7),
                                   border: isToday && !isSel ? Border.all(color: kInk, width: 1) : null,
                                 ),
-                                child: Text('$n',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: isSel || isToday ? FontWeight.w700 : FontWeight.w400,
-                                      color: isSel ? kOnInk : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
-                                    )),
-                              ),
-                              const SizedBox(height: 3),
-                              // 일정: 파란 점(둘 이상이면 두 개) · 기념일: 빨간 점 · 메모만 있는 날: 옅은 점
-                              SizedBox(
-                                height: 6,
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  if (np > 0) _Dot(kBlue),
-                                  if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(kBlue)),
-                                  if (hasAnn) Padding(padding: EdgeInsets.only(left: np > 0 ? 2.5 : 0), child: _Dot(kRed)),
-                                  if (np == 0 && !hasAnn && memoDays.contains(key)) _Dot(kLineDark),
+                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  Text('$n',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.2,
+                                        fontWeight: isSel || isToday ? FontWeight.w700 : FontWeight.w400,
+                                        color: isSel ? kOnInk : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
+                                      )),
+                                  const SizedBox(height: 4),
+                                  // 일정: 파란 점(둘 이상이면 두 개) · 기념일: 빨간 점 · 메모만 있는 날: 옅은 점
+                                  SizedBox(
+                                    height: 5,
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      if (np > 0) _Dot(isSel ? kOnInk : kBlue),
+                                      if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(isSel ? kOnInk : kBlue)),
+                                      if (hasAnn) Padding(padding: EdgeInsets.only(left: np > 0 ? 2.5 : 0), child: _Dot(kRed)),
+                                      if (np == 0 && !hasAnn && memoDays.contains(key)) _Dot(kLineDark),
+                                    ]),
+                                  ),
                                 ]),
                               ),
-                            ]),
-                          ),
-                        );
-                      }),
-                    ),
+                            );
+                          }),
+                        ),
+                    ]),
                 ]),
-              const SizedBox(height: 14),
-              Divider(height: 1, thickness: 1, color: kLine),
-              const SizedBox(height: 20),
+              ),
+              const SizedBox(height: 18),
               // 고른 날
               Text.rich(TextSpan(children: [
                 TextSpan(text: tr('{0}일', [_sel.day]), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, letterSpacing: -0.8)),
@@ -254,7 +256,7 @@ class _Dot extends StatelessWidget {
   final Color color;
   const _Dot(this.color);
   @override
-  Widget build(BuildContext context) => Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  Widget build(BuildContext context) => Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
 
 class _Arrow extends StatelessWidget {

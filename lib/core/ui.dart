@@ -255,7 +255,7 @@ class _QuickInputState extends State<QuickInput> {
   Widget build(BuildContext context) {
     final has = _c.text.trim().isNotEmpty;
     // 한 줄일 때 단추가 칸 한가운데 오도록 아래 여백을 글줄 높이에서 셈한다 (대표님 11-30: 중심이 안 맞음)
-    final low = ((MediaQuery.textScalerOf(context).scale(15) * 1.45 + 22 - 38) / 2).clamp(0.0, 30.0);
+    final low = ((MediaQuery.textScalerOf(context).scale(15) * 1.45 + 18 - 34) / 2).clamp(0.0, 30.0);
     return Container(
       decoration: BoxDecoration(
         color: kField,
@@ -278,7 +278,8 @@ class _QuickInputState extends State<QuickInput> {
             decoration: InputDecoration(
               border: InputBorder.none,
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              // 칸 높이를 90% 로, 글은 살짝 위로(한글이 줄 안에서 아래로 처져 보여서 — 대표님 11-30)
+              contentPadding: const EdgeInsets.only(top: 8, bottom: 10),
               hintText: _hear ? tr('듣고 있어요… 말씀하세요') : widget.hint,
               hintMaxLines: 1,
               // 안내 글은 적는 글의 70% 크기로 (대표님 11-30)
@@ -286,7 +287,7 @@ class _QuickInputState extends State<QuickInput> {
             ),
           ),
         ),
-        if (widget.extra != null) Padding(padding: EdgeInsets.only(bottom: low, right: 4), child: widget.extra!),
+        if (widget.extra != null) Padding(padding: EdgeInsets.only(bottom: low, right: 4), child: SizedBox(height: 34, child: Center(child: widget.extra!))),
         if (widget.voice)
           Padding(
             padding: EdgeInsets.only(bottom: low, right: 6),
@@ -295,11 +296,11 @@ class _QuickInputState extends State<QuickInput> {
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(6)),
-                child: _hear ? const Icon(Icons.stop_rounded, size: 22, color: Colors.white) : DkIcon('mic', size: 27, color: kSecInk),
+                child: _hear ? const Icon(Icons.stop_rounded, size: 22, color: Colors.white) : DkIcon('mic', size: 25, color: kSecInk),
               ),
             ),
           ),
@@ -309,8 +310,8 @@ class _QuickInputState extends State<QuickInput> {
             onTap: _send,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
               // 파랗게 채우면 상자 머리 칸과 같아 보여 산만 → 흰 바탕에 파란 테두리(2)만 (대표님 11-30)
               alignment: Alignment.center,
               decoration: gSkin.sendFill
