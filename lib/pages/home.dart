@@ -264,7 +264,7 @@ class _Zone extends StatelessWidget {
         width: double.infinity,
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.fromLTRB(12, 11, 14, 7),
-        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
         // 머리 아래 줄들 사이에 가는 줄을 넣는다 (대표님 시안 11-30)
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < children.length; i++) ...[
