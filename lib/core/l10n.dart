@@ -61,7 +61,6 @@ const _en = <String, String>{
   '내보내지 못했어요': "Couldn't export",
   '파일을 열지 못했어요': "Couldn't open the file",
   '고른 파일의 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?': "This replaces everything here with the file you picked.\nContinue?",
-  '모아비즈에서 내보낸 자료가 아니에요': "That isn't a Moabiz export",
   '글로 복사': "Copy as text",
   '복사한 글로 가져오기': "Import copied text",
   // 일정으로 나누기
