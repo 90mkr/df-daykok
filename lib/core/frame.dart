@@ -125,7 +125,7 @@ class _DayFrameState extends State<DayFrame> {
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
                               ? Align(alignment: Alignment.centerRight, child: _Narrow(tr(tabs[i].name), fg(i), tab == i))
                               : tabs[i].id == 'home'
-                                  ? DkIcon(tabs[i].id, size: 23, color: fg(i), fallback: tabs[i].icon)
+                                  ? Center(child: DkIcon(tabs[i].id, size: 23, color: fg(i), fallback: tabs[i].icon))
                                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                       DkIcon(tabs[i].id, size: tabH < 60 ? 20 : 23, color: fg(i), fallback: tabs[i].icon),
                                       SizedBox(height: tabH < 56 ? 2 : 4),
