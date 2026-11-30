@@ -298,7 +298,8 @@ const kSkins = <Skin>[
     edge1: Color(0xFFEDEFF3),
     edge2: Color(0xFFDADFE7),
     secChip: true,
-    // 대표님 시안(11-30: 너무 밋밋함): 종이 위쪽에 옅은 하늘빛 번짐 + 펼친 공책과 남색 책갈피 그림, 보내기 단추는 파랗게
+    // 대표님 시안(11-30: 너무 밋밋함): 종이 위쪽에 옅은 하늘빛 번짐 + 겹겹이 흐르는 얇은 천 같은 물결, 보내기 단추는 파랗게
+    // (처음엔 공책·책갈피 그림이었는데 만화 같고 유치하다 하셔서 사물 없이 물결만 — 대표님 11-30)
     // 그림은 직접 그린 것(tool/art/note_top.svg → assets/skin/note_top.png). 이미 옅게 그려 두어 그대로 얹는다.
     artTop: 'assets/skin/note_top.png',
     artTopW: 390,

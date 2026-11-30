@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="780" height="440" viewBox="0 0 780 440">
   <defs>
-    <radialGradient id="glow" cx="640" cy="20" r="560" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#BFD5F6" stop-opacity="0.95"/>
-      <stop offset="0.45" stop-color="#D5E3F9" stop-opacity="0.6"/>
-      <stop offset="1" stop-color="#E9F0FB" stop-opacity="0"/>
+    <radialGradient id="glow" cx="660" cy="0" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B7CFF5" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#D6E4FA" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#EAF1FC" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#EAF1FB"/>
+    <linearGradient id="w1" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#C9DBF8" stop-opacity="0.85"/>
     </linearGradient>
-    <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3A5EA8"/>
-      <stop offset="1" stop-color="#22386B"/>
+    <linearGradient id="w2" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#A9C4F0" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#9DBBEE" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#6F97E0" stop-opacity="0.55"/>
     </linearGradient>
+    <linearGradient id="w3" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#3D63B4" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#3D63B4" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#27447F" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D9B46A" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#D9B46A" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#E9CF93" stop-opacity="0.35"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="soft2" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
     <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#fff" stop-opacity="1"/>
-      <stop offset="0.7" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.62" stop-color="#fff" stop-opacity="1"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <mask id="m"><rect width="780" height="440" fill="url(#fade)"/></mask>
   </defs>
   <g mask="url(#m)">
     <rect width="780" height="440" fill="url(#glow)"/>
-    <!-- 부드러운 물결 한 겹 -->
-    <path d="M140 0 C300 90 470 40 780 190 L780 0 Z" fill="#FFFFFF" opacity="0.28"/>
-    <path d="M330 0 C450 70 600 60 780 120 L780 0 Z" fill="#AFC8F1" opacity="0.22"/>
-    <!-- 펼친 공책 -->
-    <g transform="translate(548 138) rotate(-17) scale(0.88)" opacity="0.8">
-      <!-- 아래 겹친 종이 두께 -->
-      <path d="M-150 14 L0 -6 L150 14 L150 96 L0 76 L-150 96 Z" fill="#8FA9D6" opacity="0.5" transform="translate(0 14)"/>
-      <path d="M-150 14 L0 -6 L150 14 L150 96 L0 76 L-150 96 Z" fill="#C7D6EE" transform="translate(0 7)"/>
-      <!-- 왼쪽 · 오른쪽 장 -->
-      <path d="M-150 -74 C-100 -92 -50 -92 0 -72 L0 76 C-50 58 -100 58 -150 74 Z" fill="url(#pg)" stroke="#B9CBE8" stroke-width="2"/>
-      <path d="M150 -74 C100 -92 50 -92 0 -72 L0 76 C50 58 100 58 150 74 Z" fill="url(#pg)" stroke="#B9CBE8" stroke-width="2"/>
-      <!-- 글줄 -->
-      <g stroke="#C9D7EE" stroke-width="2.4" stroke-linecap="round" opacity="0.9" fill="none">
-        <path d="M-128 -46 C-96 -58 -58 -58 -22 -46"/><path d="M-128 -22 C-96 -34 -58 -34 -22 -22"/><path d="M-128 2 C-96 -10 -58 -10 -22 2"/><path d="M-128 26 C-104 17 -84 15 -66 16"/>
-        <path d="M22 -46 C58 -58 96 -58 128 -46"/><path d="M22 -22 C58 -34 96 -34 128 -22"/><path d="M22 2 C58 -10 96 -10 128 2"/>
-      </g>
-      <!-- 가운데 접힌 그늘 -->
-      <path d="M0 -72 L0 76" stroke="#9FB6DD" stroke-width="2.5"/>
-      <path d="M0 -72 C14 -78 26 -80 40 -80 L40 66 C26 66 14 70 0 76 Z" fill="#DCE7F7" opacity="0.55"/>
-    </g>
-    <!-- 책갈피 끈 -->
-    <g transform="translate(612 -10) rotate(11) scale(0.88)" opacity="0.92">
-      <path d="M0 0 H44 V196 L22 172 L0 196 Z" fill="url(#rb)"/>
-      <path d="M0 0 H44 V196 L22 172 L0 196 Z" fill="none" stroke="#1C2F5A" stroke-opacity="0.35" stroke-width="1.5"/>
-      <path d="M6 4 V180" stroke="#6C8FD6" stroke-opacity="0.45" stroke-width="2"/>
-      <!-- 작은 금빛 잎 -->
-      <g transform="translate(22 128)" fill="#E3BE6A">
-        <path d="M0 14 V-6" stroke="#E3BE6A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-        <path d="M0 -2 C-9 -6 -11 -14 -8 -18 C-2 -15 1 -9 0 -2 Z"/><path d="M0 -2 C9 -6 11 -14 8 -18 C2 -15 -1 -9 0 -2 Z"/><path d="M0 -12 C-4 -18 -2 -24 0 -27 C2 -24 4 -18 0 -12 Z"/>
-      </g>
+    <!-- 겹겹이 흐르는 얇은 천 같은 물결 (뒤 → 앞) -->
+    <path d="M250 0 C420 30 560 150 780 120 L780 0 Z" fill="url(#w3)" filter="url(#soft)"/>
+    <path d="M90 0 C300 120 470 40 780 210 L780 60 C600 30 420 10 300 0 Z" fill="url(#w2)" filter="url(#soft)"/>
+    <path d="M0 40 C220 150 430 60 780 270 L780 170 C520 60 300 90 120 0 L0 0 Z" fill="url(#w1)" filter="url(#soft)"/>
+    <path d="M330 0 C470 60 620 60 780 20 L780 0 Z" fill="#2B4C8F" opacity="0.2" filter="url(#soft)"/>
+    <!-- 물결을 따라가는 가는 빛줄기 -->
+    <g fill="none" stroke-linecap="round" filter="url(#soft2)">
+      <path d="M120 2 C300 92 470 78 780 172" stroke="url(#hl)" stroke-width="2.2"/>
+      <path d="M40 46 C240 150 440 66 780 268" stroke="url(#hl)" stroke-width="1.6" opacity="0.8"/>
+      <path d="M300 0 C440 34 580 144 780 122" stroke="#5F87D6" stroke-opacity="0.35" stroke-width="1.2"/>
+      <path d="M200 0 C380 90 540 60 780 150" stroke="url(#gold)" stroke-width="1.3"/>
     </g>
   </g>
 </svg>
