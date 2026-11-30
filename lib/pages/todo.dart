@@ -56,13 +56,36 @@ class _TodoPageState extends State<TodoPage> {
       );
 }
 
+/// 할 일 칸을 눌렀을 때. 끝냄으로 바뀌면 아래에 「되돌리기」를 4초 띄운다
+/// (대표님 11-30: 잘못 눌러도 끝낸 걸로 사라져 버림)
+void tapTodo(BuildContext context, Todo t) {
+  store.toggleTodo(t);
+  final m = ScaffoldMessenger.maybeOf(context);
+  if (m == null) return;
+  m.hideCurrentSnackBar();
+  if (!t.done) return;
+  m.showSnackBar(SnackBar(
+    content: Text(tr('끝냈어요 · {0}', [t.text]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: kOnInk)),
+    duration: const Duration(seconds: 4),
+    margin: const EdgeInsets.fromLTRB(20, 0, 70, 20),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    action: SnackBarAction(
+      label: tr('되돌리기'),
+      textColor: kOnInk,
+      onPressed: () {
+        if (t.done) store.toggleTodo(t);
+      },
+    ),
+  ));
+}
+
 class _TodoRow extends StatelessWidget {
   final Todo t;
   const _TodoRow(this.t);
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
-          onTap: () => store.toggleTodo(t),
+          onTap: () => tapTodo(context, t),
           behavior: HitTestBehavior.opaque,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 12, 14, 12),

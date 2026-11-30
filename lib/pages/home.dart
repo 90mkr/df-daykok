@@ -132,7 +132,7 @@ class _HomePageState extends State<HomePage> {
                 for (final t in open.take(3))
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
-                      onTap: () => store.toggleTodo(t),
+                      onTap: () => tapTodo(context, t),
                       behavior: HitTestBehavior.opaque,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),

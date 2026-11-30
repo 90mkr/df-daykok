@@ -63,6 +63,7 @@ const _en = <String, String>{
   '고른 파일의 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?': "This replaces everything here with the file you picked.\nContinue?",
   '글로 복사': "Copy as text",
   '복사한 글로 가져오기': "Import copied text",
+  '끝냈어요 · {0}': 'Done · {0}',
   // 일정으로 나누기
   '일정으로 나누기': "Split into plans",
   '여러 날 일정 붙여 넣기': "Paste several days",
