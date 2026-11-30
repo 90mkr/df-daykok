@@ -10,6 +10,30 @@ class Voice {
 
   static bool get listening => _stt.isListening;
 
+  static final _found = <String, String>{};
+
+  /// 앱 언어로 받아 적을 음성 인식 언어 이름.
+  /// 휴대폰마다 이름 모양이 달라(ko_KR · ko-KR) 맞지 않으면 휴대폰 기본 언어(영어일 수 있음)로 받아 적힌다 (대표님 11-30: 말로 하니 영어로 들어감).
+  /// 그래서 휴대폰이 가진 목록에서 직접 찾아 그 이름을 그대로 넘긴다.
+  static Future<String> _locale() async {
+    final want = isKo ? 'ko' : 'en';
+    final hit = _found[want];
+    if (hit != null) return hit;
+    var id = isKo ? 'ko_KR' : 'en_US';
+    try {
+      final list = await _stt.locales();
+      String norm(String v) => v.toLowerCase().replaceAll('-', '_');
+      final exact = list.where((l) => norm(l.localeId) == norm(id));
+      final same = list.where((l) => norm(l.localeId) == want || norm(l.localeId).startsWith('${want}_'));
+      if (exact.isNotEmpty) {
+        id = exact.first.localeId;
+      } else if (same.isNotEmpty) {
+        id = same.first.localeId;
+      }
+    } catch (_) {}
+    return _found[want] = id;
+  }
+
   /// 듣기 시작. 쓸 수 없는 기기면 false.
   static Future<bool> start({required void Function(String words) onWords, required void Function() onStop}) async {
     try {
@@ -23,7 +47,7 @@ class Voice {
         );
       }
       if (!_ready) return false;
-      await _stt.listen(onResult: (r) => onWords(r.recognizedWords), localeId: isKo ? 'ko_KR' : 'en_US');
+      await _stt.listen(onResult: (r) => onWords(r.recognizedWords), localeId: await _locale());
       return true;
     } catch (_) {
       return false;
