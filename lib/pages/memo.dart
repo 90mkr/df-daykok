@@ -213,6 +213,14 @@ class _Group extends StatelessWidget {
       );
 }
 
+// 붙임쪽지 색 — 연한 아이보리 (모든 테마에서 같은 색)
+const _notePaper = Color(0xFFFFF8DE);
+const _noteLine = Color(0xFFEADFB4); // 테두리
+const _noteFold = Color(0xFFEBDDA6); // 접힌 귀
+const _noteTape = Color(0x33B79B4A); // 테이프 (비치는 누런 빛)
+const _noteInk = Color(0xFF2A2924); // 글자
+const _noteSub = Color(0xFF93895F); // 시각 · X
+
 /// 붙임쪽지 한 장 (대표님 11-30: 메모는 종이를 붙여 둔 느낌으로 — 다른 화면과 구분되게).
 /// 색은 아주 옅은 회색 한 가지(테마 글자색을 종이색에 살짝 섞은 것)라 어느 테마에서나 같이 쓴다.
 class _Note extends StatelessWidget {
@@ -231,8 +239,9 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 종이색: 글자색을 조금 더 섞어 바탕과 구분되게 + 1px 선 + 그림자 (대표님 11-30: 바탕과 표가 너무 안 남)
-    final paper = Color.alphaBlend(kInk.withValues(alpha: 0.085), kField);
+    // 종이색: 연한 아이보리 한 가지 — 테마와 상관없이 늘 같은 색 (대표님 11-30: 회색은 칙칙함, 붙임쪽지는 원래 노란 기)
+    // 어두운 테마에서도 종이가 밝으므로 글자색도 테마를 따르지 않고 여기서 정한다
+    const paper = _notePaper;
     final hasAtt = m.atts.isNotEmpty;
     final text = m.text.trim();
     return GestureDetector(
@@ -246,11 +255,11 @@ class _Note extends StatelessWidget {
           decoration: BoxDecoration(
             color: paper,
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: kInk.withValues(alpha: 0.11), width: 1),
+            border: Border.all(color: _noteLine, width: 1),
             boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.13), blurRadius: 12, offset: Offset.zero)],
           ),
           child: CustomPaint(
-            painter: _Fold(Color.alphaBlend(kInk.withValues(alpha: 0.2), kField), kPaper),
+            painter: _Fold(_noteFold, kPaper),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 16, 30, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -259,13 +268,13 @@ class _Note extends StatelessWidget {
                   const SizedBox(height: 8),
                 ],
                 if (text.isNotEmpty)
-                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))
+                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3))
                 else if (!hasAtt)
-                  Text(m.title, style: TextStyle(fontSize: 13, color: kMute)),
+                  Text(m.title, style: const TextStyle(fontSize: 13, color: _noteSub)),
                 const SizedBox(height: 7),
                 Row(children: [
-                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 10.5, color: kSub, letterSpacing: -0.2)),
-                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: TextStyle(fontSize: 10.5, color: kSub)),
+                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: const TextStyle(fontSize: 10.5, color: _noteSub, letterSpacing: -0.2)),
+                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: const TextStyle(fontSize: 10.5, color: _noteSub)),
                 ]),
               ]),
             ),
@@ -277,7 +286,7 @@ class _Note extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 44, height: 12, decoration: BoxDecoration(color: kInk.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(1.5))),
+            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 44, height: 12, decoration: BoxDecoration(color: _noteTape, borderRadius: BorderRadius.circular(1.5))),
           ),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)
@@ -287,7 +296,7 @@ class _Note extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _remove(context),
             behavior: HitTestBehavior.opaque,
-            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: Icon(Icons.close_rounded, size: 15, color: kSub)),
+            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: const Icon(Icons.close_rounded, size: 15, color: _noteSub)),
           ),
         ),
       ]),
