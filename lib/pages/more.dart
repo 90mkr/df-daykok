@@ -1,9 +1,13 @@
 // 더 보기 — 앱 안내 · 전체 내보내기/가져오기 (지금은 이 기기에만 저장되므로 옮길 길을 둔다)
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../core/att.dart';
 import '../core/feature.dart';
 import '../core/icons.dart';
 import '../core/notes.dart';
@@ -24,6 +28,49 @@ class _More extends StatefulWidget {
 
 class _MoreState extends State<_More> {
 
+  bool _busy = false;
+
+  /// 내보내기: 적어 둔 것 전체 + 사진·필기·로고를 파일 하나로 묶어 공유 창에 넘긴다 (대표님 11-30).
+  /// 거기서 「내 파일에 저장」·카톡·메일·드라이브를 고른다. 잠금을 쓰는 중이면 비밀번호를 먼저 묻는다.
+  Future<void> _export(BuildContext context) async {
+    if (_busy) return;
+    if (store.hasPin && !await askPin(context)) return;
+    _busy = true;
+    try {
+      final j = Map<String, dynamic>.from(store.dump());
+      final atts = <String, String>{};
+      for (final id in store.allAtts()) {
+        final b = await getAtt(id);
+        if (b != null) atts[id] = base64Encode(b);
+      }
+      j['atts'] = atts;
+      final now = DateTime.now();
+      final name = 'moabiz_${now.year}-${two(now.month)}-${two(now.day)}.json';
+      final bytes = Uint8List.fromList(utf8.encode(jsonEncode(j)));
+      await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
+    } catch (_) {
+      if (context.mounted) toast(context, tr('내보내지 못했어요'));
+    }
+    _busy = false;
+  }
+
+  /// 가져오기: 내보낸 파일을 골라 되살린다 (지금 내용은 모두 바뀐다)
+  Future<void> _importFile(BuildContext context) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final f = await fs.openFile();
+      if (f != null && context.mounted) {
+        final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
+        if (context.mounted) await _apply(context, text, tr('고른 파일의 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?'));
+      }
+    } catch (_) {
+      if (context.mounted) toast(context, tr('파일을 열지 못했어요'));
+    }
+    _busy = false;
+  }
+
+  /// 예전 방식: 복사해 둔 글로 가져오기
   Future<void> _import(BuildContext context) async {
     final d = await Clipboard.getData('text/plain');
     final text = d?.text ?? '';
@@ -32,11 +79,32 @@ class _MoreState extends State<_More> {
       toast(context, tr('복사해 둔 내용이 없어요'));
       return;
     }
-    if (!await confirm(context, tr('복사해 둔 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?'), yes: tr('바꾸기'))) return;
+    await _apply(context, text, tr('복사해 둔 자료로 지금 내용을 모두 바꿉니다.\n계속할까요?'));
+  }
+
+  Future<void> _apply(BuildContext context, String text, String ask) async {
+    Map<String, dynamic>? j;
+    try {
+      j = Map<String, dynamic>.from(jsonDecode(text.trim()) as Map);
+    } catch (_) {}
+    if (j == null || j['app'] != 'daykok') {
+      toast(context, tr('모아비즈에서 내보낸 자료가 아니에요'));
+      return;
+    }
+    if (!await confirm(context, ask, yes: tr('바꾸기'))) return;
+    // 그림부터 되살린다 (이름 그대로)
+    final atts = j['atts'];
+    if (atts is Map) {
+      for (final e in atts.entries) {
+        try {
+          await setAtt('${e.key}', base64Decode('${e.value}'));
+        } catch (_) {}
+      }
+    }
     final ok = store.restore(text);
     if (!context.mounted) return;
     Navigator.pop(context);
-    toast(context, ok ? tr('가져왔어요') : tr('데이콕에서 내보낸 자료가 아니에요'));
+    toast(context, ok ? tr('가져왔어요') : tr('모아비즈에서 내보낸 자료가 아니에요'));
   }
 
   @override
@@ -66,7 +134,7 @@ class _MoreState extends State<_More> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(top: 1), child: Icon(Icons.info_outline_rounded, size: 17, color: kSub)),
           const SizedBox(width: 9),
-          Expanded(child: Text(ka(tr('지금은 적은 내용이 이 기기 안에만 저장됩니다. 내보내기는 글 전체를 복사하고, 가져오기는 복사해 둔 글을 다시 넣습니다. 사진·필기는 따라가지 않아요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300))),
+          Expanded(child: Text(ka(tr('지금은 적은 내용이 이 기기 안에만 저장됩니다. 폰을 바꾸거나 앱을 지우기 전에 맨 아래 「내보내기」로 파일을 받아 두세요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300))),
         ]),
       ),
       const SizedBox(height: 22),
@@ -276,9 +344,17 @@ class _MoreState extends State<_More> {
       ),
       const SizedBox(height: 18),
       Row(children: [
-        Expanded(child: _IoBtn(Icons.file_download_outlined, tr('내보내기'), false, () => copyText(context, jsonEncode(store.dump()), tr('전체 자료를 복사했어요')))),
+        Expanded(child: _IoBtn(Icons.file_download_outlined, tr('내보내기'), false, () => _export(context))),
         const SizedBox(width: 10),
-        Expanded(child: _IoBtn(Icons.file_upload_outlined, tr('가져오기'), true, () => _import(context))),
+        Expanded(child: _IoBtn(Icons.file_upload_outlined, tr('가져오기'), true, () => _importFile(context))),
+      ]),
+      const SizedBox(height: 8),
+      Text(ka(tr('내보내기는 적어 둔 것과 사진을 파일 하나로 묶어 저장하거나 보냅니다. 가져오기는 그 파일을 골라 되살립니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+      // 예전 방식 (글로 복사해 옮기기)
+      Row(children: [
+        GestureDetector(onTap: () => copyText(context, jsonEncode(store.dump()), tr('전체 자료를 복사했어요')), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('글로 복사'), style: TextStyle(fontSize: 12, color: kSub)))),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text('·', style: TextStyle(fontSize: 12, color: kMute))),
+        GestureDetector(onTap: () => _import(context), behavior: HitTestBehavior.opaque, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('복사한 글로 가져오기'), style: TextStyle(fontSize: 12, color: kSub)))),
       ]),
     ]);
   }

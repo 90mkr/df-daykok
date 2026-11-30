@@ -19,6 +19,13 @@ Future<String?> putAtt(Uint8List bytes, String kind) async {
   return id;
 }
 
+/// 이름을 그대로 두고 저장 (내보낸 파일을 가져올 때)
+Future<bool> setAtt(String id, Uint8List bytes) async {
+  if (!await saveBlob(id, bytes)) return false;
+  _mem[id] = bytes;
+  return true;
+}
+
 Future<Uint8List?> getAtt(String id) async {
   final m = _mem[id];
   if (m != null) return m;

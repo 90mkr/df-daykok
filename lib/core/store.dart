@@ -590,6 +590,13 @@ class Store extends ChangeNotifier {
       ..addAll(al);
   }
 
+  /// 붙여 둔 그림 이름 모두 (메모·일기의 사진·필기, 명함 로고)
+  List<String> allAtts() => {
+        for (final m in memos) ...m.atts,
+        for (final d in diaries) ...d.atts,
+        if (card.logo.isNotEmpty) card.logo,
+      }.toList();
+
   Map<String, dynamic> dump() => {
         'app': 'daykok',
         'v': 1,
