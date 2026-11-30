@@ -154,11 +154,15 @@ const kSkins = <Skin>[
     soft: Color(0xFFE6EFF3),
     off: Color(0xFFD3DFE5),
     cover: Color(0xFFE3EDF1),
-    tab: Color(0xFFDCEBF1),
-    tabFg: Color(0xFF2E6680),
+    // 꺼진 탭이 바닥색과 같아 안 보였음(대표님 12-01) → 한 단계 짙은 하늘빛 + 테두리 + 그림자로 탭답게
+    tab: Color(0xFFC3DCE7),
+    tabFg: Color(0xFF24576E),
     tabOn: Color(0xFF2E7FA0),
     tabOnFg: Color(0xFFFFFFFF),
+    tabLine: Color(0xFFA9C9D7),
+    tabShadow: true,
     shadow: Color(0xFF1E4050),
+    chip: Color(0xFF4A8CAA),
     sendFill: true,
   ),
   // 가죽 다이어리 (대표님 11-29 그림 기준): 갈색 가죽 겉장 + 크림색 종이 + 바느질한 가죽 탭
@@ -173,7 +177,7 @@ const kSkins = <Skin>[
     lineDark: Color(0xFFD8C3A3),
     accent: Color(0xFF3D6A8A),
     // 머리 이름 칸은 파랑이 따로 놀아 가죽 갈색으로 (대표님 11-30)
-    chip: Color(0xFF8A5A3C),
+    chip: Color(0xFFA67F63),
     red: Color(0xFFC4412E),
     paper: Color(0xFFFBF3E4),
     field: Color(0xFFFEF9EF),

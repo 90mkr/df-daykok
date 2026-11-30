@@ -506,6 +506,9 @@ class Store extends ChangeNotifier {
       planLead = _sp!.getInt('dk_planlead') ?? 60;
       annivLead = _sp!.getInt('dk_annivlead') ?? 3;
       _pin = _sp!.getString('dk_pin') ?? '';
+      _rcode = _sp!.getString('dk_rcode') ?? '';
+      lastBackup = _sp!.getInt('dk_lastbak') ?? 0;
+      backupSnooze = _sp!.getInt('dk_baksnooze') ?? 0;
       lockAll = _sp!.getBool('dk_lockall') ?? false;
       lockIds = _sp!.getStringList('dk_locks') ?? [];
       final tl = _sp!.getStringList('dk_tabs');
@@ -600,6 +603,7 @@ class Store extends ChangeNotifier {
   Map<String, dynamic> dump() => {
         'app': 'daykok',
         'v': 1,
+        'at': DateTime.now().millisecondsSinceEpoch,
         'memos': [for (final e in memos) e.toJson()],
         'todos': [for (final e in todos) e.toJson()],
         'plans': [for (final e in plans) e.toJson()],
@@ -614,6 +618,47 @@ class Store extends ChangeNotifier {
         'fixeds': [for (final e in fixeds) e.toJson()],
         'moneySet': {'cur': curCode, 'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
       };
+
+  // ── 백업 (대표님 11-30: 이 앱은 자료 저장·복구가 가장 중요)
+  int lastBackup = 0; // 마지막으로 백업 파일을 만든 때 (ms)
+  int backupSnooze = 0; // 홈의 「백업하세요」 줄을 이때까지 숨김 (ms)
+
+  /// 적어 둔 것이 몇 건인가 (백업 권유·미리 보기에 쓴다)
+  int get itemCount => memos.length + todos.length + plans.length + diaries.length + moneys.length + annivs.length + shelves.fold<int>(0, (n, s) => n + s.items.length);
+
+  void markBackup() {
+    lastBackup = DateTime.now().millisecondsSinceEpoch;
+    try {
+      _sp?.setInt('dk_lastbak', lastBackup);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void snoozeBackup(int days) {
+    backupSnooze = DateTime.now().add(Duration(days: days)).millisecondsSinceEpoch;
+    try {
+      _sp?.setInt('dk_baksnooze', backupSnooze);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  /// 홈에 「백업하세요」를 띄울 때인가: 적은 것이 5건 이상이고, 7일 넘게(또는 한 번도) 백업을 안 했을 때
+  bool get needBackup {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now < backupSnooze || itemCount < 5) return false;
+    return lastBackup == 0 || now - lastBackup > const Duration(days: 7).inMilliseconds;
+  }
+
+  /// 복구 직전의 자료를 이 기기에 한 벌 남겨 둔다 (잘못 복구했을 때 되돌리기)
+  void keepSafety() {
+    try {
+      _sp?.setString('dk_safety', jsonEncode(dump()));
+      _sp?.setInt('dk_safetyat', DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  String? get safety => _sp?.getString('dk_safety');
+  int get safetyAt => _sp?.getInt('dk_safetyat') ?? 0;
 
   /// 내보낸 글을 다시 넣기. 모양이 맞지 않으면 false (기존 자료는 그대로)
   bool restore(String text) {
@@ -643,6 +688,7 @@ class Store extends ChangeNotifier {
 
   // ── 잠금 (대표님 11-29): 비밀번호 네 자리. 앱 전체, 또는 기능별(일기처럼 남이 보면 곤란한 것).
   String _pin = ''; // 비밀번호를 그대로 두지 않고 섞은 값만 둔다
+  String _rcode = ''; // 복구 코드도 섞은 값만 (비밀번호를 잊었을 때 푸는 열쇠 — 대표님 11-30)
   bool lockAll = false;
   List<String> lockIds = [];
   bool _openAll = false; // 이번에 푼 것 (앱을 내려놓으면 다시 잠김)
@@ -658,6 +704,16 @@ class Store extends ChangeNotifier {
   }
 
   bool checkPin(String pin) => hasPin && _mix(pin) == _pin;
+
+  static String _norm(String code) => code.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  bool get hasRecovery => _rcode.isNotEmpty;
+  bool checkRecovery(String code) => hasRecovery && _mix('rc:${_norm(code)}') == _rcode;
+  void setRecovery(String code) {
+    _rcode = _mix('rc:${_norm(code)}');
+    try {
+      _sp?.setString('dk_rcode', _rcode);
+    } catch (_) {}
+  }
 
   void _saveLock() {
     try {
@@ -676,6 +732,10 @@ class Store extends ChangeNotifier {
 
   void clearPin() {
     _pin = '';
+    _rcode = '';
+    try {
+      _sp?.remove('dk_rcode');
+    } catch (_) {}
     lockAll = false;
     lockIds = [];
     _saveLock();

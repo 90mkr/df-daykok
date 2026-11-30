@@ -7,6 +7,7 @@ import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import '../core/weather.dart';
+import 'backup.dart';
 import 'cal.dart';
 import 'memo.dart';
 import 'months.dart';
@@ -106,6 +107,8 @@ class _HomePageState extends State<HomePage> {
                 ]),
               ),
               SizedBox(height: !wxOn && gSkin.bandFrom != null ? 22 : 6),
+              // 7일 넘게 백업을 안 했으면 한 줄로 알림 (대표님 11-30)
+              if (store.needBackup) const BackupNudge(),
               // ── 묶음마다 상자 하나씩 (대표님 11-30: 줄줄이 이어져 구분이 안 됨 → 구획 정리)
               // 오늘: 오늘 일정과 오늘인 기념일만
               _Zone(children: [
@@ -302,8 +305,9 @@ class _ZoneHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 이름 칸: 보내기 단추 색(테마의 파랑)을 70% 로 옅게 — 짙은 색은 그것만 보여서 (대표님 11-30)
-    final chip = Color.alphaBlend((gSkin.chip ?? kBlue).withValues(alpha: 0.7), kField);
-    final on = ThemeData.estimateBrightnessForColor(chip) == Brightness.dark ? Colors.white : kInk;
+    // 테마가 정한 색이 있으면 그대로, 없으면 강조색을 옅게. 글자는 늘 흰색 (대표님 12-01: 어두운 칸에 검은 글자였음)
+    final chip = gSkin.chip ?? Color.alphaBlend(kBlue.withValues(alpha: 0.7), kField);
+    const on = Colors.white;
     return Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Container(
