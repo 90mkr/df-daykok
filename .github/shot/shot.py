@@ -165,7 +165,6 @@ with sync_playwright() as p:
     shot(b, "phone_m_가계부_설정", 390, 844, "all=1&tab=money&demo=moneyset", after=catsheet)
     shot(b, "phone_m_가계부_고정", 390, 844, "all=1&tab=money&demo=fixed")
     shot(b, "phone_m_가계부_고치기", 390, 844, "all=1&tab=money&demo=moneyedit")
-    shot(b, "phone_m_가계부_예산_검정", 390, 844, "all=1&tab=money&demo=budget&skin=noir")
     shot(b, "phone_m_가계부_영어", 390, 844, "all=1&tab=money&lang=en", after=None)
     shot(b, "phone_m_살것_가죽", 390, 844, "all=1&tab=shop&skin=leather")
     shot(b, "phone_m_홈_전체탭", 390, 844, "all=1&tab=home")
@@ -181,7 +180,6 @@ with sync_playwright() as p:
     shot(b, "phone_n_홈아이콘", 390, 844, "tab=home&icons=shop,money,dday,alarm,diary", after=place)
     shot(b, "phone_n_아이콘으로_연_가계부", 390, 844, "tab=home&icons=shop,money,dday&demo=money")
     shot(b, "phone_n_홈아이콘_가죽_영어", 390, 844, "tab=home&icons=shop,money,dday,alarm,diary&skin=leather&lang=en")
-    shot(b, "phone_n_홈아이콘_검정", 390, 844, "tab=home&icons=shop,money,dday&skin=noir", after=None)
 
     def unlock(pg):
         for xy in [(95, 470), (195, 470), (295, 470), (95, 532)]:
@@ -193,7 +191,6 @@ with sync_playwright() as p:
     shot(b, "phone_p_전체잠금", 390, 844, "tab=home&pin=1234&lock=all", after=unlock)
     shot(b, "phone_p_일기잠금", 390, 844, "all=1&tab=diary&pin=1234&lock=diary,money")
     shot(b, "phone_p_일기잠금_홈", 390, 844, "all=1&tab=home&pin=1234&lock=diary,money,memo")
-    shot(b, "phone_p_잠금_검정", 390, 844, "all=1&tab=money&pin=1234&lock=money&skin=noir")
 
     def lockset(pg):
         pg.mouse.click(390 - 28, 844 - 43)
@@ -217,18 +214,15 @@ with sync_playwright() as p:
     # 홈 새 배치 · 접는 폰 폭 · 여러 달 달력 · 음성 안내
     shot(b, "phone_u_홈_아이콘", 390, 844, "tab=home&icons=shop,dday,alarm,card,diary,money")
     shot(b, "phone_u_홈_긴", 390, 1500, "tab=home&icons=shop,dday,alarm,card,diary,money")
-    shot(b, "phone_u_홈_긴_검정", 390, 1500, "tab=home&skin=noir")
     shot(b, "phone_u_홈_긴_가죽", 390, 1500, "tab=home&skin=leather")
     shot(b, "phone_u_홈_폴드", 344, 882, "tab=home&icons=shop,dday,alarm,card,diary")
     shot(b, "phone_u_달력창", 390, 844, "tab=home&demo=months")
-    shot(b, "phone_u_달력창_검정", 390, 844, "tab=home&demo=months&skin=noir")
     shot(b, "phone_u_달력창_영어", 390, 844, "tab=home&demo=months&lang=en")
     shot(b, "phone_u_음성설정", 390, 844, "tab=home&demo=voice&voice=1")
     shot(b, "phone_w_메모쪽지", 390, 844, "tab=memo")
     shot(b, "tab_w_메모쪽지", 820, 1100, "tab=memo")
     shot(b, "phone_w_메모쪽지_노트", 390, 844, "tab=memo&skin=note")
     shot(b, "phone_w_메모쪽지_가죽", 390, 844, "tab=memo&skin=leather")
-    shot(b, "phone_w_메모쪽지_검정", 390, 844, "tab=memo&skin=noir")
     shot(b, "phone_w_메모쪽지_폴드", 344, 882, "tab=memo")
     shot(b, "phone_v_나누기", 390, 844, "tab=cal&demo=split")
     shot(b, "phone_v_나누기_빈", 390, 844, "tab=cal&demo=split0")
@@ -239,7 +233,6 @@ with sync_playwright() as p:
     shot(b, "phone_x_기본글자_입출금", 390, 844, "all=1&tab=money")
     shot(b, "phone_y_설정", 390, 1500, "tab=home&demo=more&icons=shop,money,card,dday,alarm")
     shot(b, "phone_y_설정_노트", 390, 1500, "tab=home&demo=more&skin=note&icons=shop,money")
-    shot(b, "phone_y_설정_검정", 390, 1500, "tab=home&demo=more&skin=noir")
     shot(b, "phone_y_설정_영어", 390, 1500, "tab=home&demo=more&lang=en")
     shot(b, "phone_y_설정_폴드", 344, 1400, "tab=home&demo=more")
     shot(b, "phone_z_노트_홈", 390, 1100, "tab=home&skin=note&icons=shop,money,card,dday,alarm")
@@ -249,7 +242,6 @@ with sync_playwright() as p:
     shot(b, "phone_z_기본_홈", 390, 1100, "tab=home")
     shot(b, "phone_s_알림설정", 390, 844, "all=1&tab=home&demo=notes")
     shot(b, "phone_s_알림설정_영어", 390, 844, "all=1&tab=home&demo=notes&lang=en")
-    shot(b, "phone_s_알림설정_검정", 390, 844, "all=1&tab=home&demo=notes&skin=noir")
     shot(b, "phone_r_명함_영어", 390, 844, "all=1&tab=card&card=1&lang=en")
     shot(b, "phone_r_가계부_달러", 390, 844, "all=1&tab=money&cur=USD&lang=en", after=None)
     shot(b, "phone_r_가계부_유로", 390, 844, "all=1&tab=money&cur=EUR&lang=en", after=None)
