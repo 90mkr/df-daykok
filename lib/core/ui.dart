@@ -281,7 +281,8 @@ class _QuickInputState extends State<QuickInput> {
               contentPadding: const EdgeInsets.symmetric(vertical: 11),
               hintText: _hear ? tr('듣고 있어요… 말씀하세요') : widget.hint,
               hintMaxLines: 1,
-              hintStyle: TextStyle(color: _hear ? kRed : kMute, fontWeight: FontWeight.w300),
+              // 안내 글은 적는 글의 70% 크기로 (대표님 11-30)
+              hintStyle: TextStyle(fontSize: 10.5, height: 15 * 1.45 / 10.5, color: _hear ? kRed : kMute, fontWeight: FontWeight.w300),
             ),
           ),
         ),
