@@ -60,6 +60,7 @@ class Skin {
   final bool ribbonStar; // 책갈피에 별
   final bool rings; // 왼쪽 스프링 고리
   final bool secChip; // 묶음 제목을 옅은 상자에
+  final bool sendFill; // 적는 칸의 보내기 단추를 늘 강조색으로 채움
   final Color? secInk; // 묶음 제목 글자 색
   final bool wave; // 종이 아래 물결 + 금빛 선
   final double artFade; // 종이 위·아래 그림의 진하기 (글과 겹치므로 아주 옅게 — 대표님 11-29)
@@ -118,6 +119,7 @@ class Skin {
     this.ribbonStar = false,
     this.rings = false,
     this.secChip = false,
+    this.sendFill = false,
     this.secInk,
     this.wave = false,
     this.artFade = 0.22,
@@ -273,7 +275,7 @@ const kSkins = <Skin>[
     lineDark: Color(0xFFCDD4DF),
     accent: Color(0xFF2F74D0),
     red: Color(0xFFE5343C),
-    paper: Color(0xFFFDFDFE),
+    paper: Color(0xFFF5F8FD), // 종이는 아주 옅은 하늘빛 — 흰 상자가 떠 보이게 (대표님 시안 11-30)
     field: Color(0xFFFFFFFF),
     soft: Color(0xFFDCE9FB),
     off: Color(0xFFD2DAE6),
@@ -296,6 +298,12 @@ const kSkins = <Skin>[
     edge1: Color(0xFFEDEFF3),
     edge2: Color(0xFFDADFE7),
     secChip: true,
+    // 대표님 시안(11-30: 너무 밋밋함): 종이 위쪽에 옅은 하늘빛 번짐 + 펼친 공책과 남색 책갈피 그림, 보내기 단추는 파랗게
+    // 그림은 직접 그린 것(tool/art/note_top.svg → assets/skin/note_top.png). 이미 옅게 그려 두어 그대로 얹는다.
+    artTop: 'assets/skin/note_top.png',
+    artTopW: 390,
+    artFade: 1.0,
+    sendFill: true,
   ),
   // 검정·금 (대표님 11-29 그림 기준): 검은 종이 + 흰 글자 + 금색 강조·책갈피 + 아래 금빛 물결
   Skin(

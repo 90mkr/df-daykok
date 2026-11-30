@@ -48,7 +48,8 @@ class _HomePageState extends State<HomePage> {
               // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: headInk(context))),
-                const SizedBox(width: 12),
+                // 큰 날짜와 연·요일 사이 가는 세로줄 (대표님 시안 11-30)
+                Container(width: 1, height: 38, margin: const EdgeInsets.fromLTRB(12, 0, 12, 8), color: headSub(context).withValues(alpha: 0.28)),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -264,7 +265,13 @@ class _Zone extends StatelessWidget {
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.fromLTRB(12, 11, 14, 7),
         decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: children),
+        // 머리 아래 줄들 사이에 가는 줄을 넣는다 (대표님 시안 11-30)
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i >= 2) Padding(padding: const EdgeInsets.only(left: 2), child: Divider(height: 1, thickness: 1, color: kLine.withValues(alpha: 0.7))),
+            children[i],
+          ],
+        ]),
       );
 }
 
