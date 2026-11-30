@@ -5,6 +5,7 @@ import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'split.dart';
 
 class CalPage extends StatefulWidget {
   const CalPage({super.key});
@@ -174,9 +175,23 @@ class _CalPageState extends State<CalPage> {
                   ),
                 ),
                 onSubmit: (t) {
+                  // 여러 날 일정이 적힌 글이면 나눠서 넣을지 미리 보여 준다
+                  if (splitPlans(t, DateTime.now()).length >= 2) {
+                    openSheet(context, SplitSheet(text: t));
+                    return;
+                  }
                   store.addPlan(t, selKey, _time);
                   setState(() => _time = '');
                 },
+              ),
+              // 여러 날 일정을 한 번에 (대표님 11-30)
+              Align(
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  onTap: () => openSheet(context, const SplitSheet()),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(padding: const EdgeInsets.fromLTRB(10, 9, 2, 4), child: Text('${tr('여러 날 일정 붙여 넣기')}  ›', style: TextStyle(fontSize: 12, color: kSub))),
+                ),
               ),
               const SizedBox(height: 8),
               if (plans.isEmpty && memos.isEmpty && anns.isEmpty) Empty(tr('이 날은 비어 있어요.')),

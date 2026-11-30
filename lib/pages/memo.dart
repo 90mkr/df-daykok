@@ -9,6 +9,7 @@ import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'split.dart';
 import 'draw.dart';
 
 /// 사진 한 장 고르기 (찍기 / 앨범). 긴 변 1600 으로 줄여 받는다.
@@ -385,6 +386,8 @@ class _MemoSheetState extends State<MemoSheet> {
             }),
             Act(Icons.check_box_outlined, tr('할 일로'), onTap: _toTodo),
             Act(Icons.calendar_today_outlined, tr('일정으로'), onTap: _toPlan),
+            // 여러 날 일정이 적힌 메모면 날짜별로 나눠 넣는다 (메모는 그대로 둔다)
+            if (store.uses('cal') && splitPlans(_text, DateTime.now()).length >= 2) Act(Icons.call_split_rounded, tr('일정으로 나누기'), on: true, onTap: () => openSheet(context, SplitSheet(text: _text))),
             Act(Icons.folder_outlined, tr('보관함으로'), onTap: _toKeep),
             if (_text.isNotEmpty) Act(Icons.copy_rounded, tr('복사'), onTap: () => copyText(context, _text)),
             // 듣기: 음성 안내를 켠 사람만. 잠근 메모는 읽지 않는다

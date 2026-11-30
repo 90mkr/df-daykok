@@ -12,6 +12,7 @@ import 'memo.dart';
 import 'months.dart';
 import 'todo.dart';
 import 'shop.dart';
+import 'split.dart';
 import 'weather.dart';
 
 class HomePage extends StatefulWidget {
@@ -158,6 +159,12 @@ class _HomePageState extends State<HomePage> {
                 if (buy != null && store.uses('shop')) {
                   store.addShop(buy);
                   toast(context, tr('살 것에 적었어요'));
+                  return;
+                }
+                // 여러 날 일정이 적힌 글이면 메모로 두되, 일정으로 나눌지 바로 보여 준다
+                if (store.uses('cal') && splitPlans(t, DateTime.now()).length >= 2) {
+                  store.addMemo(t);
+                  openSheet(context, SplitSheet(text: t));
                   return;
                 }
                 store.addMemo(t);
