@@ -104,8 +104,8 @@ class SheetBody extends StatelessWidget {
       );
 }
 
-/// 창 안 글 칸
-class Field extends StatelessWidget {
+/// 창 안 글 칸. 여러 줄 적는 칸(내용·일기 등)에는 오른쪽 위에 마이크가 붙어 말로 적을 수 있다 (대표님 11-30: 이런 데도 마이크)
+class Field extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
   final int minLines;
@@ -115,18 +115,85 @@ class Field extends StatelessWidget {
   final bool number; // 숫자 자판
   const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false, this.number = false});
   @override
+  State<Field> createState() => _FieldState();
+}
+
+class _FieldState extends State<Field> {
+  bool _hear = false;
+  String _before = '';
+
+  bool get _voice => widget.maxLines != 1 && !widget.number;
+
+  Future<void> _mic() async {
+    final c = widget.controller;
+    if (_hear) {
+      await Voice.stop();
+      if (mounted) setState(() => _hear = false);
+      return;
+    }
+    _before = c.text.trimRight();
+    setState(() => _hear = true);
+    final ok = await Voice.start(
+      onWords: (w) {
+        if (!mounted) return;
+        final t = _before.isEmpty ? w : '$_before $w';
+        c.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+      },
+      onStop: () {
+        if (mounted && _hear) setState(() => _hear = false);
+      },
+    );
+    if (!ok && mounted) {
+      setState(() => _hear = false);
+      toast(context, tr('이 기기에서는 말로 적기를 쓸 수 없어요'));
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_hear) Voice.stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLineDark, width: 1)),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        child: TextField(
-          controller: controller,
-          autofocus: autofocus,
-          minLines: minLines,
-          maxLines: maxLines,
-          keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : (maxLines == 1 ? TextInputType.text : TextInputType.multiline),
-          style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
-          decoration: InputDecoration(border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12), hintText: hint, hintStyle: TextStyle(color: kMute, fontWeight: FontWeight.w400)),
-        ),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: _hear ? kRed : kLineDark, width: 1)),
+        padding: EdgeInsets.fromLTRB(14, 2, _voice ? 6 : 14, 2),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: TextField(
+              controller: widget.controller,
+              autofocus: widget.autofocus,
+              minLines: widget.minLines,
+              maxLines: widget.maxLines,
+              keyboardType: widget.number ? const TextInputType.numberWithOptions(decimal: true) : (widget.maxLines == 1 ? TextInputType.text : TextInputType.multiline),
+              style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: widget.bold ? FontWeight.w700 : FontWeight.w400),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                hintText: _hear ? tr('듣고 있어요… 말씀하세요') : widget.hint,
+                hintStyle: TextStyle(color: _hear ? kRed : kMute, fontWeight: FontWeight.w400),
+              ),
+            ),
+          ),
+          if (_voice)
+            Padding(
+              padding: const EdgeInsets.only(top: 5, left: 4),
+              child: GestureDetector(
+                onTap: _mic,
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(6)),
+                  child: _hear ? const Icon(Icons.stop_rounded, size: 22, color: Colors.white) : DkIcon('mic', size: 24, color: kSecInk),
+                ),
+              ),
+            ),
+        ]),
       );
 }
 
