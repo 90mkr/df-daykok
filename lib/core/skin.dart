@@ -67,6 +67,7 @@ class Skin {
   final double artTopW; // 위 그림 너비·오른쪽에서 띄움
   final double artTopRight;
   final String? artTop; // 종이 오른쪽 위 그림 파일
+  final Color? chip; // 홈 상자 머리 이름 칸 색 (없으면 강조색 accent)
   final bool paperFade; // 종이색이 가운데쯤부터 아래로 내려가며 흰색(칸 색)으로 풀림 — 모든 장
   final bool artHomeOnly; // 위 그림을 홈에만, 종이 너비에 꽉 차게 (다른 장은 그림 없음)
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
@@ -130,6 +131,7 @@ class Skin {
     this.artTop,
     this.artHomeOnly = false,
     this.paperFade = false,
+    this.chip,
     this.artBottom,
   });
 }
@@ -168,6 +170,8 @@ const kSkins = <Skin>[
     line: Color(0xFFE6D6BD),
     lineDark: Color(0xFFD8C3A3),
     accent: Color(0xFF3D6A8A),
+    // 머리 이름 칸은 파랑이 따로 놀아 가죽 갈색으로 (대표님 11-30)
+    chip: Color(0xFF8A5A3C),
     red: Color(0xFFC4412E),
     paper: Color(0xFFFBF3E4),
     field: Color(0xFFFEF9EF),

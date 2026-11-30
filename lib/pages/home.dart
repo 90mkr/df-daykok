@@ -302,7 +302,7 @@ class _ZoneHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 이름 칸: 보내기 단추 색(테마의 파랑)을 70% 로 옅게 — 짙은 색은 그것만 보여서 (대표님 11-30)
-    final chip = Color.alphaBlend(kBlue.withValues(alpha: 0.7), kField);
+    final chip = Color.alphaBlend((gSkin.chip ?? kBlue).withValues(alpha: 0.7), kField);
     final on = ThemeData.estimateBrightnessForColor(chip) == Brightness.dark ? Colors.white : kInk;
     return Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
