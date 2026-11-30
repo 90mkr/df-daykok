@@ -284,17 +284,20 @@ class _ZoneHead extends StatelessWidget {
   final VoidCallback? onMore;
   const _ZoneHead(this.icon, this.label, {this.thin = '', this.more, this.onMore});
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+  Widget build(BuildContext context) {
+    // 이름 칸: 보내기 단추 색(테마의 파랑)을 70% 로 옅게 — 짙은 색은 그것만 보여서 (대표님 11-30)
+    final chip = Color.alphaBlend(kBlue.withValues(alpha: 0.7), kField);
+    final on = ThemeData.estimateBrightnessForColor(chip) == Brightness.dark ? Colors.white : kInk;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Container(
             // 머리 이름은 읽는 내용이 아니라 작게 (80% — 대표님 11-30)
             padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
-            // 짙게 깔고 글·아이콘은 밝게 (대표님 11-30)
-            decoration: BoxDecoration(color: kInk.withValues(alpha: 0.82), borderRadius: BorderRadius.circular(5)),
+            decoration: BoxDecoration(color: chip, borderRadius: BorderRadius.circular(5)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              DkIcon(icon, size: 17, color: kOnInk),
+              DkIcon(icon, size: 17, color: on),
               const SizedBox(width: 5),
-              Text(label, style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w600, color: kOnInk, letterSpacing: -0.3)),
+              Text(label, style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w600, color: on, letterSpacing: -0.3)),
             ]),
           ),
           if (thin.isNotEmpty) ...[
@@ -317,4 +320,5 @@ class _ZoneHead extends StatelessWidget {
         ]),
         Padding(padding: const EdgeInsets.only(left: 2, top: 7, bottom: 3), child: Divider(height: 1, thickness: 1, color: kLine)),
       ]);
+  }
 }
