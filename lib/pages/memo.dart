@@ -145,9 +145,9 @@ class MemoPage extends StatelessWidget {
                   _Mini(Icons.gesture_rounded, tr('필기로'), () => newDrawMemo(context)),
                   const SizedBox(width: 8),
                   _Mini(Icons.photo_camera_outlined, tr('사진으로'), () => newPhotoMemo(context)),
-                  const Spacer(),
-                  // 보기 모양: 쪽지 ↔ 줄
-                  GestureDetector(
+                  const SizedBox(width: 4),
+                  // 보기 모양: 쪽지 ↔ 줄 (좁은 화면에서는 글자를 줄여 한 줄에 맞춘다)
+                  Expanded(child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: GestureDetector(
                     onTap: () => store.setMemoGrid(!store.memoGrid),
                     behavior: HitTestBehavior.opaque,
                     child: Padding(
@@ -158,7 +158,7 @@ class MemoPage extends StatelessWidget {
                         Text(store.memoGrid ? tr('줄로 보기') : tr('쪽지로 보기'), style: TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
                       ]),
                     ),
-                  ),
+                  )))),
                 ]),
               ),
               const SizedBox(height: 2),
