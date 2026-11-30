@@ -452,6 +452,15 @@ class Store extends ChangeNotifier {
     } catch (_) {}
   }
 
+  bool memoGrid = true; // 메모를 쪽지 모양으로 (끄면 줄 목록) — 대표님 11-30
+  void setMemoGrid(bool v) {
+    memoGrid = v;
+    try {
+      _sp?.setBool('dk_memogrid', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   double font = 1.0; // 글자 크기 배율
 
   /// 화면만 다시 그리기 (저장하지 않음)
@@ -478,6 +487,7 @@ class Store extends ChangeNotifier {
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
       brief = _sp!.getBool('dk_brief') ?? true;
+      memoGrid = _sp!.getBool('dk_memogrid') ?? true;
       voice = _sp!.getBool('dk_voice') ?? false;
       voiceBrief = _sp!.getBool('dk_vbrief') ?? false;
       voiceAlarm = _sp!.getBool('dk_valarm') ?? false;

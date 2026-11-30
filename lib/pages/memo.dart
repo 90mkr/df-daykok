@@ -75,23 +75,41 @@ class MemoPage extends StatelessWidget {
           final pins = store.memos.where((m) => m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
           final rest = store.memos.where((m) => !m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
 
+          // 쪽지 모양이면 두 칸씩, 줄 모양이면 한 줄씩
+          final grid = store.memoGrid;
           final rows = <Widget>[];
-          if (pins.isNotEmpty) {
-            rows.add(_Group(tr('고정'), ''));
-            for (final m in pins) {
-              rows.add(_MemoRow(m, showDay: true));
+          void put(List<Memo> list, {bool showDay = false}) {
+            if (!grid) {
+              for (final m in list) {
+                rows.add(_MemoRow(m, showDay: showDay));
+              }
+              return;
+            }
+            for (var i = 0; i < list.length; i += 2) {
+              rows.add(Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: _Note(list[i], showDay: showDay)),
+                  const SizedBox(width: 12),
+                  Expanded(child: i + 1 < list.length ? _Note(list[i + 1], showDay: showDay) : const SizedBox.shrink()),
+                ]),
+              ));
             }
           }
-          String? last;
+
+          if (pins.isNotEmpty) {
+            rows.add(_Group(tr('고정'), ''));
+            put(pins, showDay: true);
+          }
+          final days = <String, List<Memo>>{};
           for (final m in rest) {
-            final d = ymd(m.time);
-            if (d != last) {
-              last = d;
-              final lb = dayLabel(m.time, now);
-              final near = dayOnly(m.time).difference(dayOnly(now)).inDays.abs() <= 1;
-              rows.add(_Group(lb, near ? '${m.time.month}.${m.time.day} ${wk(m.time)}' : wkLong(m.time)));
-            }
-            rows.add(_MemoRow(m));
+            days.putIfAbsent(ymd(m.time), () => []).add(m);
+          }
+          for (final list in days.values) {
+            final t = list.first.time;
+            final near = dayOnly(t).difference(dayOnly(now)).inDays.abs() <= 1;
+            rows.add(_Group(dayLabel(t, now), near ? '${t.month}.${t.day} ${wk(t)}' : wkLong(t)));
+            put(list);
           }
 
           return ListView(
@@ -127,6 +145,20 @@ class MemoPage extends StatelessWidget {
                   _Mini(Icons.gesture_rounded, tr('필기로'), () => newDrawMemo(context)),
                   const SizedBox(width: 8),
                   _Mini(Icons.photo_camera_outlined, tr('사진으로'), () => newPhotoMemo(context)),
+                  const Spacer(),
+                  // 보기 모양: 쪽지 ↔ 줄
+                  GestureDetector(
+                    onTap: () => store.setMemoGrid(!store.memoGrid),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(store.memoGrid ? Icons.view_agenda_outlined : Icons.grid_view_rounded, size: 15, color: kSub),
+                        const SizedBox(width: 4),
+                        Text(store.memoGrid ? tr('줄로 보기') : tr('쪽지로 보기'), style: TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
+                      ]),
+                    ),
+                  ),
                 ]),
               ),
               const SizedBox(height: 2),
@@ -175,6 +207,106 @@ class _Group extends StatelessWidget {
           Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
         ]),
       );
+}
+
+/// 붙임쪽지 한 장 (대표님 11-30: 메모는 종이를 붙여 둔 느낌으로 — 다른 화면과 구분되게).
+/// 색은 아주 옅은 회색 한 가지(테마 글자색을 종이색에 살짝 섞은 것)라 어느 테마에서나 같이 쓴다.
+class _Note extends StatelessWidget {
+  final Memo m;
+  final bool showDay;
+  const _Note(this.m, {this.showDay = false});
+
+  Future<void> _remove(BuildContext context) async {
+    // 한 번에 지워지지 않게 꼭 묻는다
+    if (!await confirm(context, tr('이 메모를 지울까요?'))) return;
+    for (final a in m.atts) {
+      dropAtt(a);
+    }
+    store.removeMemo(m);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paper = Color.alphaBlend(kInk.withValues(alpha: 0.05), kField);
+    final hasAtt = m.atts.isNotEmpty;
+    final text = m.text.trim();
+    return GestureDetector(
+      onTap: () => openSheet(context, MemoSheet(m)),
+      behavior: HitTestBehavior.opaque,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+          height: 108 * fz(context),
+          width: double.infinity,
+          decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(3), boxShadow: kShadow),
+          child: CustomPaint(
+            painter: _Fold(Color.alphaBlend(kInk.withValues(alpha: 0.13), kField), kPaper),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(11, 15, 11, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (hasAtt) ...[
+                  ClipRRect(borderRadius: BorderRadius.circular(3), child: SizedBox(height: text.isEmpty ? 66 : 44, width: double.infinity, child: AttImage(m.atts.first))),
+                  const SizedBox(height: 6),
+                ],
+                Expanded(
+                  child: text.isEmpty
+                      ? (hasAtt ? const SizedBox.shrink() : Text(m.title, style: TextStyle(fontSize: 13, color: kMute)))
+                      : LayoutBuilder(builder: (c, box) {
+                          // 쪽지 높이에 들어가는 줄 수만큼만 보이고 나머지는 줄임표
+                          final line = 13 * 1.38 * fz(c);
+                          final n = (box.maxHeight / line).floor().clamp(1, 8);
+                          return Text(ka(text), maxLines: n, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.38, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3));
+                        }),
+                ),
+                const SizedBox(height: 3),
+                Row(children: [
+                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 10.5, color: kMute, letterSpacing: -0.2)),
+                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: TextStyle(fontSize: 10.5, color: kMute)),
+                ]),
+              ]),
+            ),
+          ),
+        ),
+        // 위쪽: 붙인 테이프 (고정한 메모는 핀)
+        Positioned(
+          top: -5,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 34, height: 11, decoration: BoxDecoration(color: kInk.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(1.5))),
+          ),
+        ),
+        // 지우기 (작게 · 누르면 한 번 묻는다)
+        Positioned(
+          top: 0,
+          right: 0,
+          child: GestureDetector(
+            onTap: () => _remove(context),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(padding: const EdgeInsets.fromLTRB(10, 6, 7, 10), child: Icon(Icons.close_rounded, size: 14, color: kMute)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 쪽지 오른쪽 아래 접힌 귀
+class _Fold extends CustomPainter {
+  final Color fold;
+  final Color back;
+  const _Fold(this.fold, this.back);
+  @override
+  void paint(Canvas canvas, Size size) {
+    const k = 13.0;
+    final w = size.width, h = size.height;
+    // 귀가 접혀 드러난 바깥(종이 뒤 바탕색)
+    canvas.drawPath(Path()..moveTo(w - k, h)..lineTo(w, h - k)..lineTo(w, h)..close(), Paint()..color = back);
+    // 접힌 면
+    canvas.drawPath(Path()..moveTo(w - k, h)..lineTo(w - k, h - k)..lineTo(w, h - k)..close(), Paint()..color = fold);
+  }
+
+  @override
+  bool shouldRepaint(_Fold old) => old.fold != fold || old.back != back;
 }
 
 class _MemoRow extends StatelessWidget {

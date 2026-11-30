@@ -49,6 +49,8 @@ const _en = <String, String>{
   '일정 {0}': "Plan {0}",
   '오늘은 기념일': "An event today",
   '알람 {0}': "Alarm {0}",
+  '줄로 보기': "List",
+  '쪽지로 보기': "Notes",
   // 일정으로 나누기
   '일정으로 나누기': "Split into plans",
   '여러 날 일정 붙여 넣기': "Paste several days",
