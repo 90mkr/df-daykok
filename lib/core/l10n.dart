@@ -61,7 +61,6 @@ const _en = <String, String>{
   '모두 넣기': "Add all",
   '{0}건 모두 넣기': "Add all {0}",
   '일정 {0}건을 넣었어요': "Added {0} plans",
-  '{0}월 {1}일': "{0}/{1}",
   // 음성 안내 · 여러 달 달력
   '다가오는 것': "Coming up",
   '음성 안내': "Read aloud",
