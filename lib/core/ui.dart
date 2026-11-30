@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'theme.dart';
 import 'voice.dart';
+import 'icons.dart';
 
 /// 지금 글자 크기 배율 (왼쪽 시간 칸처럼 글자에 맞춰 넓어져야 하는 자리에 곱한다)
 double fz(BuildContext c) => MediaQuery.textScalerOf(c).scale(1);
@@ -253,14 +254,16 @@ class _QuickInputState extends State<QuickInput> {
   @override
   Widget build(BuildContext context) {
     final has = _c.text.trim().isNotEmpty;
+    // 한 줄일 때 단추가 칸 한가운데 오도록 아래 여백을 글줄 높이에서 셈한다 (대표님 11-30: 중심이 안 맞음)
+    final low = ((MediaQuery.textScalerOf(context).scale(15) * 1.45 + 22 - 38) / 2).clamp(0.0, 30.0);
     return Container(
       decoration: BoxDecoration(
         color: kField,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : kLineDark), width: 1),
+        border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : Color.lerp(kLineDark, kSub, 0.4)!), width: 1),
         boxShadow: kShadow,
       ),
-      padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+      padding: EdgeInsets.fromLTRB(16, 4, 4 + low, 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: TextField(
@@ -282,30 +285,31 @@ class _QuickInputState extends State<QuickInput> {
             ),
           ),
         ),
-        if (widget.extra != null) Padding(padding: const EdgeInsets.only(bottom: 3, right: 4), child: widget.extra!),
+        if (widget.extra != null) Padding(padding: EdgeInsets.only(bottom: low, right: 4), child: widget.extra!),
         if (widget.voice)
           Padding(
-            padding: const EdgeInsets.only(bottom: 3, right: 4),
+            padding: EdgeInsets.only(bottom: low, right: 6),
             child: GestureDetector(
               onTap: _mic,
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(color: _hear ? kRed : kField, borderRadius: BorderRadius.circular(10)),
-                child: Icon(_hear ? Icons.stop_rounded : Icons.mic_none_rounded, size: 20, color: _hear ? Colors.white : kSub),
+                child: _hear ? const Icon(Icons.stop_rounded, size: 22, color: Colors.white) : DkIcon('mic', size: 27, color: kSecInk),
               ),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 3),
+          padding: EdgeInsets.only(bottom: low),
           child: GestureDetector(
             onTap: _send,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(color: gSkin.sendFill ? kBlue.withValues(alpha: has ? 1 : 0.78) : (has ? kInk : kSoft), borderRadius: BorderRadius.circular(10)),
               child: Icon(Icons.arrow_upward_rounded, size: 19, color: gSkin.sendFill ? Colors.white : (has ? kOnInk : kMute)),
             ),
