@@ -67,6 +67,7 @@ class Skin {
   final double artTopW; // 위 그림 너비·오른쪽에서 띄움
   final double artTopRight;
   final String? artTop; // 종이 오른쪽 위 그림 파일
+  final bool paperFade; // 종이색이 가운데쯤부터 아래로 내려가며 흰색(칸 색)으로 풀림 — 모든 장
   final bool artHomeOnly; // 위 그림을 홈에만, 종이 너비에 꽉 차게 (다른 장은 그림 없음)
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
@@ -128,6 +129,7 @@ class Skin {
     this.artTopRight = 0,
     this.artTop,
     this.artHomeOnly = false,
+    this.paperFade = false,
     this.artBottom,
   });
 }
@@ -305,6 +307,7 @@ const kSkins = <Skin>[
     // 홈에만 종이 너비에 꽉 차게 깔고, 다른 장(서브)은 위쪽 그림 없이 둔다 (대표님 11-30)
     artTop: 'assets/skin/note_top.png',
     artHomeOnly: true,
+    paperFade: true, // 대표님 11-30: 배경은 중간쯤부터 그라데이션으로 내려가며 흰색
     artTopW: 390,
     artFade: 1.0,
     sendFill: true,

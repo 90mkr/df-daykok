@@ -206,23 +206,25 @@ class _HomePageState extends State<HomePage> {
                 }),
               ],
 
-              // 고정 메모 — 상자 없이 줄만 (대표님 11-30). 고정한 것이 없으면 아무것도 안 나온다
+              // 고정 메모 — 메모 화면과 같은 붙임쪽지 모양으로 (대표님 11-30). 고정한 것이 없으면 아무것도 안 나온다
               if (!store.hidden('memo') && memos.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                for (var i = 0; i < memos.length; i++) ...[
-                  if (i > 0) Divider(height: 1, thickness: 1, color: kLine),
-                  GestureDetector(
-                    onTap: () => openSheet(context, MemoSheet(memos[i])),
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 9, 4, 9),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Padding(padding: const EdgeInsets.only(top: 3, right: 9), child: Icon(Icons.push_pin_outlined, size: 14, color: kMute)),
-                        Expanded(child: Text(memos[i].title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.4, color: kInk))),
-                      ]),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 16),
+                LayoutBuilder(builder: (context, box) {
+                  final two = box.maxWidth >= 600; // 넓은 화면은 둘씩
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < memos.length; i += two ? 2 : 1)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: two
+                            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Expanded(child: MemoNote(memos[i])),
+                                const SizedBox(width: 14),
+                                Expanded(child: i + 1 < memos.length ? MemoNote(memos[i + 1]) : const SizedBox.shrink()),
+                              ])
+                            : MemoNote(memos[i]),
+                      ),
+                  ]);
+                }),
               ],
               const SizedBox(height: 8),
             ],

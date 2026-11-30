@@ -313,6 +313,12 @@ class _PaperBgState extends State<PaperBg> {
       ]);
     }
     if (sk.leaf) body = CustomPaint(painter: _Leaf(), child: body);
+    if (sk.paperFade) {
+      return DecoratedBox(
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kPaper, kPaper, kField], stops: const [0, 0.45, 1])),
+        child: body,
+      );
+    }
     return ColoredBox(color: kPaper, child: body);
   }
 }

@@ -305,6 +305,14 @@ class _Note extends StatelessWidget {
 }
 
 /// 쪽지 오른쪽 아래 접힌 귀
+/// 홈에서도 같은 붙임쪽지를 쓴다 (고정 메모 — 대표님 11-30)
+class MemoNote extends StatelessWidget {
+  final Memo m;
+  const MemoNote(this.m, {super.key});
+  @override
+  Widget build(BuildContext context) => _Note(m, showDay: true);
+}
+
 class _Fold extends CustomPainter {
   final Color fold;
   final Color back;
