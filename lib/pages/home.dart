@@ -287,17 +287,18 @@ class _ZoneHead extends StatelessWidget {
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+            // 머리 이름은 읽는 내용이 아니라 작게 (80% — 대표님 11-30)
+            padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
             decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(5)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              DkIcon(icon, size: 21, color: kSecInk),
-              const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w700, color: kSecInk, letterSpacing: -0.4)),
+              DkIcon(icon, size: 17, color: kSecInk),
+              const SizedBox(width: 5),
+              Text(label, style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w700, color: kSecInk, letterSpacing: -0.3)),
             ]),
           ),
           if (thin.isNotEmpty) ...[
             const SizedBox(width: 8),
-            Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+            Text(thin, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w300, color: kMute)),
           ],
           const Spacer(),
           if (more != null)
@@ -307,12 +308,12 @@ class _ZoneHead extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(left: 10, top: 5, bottom: 5),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(more!, style: TextStyle(fontSize: 11.5, color: kSub)),
-                  Icon(Icons.chevron_right_rounded, size: 15, color: kSub),
+                  Text(more!, style: TextStyle(fontSize: 10.5, color: kSub)),
+                  Icon(Icons.chevron_right_rounded, size: 14, color: kSub),
                 ]),
               ),
             ),
         ]),
-        Padding(padding: const EdgeInsets.only(left: 2, top: 9, bottom: 3), child: Divider(height: 1, thickness: 1, color: kLine)),
+        Padding(padding: const EdgeInsets.only(left: 2, top: 7, bottom: 3), child: Divider(height: 1, thickness: 1, color: kLine)),
       ]);
 }
