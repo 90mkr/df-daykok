@@ -164,38 +164,35 @@ class _MoreState extends State<_More> {
         ]),
       ),
       const SizedBox(height: 14),
-      // 언어 · 테마 (나란히)
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            flex: 3,
-            child: _Box(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _BoxHead(Icons.language_rounded, tr('언어')),
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  Act(Icons.smartphone_outlined, tr('자동'), on: store.lang == 'auto', onTap: () => setState(() => store.setLang('auto'))),
-                  for (final l in kLangs) Act(Icons.language_outlined, l.$2, on: store.lang == l.$1, onTap: () => setState(() => store.setLang(l.$1))),
-                ]),
-              ]),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 2,
-            child: _Box(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _BoxHead(Icons.palette_outlined, tr('테마')),
-                const SizedBox(height: 10),
-                // 테마는 따로 열리는 창에서 미리보기를 보고 고른다 (대표님 11-29)
-                Act(Icons.palette_outlined, '${tr(gSkin.name)}  ›', onTap: () => openSkins(context).then((_) => setState(() {}))),
-              ]),
-            ),
-          ),
+      // 언어
+      _Box(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _BoxHead(Icons.language_rounded, tr('언어')),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            Act(Icons.smartphone_outlined, tr('자동'), on: store.lang == 'auto', onTap: () => setState(() => store.setLang('auto'))),
+            for (final l in kLangs) Act(Icons.language_outlined, l.$2, on: store.lang == l.$1, onTap: () => setState(() => store.setLang(l.$1))),
+          ]),
         ]),
       ),
       const SizedBox(height: 10),
-      // 잠금: 한 줄로 두고, 누르면 창이 따로 열린다
+      // 테마: 한 줄 — 누르면 미리보기를 보고 고르는 창이 따로 열린다 (대표님 11-29)
+      GestureDetector(
+        onTap: () => openSkins(context).then((_) {
+          if (mounted) setState(() {});
+        }),
+        behavior: HitTestBehavior.opaque,
+        child: _Box(
+          child: Row(children: [
+            Expanded(child: _BoxHead(Icons.palette_outlined, tr('테마'))),
+            Text(tr(gSkin.name), style: TextStyle(fontSize: 13, color: kSub)),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, size: 20, color: kSub),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 10),
+      // 잠금: 한 줄 — 누르면 창이 따로 열린다
       GestureDetector(
         onTap: () => openSheet(context, SheetBody(title: tr('잠금'), children: const [LockSettings()])).then((_) {
           if (mounted) setState(() {});
@@ -203,14 +200,16 @@ class _MoreState extends State<_More> {
         behavior: HitTestBehavior.opaque,
         child: _Box(
           child: Row(children: [
+            Icon(store.hasPin ? Icons.lock_rounded : Icons.lock_outline_rounded, size: 20, color: kInk),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
-                  Flexible(child: _BoxHead(store.hasPin ? Icons.lock_rounded : Icons.lock_outline_rounded, tr('잠금'))),
+                  Text(tr('잠금'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
                   if (store.hasPin) Padding(padding: const EdgeInsets.only(left: 8), child: Text(store.lockAll ? tr('앱 전체') : tr('{0}개 잠금', [store.lockIds.length]), style: TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w600))),
                 ]),
-                const SizedBox(height: 5),
-                Text(ka(tr('비밀번호를 정하면 앱 전체나, 일기·입출금처럼 고른 기능만 잠글 수 있어요.')), style: TextStyle(fontSize: 12, height: 1.4, color: kSub, fontWeight: FontWeight.w300)),
+                const SizedBox(height: 3),
+                Text(ka(tr('비밀번호로 앱 전체나 고른 기능을 잠급니다.')), style: TextStyle(fontSize: 12, height: 1.4, color: kSub, fontWeight: FontWeight.w300)),
               ]),
             ),
             const SizedBox(width: 6),
@@ -219,51 +218,67 @@ class _MoreState extends State<_More> {
         ),
       ),
       const SizedBox(height: 10),
-      const _Box(child: NoteSettings()),
+      _Box(head: (Icons.notifications_none_rounded, tr('알림')), child: const NoteSettings()),
       const SizedBox(height: 10),
-      const _Box(child: VoiceSettings()),
+      _Box(
+        head: (Icons.volume_up_outlined, tr('음성 안내')),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const VoiceSettings(),
+          Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, thickness: 1, color: kLine)),
+          Row(children: [
+            Text('Aa', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk)),
+            const SizedBox(width: 9),
+            Text(tr('글자 크기'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+          ]),
+          const SizedBox(height: 4),
+            // 가로로 밀어서 조절 (대표님 11-29). 밀면 뒤 화면 글자가 바로 따라 바뀐다.
+            Row(children: [
+              Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: kSub)),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    activeTrackColor: kInk,
+                    inactiveTrackColor: kLineDark,
+                    thumbColor: kInk,
+                    overlayColor: kInk.withValues(alpha: 0.08),
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+                    tickMarkShape: SliderTickMarkShape.noTickMark,
+                  ),
+                  // 기본 크기가 가운데 (대표님 11-30). 왼쪽 끝 80% · 오른쪽 끝 175% — 양쪽 폭이 달라 가운데를 기준으로 따로 나눈다
+                  child: Slider(
+                    value: _fontPos(store.font),
+                    min: -1,
+                    max: 1,
+                    divisions: 12,
+                    onChanged: (v) => setState(() {
+                      store.font = _fontOf(v);
+                      store.refresh();
+                    }),
+                    onChangeEnd: (v) => store.setFont(_fontOf(v)),
+                  ),
+                ),
+              ),
+              Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: kInk)),
+              const SizedBox(width: 10),
+              // 지금 크기 (기본이 아니면 누르면 기본으로)
+              GestureDetector(
+                onTap: () => setState(() => store.setFont(1.0)),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(11, 6, 11, 6),
+                  decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(14)),
+                  child: Text((store.font - 1.0).abs() < 0.03 ? tr('기본 크기') : '${(store.font * 100).round()}%', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, color: kSecInk, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ]),
+        ]),
+      ),
       const SizedBox(height: 18),
-      Text(tr('글자 크기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-      const SizedBox(height: 8),
-      // 가로로 밀어서 조절 (대표님 11-29). 밀면 뒤 화면 글자가 바로 따라 바뀐다.
       Row(children: [
-        Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: kSub)),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              activeTrackColor: kInk,
-              inactiveTrackColor: kLineDark,
-              thumbColor: kInk,
-              overlayColor: kInk.withValues(alpha: 0.08),
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
-              tickMarkShape: SliderTickMarkShape.noTickMark,
-            ),
-            // 기본 크기가 가운데 (대표님 11-30). 왼쪽 끝 80% · 오른쪽 끝 175% — 양쪽 폭이 달라 가운데를 기준으로 따로 나눈다
-            child: Slider(
-              value: _fontPos(store.font),
-              min: -1,
-              max: 1,
-              divisions: 12,
-              onChanged: (v) => setState(() {
-                store.font = _fontOf(v);
-                store.refresh();
-              }),
-              onChangeEnd: (v) => store.setFont(_fontOf(v)),
-            ),
-          ),
-        ),
-        Text(tr('가'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: kInk)),
-      ]),
-      Row(children: [
-        Expanded(child: Text((store.font - 1.0).abs() < 0.03 ? tr('지금: 기본 크기') : tr('지금: 기본의 {0}%', [(store.font * 100).round()]), style: TextStyle(fontSize: 12, color: kSub, fontWeight: FontWeight.w300))),
-        if ((store.font - 1.0).abs() >= 0.03) GestureDetector(onTap: () => setState(() => store.setFont(1.0)), behavior: HitTestBehavior.opaque, child: Padding(padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2), child: Text(tr('기본으로'), style: TextStyle(fontSize: 12, color: kBlue)))),
-      ]),
-      const SizedBox(height: 18),
-      Row(children: [
-        Expanded(child: InkBtn(tr('내보내기'), line: true, onTap: () => copyText(context, jsonEncode(store.dump()), tr('전체 자료를 복사했어요')))),
+        Expanded(child: _IoBtn(Icons.file_download_outlined, tr('내보내기'), false, () => copyText(context, jsonEncode(store.dump()), tr('전체 자료를 복사했어요')))),
         const SizedBox(width: 10),
-        Expanded(child: InkBtn(tr('가져오기'), line: true, onTap: () => _import(context))),
+        Expanded(child: _IoBtn(Icons.file_upload_outlined, tr('가져오기'), true, () => _import(context))),
       ]),
     ]);
   }
@@ -307,62 +322,96 @@ class _NoteSettingsState extends State<NoteSettings> {
         ]),
       );
 
-  Widget _label(String t, String thin) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text.rich(TextSpan(children: [
-          TextSpan(text: t, style: TextStyle(fontWeight: FontWeight.w600, color: kInk)),
-          TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
-        ]), style: const TextStyle(fontSize: 13.5, letterSpacing: -0.3)),
+  Widget _label(String icon, String t, String thin) => Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Row(children: [
+          DkIcon(icon, size: 18, color: kInk),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: t, style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+              TextSpan(text: '  $thin', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kMute)),
+            ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, letterSpacing: -0.3)),
+          ),
+        ]),
       );
 
   @override
   Widget build(BuildContext context) {
     final b = briefOf(DateTime.now());
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr('알림'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-      const SizedBox(height: 10),
-      // 아침 보고
+      // 아침 보고: 시각(누르면 바꿈) + 켜고 끄기
       Row(children: [
-        Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(tr('아침 보고'), maxLines: 1, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk)))),
-        if (store.brief) ...[
+        Icon(Icons.event_available_outlined, size: 18, color: kInk),
+        const SizedBox(width: 8),
+        Expanded(child: Text(tr('아침 보고'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w700, color: kInk))),
+        if (store.brief)
           GestureDetector(
             onTap: _pickTime,
             behavior: HitTestBehavior.opaque,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 10, 6),
-              child: Text.rich(TextSpan(children: [
-                TextSpan(text: _time, style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
-                TextSpan(text: '  ${tr('시각 바꾸기')}', style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kSub)),
-              ]), style: const TextStyle(fontSize: 14)),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
+                  decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(8)),
+                  child: Text(_time, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kSecInk)),
+                ),
+                const SizedBox(width: 6),
+                Text(tr('시각 바꾸기'), style: TextStyle(fontWeight: FontWeight.w300, fontSize: 11.5, color: kSub)),
+              ]),
             ),
           ),
-        ],
-        SizedBox(width: 92, child: Padding(padding: const EdgeInsets.only(bottom: 6), child: _seg([(1, tr('켬')), (0, tr('끔'))], store.brief ? 1 : 0, (v) => store.setNote(brief: v == 1)))),
+        Tog(store.brief, () => setState(() => store.setNote(brief: !store.brief))),
       ]),
       if (store.brief)
         Container(
           width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 4),
+          margin: const EdgeInsets.only(top: 9),
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLine, width: 1)),
+          decoration: BoxDecoration(color: kSoft.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(10)),
           child: b == null
-              ? Text(tr('오늘은 알릴 것이 없어요. 그런 날은 보내지 않습니다.'), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kMute))
+              ? Text(tr('오늘은 알릴 것이 없어요. 그런 날은 보내지 않습니다.'), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kSub))
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(b.$1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kSub)),
                   const SizedBox(height: 2),
-                  Text(b.$2, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600, color: kInk)),
+                  Text(b.$2, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w700, color: kInk)),
                 ]),
         ),
-      const SizedBox(height: 12),
-      _label(tr('일정 미리 알림'), tr('시간을 적은 일정')),
+      const SizedBox(height: 16),
+      _label('cal', tr('일정 미리 알림'), tr('시간을 적은 일정')),
       _seg([(0, tr('제시간')), (10, leadLabel(10)), (30, leadLabel(30)), (60, leadLabel(60))], store.planLead, (v) => store.setNote(planLead: v)),
-      const SizedBox(height: 14),
-      _label(tr('기념일 미리 알림'), tr('그날 아침 9시에도 알립니다')),
+      const SizedBox(height: 16),
+      _label('dday', tr('기념일 미리 알림'), tr('그날 아침 9시에도 알립니다')),
       _seg([(0, tr('그날만')), (1, tr('하루 전')), (3, tr('사흘 전')), (7, tr('일주일 전'))], store.annivLead, (v) => store.setNote(annivLead: v)),
-      const SizedBox(height: 8),
+      const SizedBox(height: 9),
       Text(ka(tr('잠가 둔 기능은 알림에 내용을 적지 않고 건수만 알립니다. 알림은 휴대폰 앱에서만 옵니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
     ]);
   }
+}
+
+/// 켜고 끄는 단추 (알약 모양 · 켜면 글자색, 끄면 옅은 선색)
+class Tog extends StatelessWidget {
+  final bool on;
+  final VoidCallback onTap;
+  const Tog(this.on, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 0, 4),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: 44,
+            height: 25,
+            padding: const EdgeInsets.all(2.5),
+            alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(color: on ? kInk : kLineDark, borderRadius: BorderRadius.circular(13)),
+            child: Container(width: 20, height: 20, decoration: BoxDecoration(color: on ? kOnInk : kField, shape: BoxShape.circle)),
+          ),
+        ),
+      );
 }
 
 
@@ -384,28 +433,14 @@ class _VoiceSettingsState extends State<VoiceSettings> {
     });
   }
 
-  Widget _onOff(bool v, void Function(bool) pick) => Container(
-        width: 92,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
-        child: Row(children: [
-          for (final w in [(true, tr('켬')), (false, tr('끔'))])
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => pick(w.$1)),
-                behavior: HitTestBehavior.opaque,
-                child: Container(height: 32, alignment: Alignment.center, color: v == w.$1 ? kInk : null, child: Text(w.$2, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: v == w.$1 ? FontWeight.w700 : FontWeight.w400, color: v == w.$1 ? kOnInk : kSub))),
-              ),
-            ),
-        ]),
-      );
+  Widget _onOff(bool v, void Function(bool) pick) => Tog(v, () => setState(() => pick(!v)));
 
   Widget _row(String t, String thin, bool v, void Function(bool) pick) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(t, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk)),
+              Text(t, style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w700, color: kInk)),
               if (thin.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(ka(thin), style: TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w300, color: kMute))),
             ]),
           ),
@@ -416,8 +451,6 @@ class _VoiceSettingsState extends State<VoiceSettings> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr('음성 안내'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
-        const SizedBox(height: 10),
         _row(tr('글자 읽어 주기'), tr('휴대폰에 들어 있는 목소리로 읽습니다. 인터넷이 없어도 됩니다.'), store.voice, (v) => store.setVoice(on: v)),
         if (store.voice && _has == false)
           Container(
@@ -462,17 +495,55 @@ class _VoiceSettingsState extends State<VoiceSettings> {
 double _fontOf(double t) => double.parse((t <= 0 ? 1 + 0.2 * t : 1 + 0.75 * t).toStringAsFixed(3));
 double _fontPos(double f) => (f <= 1 ? (f - 1) / 0.2 : (f - 1) / 0.75).clamp(-1.0, 1.0).toDouble();
 
-/// 설정의 한 묶음 상자 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자)
+/// 설정의 한 묶음 상자 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자). head 를 주면 위에 옅은 머리 띠가 붙는다.
 class _Box extends StatelessWidget {
   final Widget child;
   final EdgeInsets pad;
-  const _Box({required this.child, this.pad = const EdgeInsets.fromLTRB(14, 13, 14, 13)});
+  final (IconData, String)? head;
+  const _Box({required this.child, this.pad = const EdgeInsets.fromLTRB(14, 13, 14, 13), this.head});
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: pad,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
-        child: child,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          if (head != null)
+            Container(
+              width: double.infinity,
+              color: kSoft.withValues(alpha: 0.5),
+              padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+              child: Row(children: [
+                Icon(head!.$1, size: 19, color: kInk),
+                const SizedBox(width: 8),
+                Text(head!.$2, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+              ]),
+            ),
+          Padding(padding: pad, child: child),
+        ]),
+      );
+}
+
+/// 내보내기 · 가져오기 단추 (그림 + 글, 가져오기는 채운 단추)
+class _IoBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool fill;
+  final VoidCallback onTap;
+  const _IoBtn(this.icon, this.label, this.fill, this.onTap);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: fill ? kInk : kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: fill ? kInk : kLineDark, width: 1)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 18, color: fill ? kOnInk : kInk),
+            const SizedBox(width: 7),
+            Text(label, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: fill ? kOnInk : kInk, letterSpacing: -0.2)),
+          ]),
+        ),
       );
 }
 

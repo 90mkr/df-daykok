@@ -54,6 +54,8 @@ const _en = <String, String>{
   '기능 놓는 곳을 처음 상태로 돌릴까요?': "Reset where features go?",
   '초기화': "Reset",
   '{0}개 잠금': "{0} locked",
+  '비밀번호로 앱 전체나 고른 기능을 잠급니다.': "Lock the whole app or chosen features with a passcode.",
+  '기본 크기': "Default",
   // 일정으로 나누기
   '일정으로 나누기': "Split into plans",
   '여러 날 일정 붙여 넣기': "Paste several days",
