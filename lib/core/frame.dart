@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'feature.dart';
+import 'icons.dart';
 import 'l10n.dart';
 import 'theme.dart';
 
@@ -124,9 +125,9 @@ class _DayFrameState extends State<DayFrame> {
                               // 숨은 상태: 남은 좁은 자리에 아이콘만
                               ? Align(alignment: Alignment.centerRight, child: _Narrow(tr(tabs[i].name), fg(i), tab == i))
                               : tabs[i].id == 'home'
-                                  ? Icon(tabs[i].icon, size: 23, color: fg(i))
+                                  ? DkIcon(tabs[i].id, size: 23, color: fg(i), fallback: tabs[i].icon)
                                   : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      Icon(tabs[i].icon, size: tabH < 60 ? 20 : 23, color: fg(i)),
+                                      DkIcon(tabs[i].id, size: tabH < 60 ? 20 : 23, color: fg(i), fallback: tabs[i].icon),
                                       SizedBox(height: tabH < 56 ? 2 : 4),
                                       // 번역하면 글자 수가 달라진다: 탭 너비(42)를 넘으면 글자를 줄여서 한 줄에 맞춘다
                                       SizedBox(

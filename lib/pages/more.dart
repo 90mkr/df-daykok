@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/feature.dart';
+import '../core/icons.dart';
 import '../core/notes.dart';
 import '../core/speak.dart';
 import '../core/store.dart';
@@ -63,7 +64,7 @@ class _MoreState extends State<_More> {
           child: Row(children: [
             Container(width: 6, height: 26, decoration: BoxDecoration(color: store.hasTab(f.id) ? kTab : kLine, borderRadius: BorderRadius.circular(3))),
             const SizedBox(width: 10),
-            Icon(f.icon, size: 17, color: store.uses(f.id) ? kInk : kMute),
+            DkIcon(f.id, size: 18, color: store.uses(f.id) ? kInk : kMute, fallback: f.icon),
             const SizedBox(width: 8),
             Expanded(
               child: Text.rich(

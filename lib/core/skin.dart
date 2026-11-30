@@ -206,7 +206,7 @@ const kSkins = <Skin>[
     off: Color(0xFFCFDBEA),
     cover: Color(0xFFA9C6E6),
     coverTo: Color(0xFF8FB3DA),
-    tab: Color(0xFFE6EEF3),
+    tab: Color(0xFFCDE7F4),
     tabFg: Color(0xFF1F3B63),
     tabOn: Color(0xFF2F5F9E),
     tabOnFg: Color(0xFFFFFFFF),
@@ -215,7 +215,7 @@ const kSkins = <Skin>[
     tabR: 7,
     tabGap: 4,
     tabShadow: true,
-    pastelTabs: true,
+    // 탭마다 다른 색은 산만해 일정 탭 색 하나로 통일 (대표님 11-30)
     board: Color(0xFFBBD3EC),
     boardTo: Color(0xFFA6C3E3),
     boardStitch: Color(0xE6FFFFFF),
@@ -279,7 +279,7 @@ const kSkins = <Skin>[
     off: Color(0xFFD2DAE6),
     cover: Color(0xFF2C4066),
     coverTo: Color(0xFF22324F),
-    tab: Color(0xFFE3EEFA),
+    tab: Color(0xFFCDE7F4),
     tabFg: Color(0xFF17233D),
     tabOn: Color(0xFF4C7FD6), // 고른 탭은 겉장(남색)보다 밝게 (대표님 11-29)
     tabOnFg: Color(0xFFFFFFFF),
@@ -288,7 +288,7 @@ const kSkins = <Skin>[
     tabR: 7,
     tabGap: 4,
     tabShadow: true,
-    pastelTabs: true,
+    // 탭마다 다른 색은 산만해 일정 탭 색 하나로 통일 (대표님 11-30)
     grain: true,
     board: Color(0xFF32486F),
     boardTo: Color(0xFF263A5C),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/feature.dart';
+import '../core/icons.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -61,7 +62,16 @@ class _HomePageState extends State<HomePage> {
                   GestureDetector(
                     onTap: () => openMonths(context),
                     behavior: HitTestBehavior.opaque,
-                    child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 2, 8), child: Icon(Icons.calendar_month_outlined, size: 23, color: headSub(context).withValues(alpha: 0.55))),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12, bottom: 6),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+                        child: DkIcon('months', size: 21, color: kSub),
+                      ),
+                    ),
                   ),
               ]),
               // 날씨 한 줄 (누르면 자세히). 띠가 있는 테마에서는 띠 아래로 내린다
@@ -96,7 +106,7 @@ class _HomePageState extends State<HomePage> {
               // ── 묶음마다 상자 하나씩 (대표님 11-30: 줄줄이 이어져 구분이 안 됨 → 구획 정리)
               // 오늘: 오늘 일정과 오늘인 기념일만
               _Zone(children: [
-                Sec(tr('오늘'), top: 0, thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
+                _ZoneHead('cal', tr('오늘'), thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
                 if (plans.isEmpty && annToday.isEmpty)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
                 for (final a in annToday) _Line(left: tr('기념일'), leftColor: kRed, text: a.title),
@@ -106,7 +116,7 @@ class _HomePageState extends State<HomePage> {
               // 다가오는 것: 기념일(D-며칠) · 다음 알람 — 오늘 것과 섞이지 않게 따로
               if ((store.shows('dday') && soon.isNotEmpty) || (store.shows('alarm') && onAlarms.isNotEmpty))
                 _Zone(children: [
-                  Sec(tr('다가오는 것'), top: 0, more: store.shows('dday') && soon.isNotEmpty ? tr('기념일') : null, onMore: () => jumpTo('dday')),
+                  _ZoneHead('soon', tr('다가오는 것'), more: store.shows('dday') && soon.isNotEmpty ? tr('기념일') : null, onMore: () => jumpTo('dday')),
                   if (store.shows('dday'))
                     for (final a in soon.take(2)) _Line(left: dLabel(a.left(now)), leftColor: kRed, text: a.title, onTap: () => jumpTo('dday'), one: true),
                   if (store.shows('alarm') && onAlarms.isNotEmpty)
@@ -115,7 +125,7 @@ class _HomePageState extends State<HomePage> {
 
               // 할 일
               if (store.shows('todo')) _Zone(children: [
-                Sec(tr('할 일'), top: 0, thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
+                _ZoneHead('todo', tr('할 일'), thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
                 for (final t in open.take(3))
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
@@ -156,7 +166,7 @@ class _HomePageState extends State<HomePage> {
 
               // 살 것 (쓰는 경우에만 한 줄)
               if (store.shows('shop') && store.shops.any((s) => !s.done)) _Zone(children: [
-                Sec(tr('살 것'), top: 0, thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
+                _ZoneHead('shop', tr('살 것'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
                 _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
               ]),
 
@@ -164,19 +174,21 @@ class _HomePageState extends State<HomePage> {
 
               // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
               if (store.icons.isNotEmpty) ...[
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
                 // 한 줄로 두고, 넘치면 옆으로 민다 (접는 폰에서 하나만 아래로 떨어지지 않게)
-                SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   for (final id in store.icons)
                     GestureDetector(
                       onTap: () => jumpTo(id),
                       behavior: HitTestBehavior.opaque,
                       child: Container(
-                        width: 62,
-                        margin: const EdgeInsets.only(right: 4),
+                        width: 64,
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.fromLTRB(4, 11, 4, 9),
+                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(14), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(featOf(id).icon, size: 26, color: kInk),
-                          const SizedBox(height: 5),
+                          DkIcon(id, size: 27, color: kInk, fallback: featOf(id).icon),
+                          const SizedBox(height: 6),
                           FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
                         ]),
                       ),
@@ -186,7 +198,7 @@ class _HomePageState extends State<HomePage> {
 
               // 최근 메모
               if (!store.hidden('memo')) _Zone(children: [
-              Sec(tr('최근 메모'), top: 0, thin: '${store.memos.length}', more: store.shows('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
+              _ZoneHead('memo', tr('최근 메모'), thin: '${store.memos.length}', more: store.shows('memo') ? tr('전체') : null, onMore: () => jumpTo('memo')),
               if (memos.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('아직 적은 것이 없어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
               for (final m in memos) _Line(left: ymd(m.time) == today ? hm(m.time) : '${m.time.month}.${m.time.day}', leftColor: kMute, leftBold: false, text: m.title, onTap: () => openSheet(context, MemoSheet(m))),
               ]),
@@ -210,15 +222,24 @@ class _Line extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 43 * fz(context),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1.5),
-                child: Text(left, style: TextStyle(fontSize: 12, fontWeight: leftBold ? FontWeight.w700 : FontWeight.w400, color: leftColor, letterSpacing: -0.2)),
+            // 시각·D-며칠은 옅은 알약 칸에 (색은 글자색을 옅게), 날짜처럼 흐린 것은 칸 없이
+            ConstrainedBox(
+              constraints: BoxConstraints(minWidth: 50 * fz(context)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1,
+                child: leftBold
+                    ? Container(
+                        padding: const EdgeInsets.fromLTRB(7, 3, 7, 3.5),
+                        decoration: BoxDecoration(color: leftColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(7)),
+                        child: Text(left, style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: leftColor, letterSpacing: -0.2)),
+                      )
+                    : Padding(padding: const EdgeInsets.only(top: 3), child: Text(left, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: leftColor, letterSpacing: -0.2))),
               ),
             ),
+            const SizedBox(width: 10),
             Expanded(child: Text(ka(text), maxLines: one ? 1 : 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
           ]),
         ),
@@ -226,7 +247,7 @@ class _Line extends StatelessWidget {
 }
 
 
-/// 홈의 한 구획 — 상자 하나 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자). 겉모습은 나중에 대표님 디자인으로 바꾼다.
+/// 홈의 한 구획 — 상자 하나 (둥근 모서리 · 1px 옅은 선 · 옅고 고른 그림자). 색은 모두 테마 값이라 어느 테마에서나 같은 틀로 쓴다.
 class _Zone extends StatelessWidget {
   final List<Widget> children;
   const _Zone({required this.children});
@@ -234,8 +255,50 @@ class _Zone extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+        padding: const EdgeInsets.fromLTRB(12, 11, 14, 7),
+        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: children),
       );
+}
+
+/// 구획 머리 — 아이콘 + 이름(옅은 칸) · 건수 · 오른쪽에 「전체 ›」, 그 아래 가는 줄 (대표님 시안 11-30 을 테마 공통 틀로)
+class _ZoneHead extends StatelessWidget {
+  final String icon;
+  final String label;
+  final String thin;
+  final String? more;
+  final VoidCallback? onMore;
+  const _ZoneHead(this.icon, this.label, {this.thin = '', this.more, this.onMore});
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+            decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(10)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              DkIcon(icon, size: 18, color: kSecInk),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w700, color: kSecInk, letterSpacing: -0.4)),
+            ]),
+          ),
+          if (thin.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Text(thin, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: kMute)),
+          ],
+          const Spacer(),
+          if (more != null)
+            GestureDetector(
+              onTap: onMore,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10, top: 5, bottom: 5),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(more!, style: TextStyle(fontSize: 11.5, color: kSub)),
+                  Icon(Icons.chevron_right_rounded, size: 15, color: kSub),
+                ]),
+              ),
+            ),
+        ]),
+        Padding(padding: const EdgeInsets.only(left: 2, top: 9, bottom: 3), child: Divider(height: 1, thickness: 1, color: kLine)),
+      ]);
 }
