@@ -1,4 +1,6 @@
 // 할 일 — 적고, 누르면 끝. 끝낸 일은 아래로 접어 둔다.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/store.dart';
@@ -16,7 +18,7 @@ class _TodoPageState extends State<TodoPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: store,
+        listenable: Listenable.merge([store, todoPending]),
         builder: (ctx, _) {
           final open = store.todos.where((t) => !t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
           final done = store.todos.where((t) => t.done).toList()..sort((a, b) => b.doneAt.compareTo(a.doneAt));
@@ -56,34 +58,58 @@ class _TodoPageState extends State<TodoPage> {
       );
 }
 
-/// 할 일 칸을 눌렀을 때. 끝냄으로 바뀌면 아래에 「되돌리기」를 4초 띄운다
-/// (대표님 11-30: 잘못 눌러도 끝낸 걸로 사라져 버림)
+/// 끝냄으로 누른 뒤 목록에서 빠지기 전까지 기다리는 것 (id → 타이머).
+/// 누르면 바로 체크·줄긋기만 되고 1.5초 뒤에 빠진다 — 그 사이 한 번 더 누르면 취소 (대표님 11-30: 잘못 눌러도 사라져 버림)
+final _pending = <String, Timer>{};
+final todoPending = ValueNotifier<int>(0);
+bool todoChecked(Todo t) => t.done || _pending.containsKey(t.id);
+
 void tapTodo(BuildContext context, Todo t) {
-  store.toggleTodo(t);
   final m = ScaffoldMessenger.maybeOf(context);
-  if (m == null) return;
-  m.hideCurrentSnackBar();
-  if (!t.done) return;
-  m.showSnackBar(SnackBar(
-    content: Text(tr('끝냈어요 · {0}', [t.text]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: kOnInk)),
-    duration: const Duration(seconds: 4),
-    margin: const EdgeInsets.fromLTRB(20, 0, 70, 20),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    action: SnackBarAction(
-      label: tr('되돌리기'),
-      textColor: kOnInk,
-      onPressed: () {
-        if (t.done) store.toggleTodo(t);
-      },
-    ),
-  ));
+  // 이미 끝낸 일은 바로 되살린다
+  if (t.done) {
+    store.toggleTodo(t);
+    return;
+  }
+  // 빠지기 전에 한 번 더 누르면 취소
+  final old = _pending.remove(t.id);
+  if (old != null) {
+    old.cancel();
+    todoPending.value++;
+    return;
+  }
+  _pending[t.id] = Timer(const Duration(milliseconds: 1500), () {
+    _pending.remove(t.id);
+    todoPending.value++;
+    if (t.done) return;
+    store.toggleTodo(t);
+    // 빠진 뒤에도 4초 동안 「되돌리기」
+    if (m == null) return;
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(tr('끝냈어요 · {0}', [t.text]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Pretendard', fontSize: 13.5, color: kOnInk)),
+      duration: const Duration(seconds: 4),
+      margin: const EdgeInsets.fromLTRB(20, 0, 70, 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      action: SnackBarAction(
+        label: tr('되돌리기'),
+        textColor: kOnInk,
+        onPressed: () {
+          if (t.done) store.toggleTodo(t);
+        },
+      ),
+    ));
+  });
+  todoPending.value++;
 }
 
 class _TodoRow extends StatelessWidget {
   final Todo t;
   const _TodoRow(this.t);
   @override
-  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) {
+    final on = todoChecked(t);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           onTap: () => tapTodo(context, t),
           behavior: HitTestBehavior.opaque,
@@ -94,11 +120,11 @@ class _TodoRow extends StatelessWidget {
               width: 21,
               height: 21,
               decoration: BoxDecoration(
-                color: t.done ? kInk : kField,
+                color: on ? kInk : kField,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: t.done ? kInk : kMute, width: 1),
+                border: Border.all(color: on ? kInk : kMute, width: 1),
               ),
-              child: t.done ? Icon(Icons.check_rounded, size: 15, color: kOnInk) : null,
+              child: on ? Icon(Icons.check_rounded, size: 15, color: kOnInk) : null,
             ),
           ),
         ),
@@ -114,9 +140,9 @@ class _TodoRow extends StatelessWidget {
                   fontSize: 15,
                   height: 1.4,
                   letterSpacing: -0.3,
-                  fontWeight: t.done ? FontWeight.w400 : FontWeight.w500,
-                  color: t.done ? kMute : kInk,
-                  decoration: t.done ? TextDecoration.lineThrough : null,
+                  fontWeight: on ? FontWeight.w400 : FontWeight.w500,
+                  color: on ? kMute : kInk,
+                  decoration: on ? TextDecoration.lineThrough : null,
                   decorationColor: kMute,
                 ),
               ),
@@ -124,6 +150,7 @@ class _TodoRow extends StatelessWidget {
           ),
         ),
       ]);
+  }
 }
 
 class TodoSheet extends StatefulWidget {

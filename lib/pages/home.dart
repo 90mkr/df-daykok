@@ -30,7 +30,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([store, wx]),
+        listenable: Listenable.merge([store, wx, todoPending]),
         builder: (ctx, _) {
           final now = DateTime.now();
           final today = ymd(now);
@@ -136,7 +136,7 @@ class _HomePageState extends State<HomePage> {
                       behavior: HitTestBehavior.opaque,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
-                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(4), border: Border.all(color: kMute, width: 1))),
+                        child: Container(width: 19, height: 19, decoration: BoxDecoration(color: todoChecked(t) ? kInk : kField, borderRadius: BorderRadius.circular(4), border: Border.all(color: todoChecked(t) ? kInk : kMute, width: 1)), child: todoChecked(t) ? Icon(Icons.check_rounded, size: 14, color: kOnInk) : null),
                       ),
                     ),
                     Expanded(
@@ -145,7 +145,7 @@ class _HomePageState extends State<HomePage> {
                         behavior: HitTestBehavior.opaque,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Text(ka(t.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3)),
+                          child: Text(ka(t.text), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w500, color: todoChecked(t) ? kMute : kInk, letterSpacing: -0.3, decoration: todoChecked(t) ? TextDecoration.lineThrough : null, decorationColor: kMute)),
                         ),
                       ),
                     ),
