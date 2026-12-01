@@ -69,6 +69,7 @@ class Skin {
   final String? artTop; // 종이 오른쪽 위 그림 파일
   final Color? chip; // 홈 상자 머리 이름 칸 색 (없으면 강조색 accent)
   final bool paperFade; // 종이색이 가운데쯤부터 아래로 내려가며 흰색(칸 색)으로 풀림 — 모든 장
+  final String artSet; // 입체 그림 묶음 이름 (a_<묶음>_*.png, 빈칸이면 a_*.png = 남색·파랑)
   final bool art3d; // 홈 아이콘·머리·빈 화면을 입체 그림으로 (assets/art/a_*.png) — 이 테마 색에 맞춰 그린 것이라 이 테마만 (대표님 12-02)
   final bool artHomeOnly; // 위 그림을 홈에만, 종이 너비에 꽉 차게 (다른 장은 그림 없음)
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
@@ -132,6 +133,7 @@ class Skin {
     this.artTop,
     this.artHomeOnly = false,
     this.art3d = false,
+    this.artSet = '',
     this.paperFade = false,
     this.chip,
     this.artBottom,
@@ -187,37 +189,12 @@ const kSkins = <Skin>[
     sendFill: true,
   ),
   // 검정 금빛 테마는 뺌 (대표님 11-30: 보기 싫음). 전에 고른 사람은 기본 테마로 돌아감(skinOf)
-  // 기본 (대표님 11-30 밤: 칙칙해서 다시) — 맑지 않은 바다빛 파랑(코발트 말고 청록 쪽으로 살짝) 한 계통으로 탭·단추·머리 칸을 세트로.
-  // 종이는 아주 옅은 하늘빛 회색을 깔아 흰 상자가 구분되게.
-  Skin(
-    id: 'basic',
-    name: '심플 노트', // 예전 「기본」 — 남색 노트가 기본이 되며 이름을 바꿈 (대표님 12-01)
-    ink: Color(0xFF1C2B35),
-    sub: Color(0xFF627380),
-    mute: Color(0xFF9DAAB4),
-    line: Color(0xFFDDE6EB),
-    lineDark: Color(0xFFC9D6DD),
-    accent: Color(0xFF2E7FA0),
-    red: Color(0xFFD9534F),
-    paper: Color(0xFFF1F6F8),
-    field: Color(0xFFFFFFFF),
-    soft: Color(0xFFE6EFF3),
-    off: Color(0xFFD3DFE5),
-    cover: Color(0xFFE3EDF1),
-    // 꺼진 탭이 바닥색과 같아 안 보였음(대표님 12-01) → 한 단계 짙은 하늘빛 + 테두리 + 그림자로 탭답게
-    tab: Color(0xFFC3DCE7),
-    tabFg: Color(0xFF24576E),
-    tabOn: Color(0xFF2E7FA0),
-    tabOnFg: Color(0xFFFFFFFF),
-    tabLine: Color(0xFFA9C9D7),
-    tabShadow: true,
-    shadow: Color(0xFF1E4050),
-    chip: Color(0xFF4A8CAA),
-    sendFill: true,
-  ),
+  // 심플 노트(basic)는 뺌 (대표님 12-02: 너무 보기 싫음). 전에 고른 사람은 맨 앞 남색 노트로 돌아감(skinOf)
   // 가죽 다이어리 (대표님 11-29 그림 기준): 갈색 가죽 겉장 + 크림색 종이 + 바느질한 가죽 탭
   Skin(
     id: 'leather',
+    art3d: true, // 대표님 12-02: 모든 테마 입체 그림 (테마 색에 맞춘 묶음)
+    artSet: 'leather',
     name: '가죽 다이어리',
     paid: true,
     ink: Color(0xFF3A2317),
@@ -257,6 +234,7 @@ const kSkins = <Skin>[
   // 파란 다이어리 (대표님 11-29 그림 기준): 하늘색 겉장 + 흰 바느질 + 파스텔 탭 + 수채화 그림
   Skin(
     id: 'sky',
+    art3d: true, // 대표님 12-02: 모든 테마 입체 그림 (테마 색에 맞춘 묶음)
     name: '파란 다이어리',
     paid: true,
     ink: Color(0xFF1C2E4A),
@@ -293,6 +271,8 @@ const kSkins = <Skin>[
   // 초록 다이어리 (대표님 11-29 그림 기준): 연두 겉장 + 흰 바느질 + 금색 집게 + 잎·펼친 책 그림
   Skin(
     id: 'green',
+    art3d: true, // 대표님 12-02: 모든 테마 입체 그림 (테마 색에 맞춘 묶음)
+    artSet: 'green',
     name: '초록 다이어리',
     paid: true,
     ink: Color(0xFF1D2630),

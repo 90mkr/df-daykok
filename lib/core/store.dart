@@ -414,7 +414,7 @@ class Store extends ChangeNotifier {
   void Function()? onChanged;
   SharedPreferences? _sp;
   int _seq = 0;
-  String skin = 'basic'; // 테마 (skin.dart 의 id)
+  String skin = 'note'; // 테마 (skin.dart 의 id)
 
   void setSkin(String v) {
     skin = v;

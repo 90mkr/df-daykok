@@ -21,10 +21,13 @@ const _k3d = {'memo', 'diary', 'todo', 'cal', 'keep', 'link', 'shop', 'money', '
 Widget dkArt(String id, double size, {required Color color, IconData? fallback}) {
   Widget line() => DkIcon(id, size: size, color: color, fallback: fallback);
   if (!gSkin.art3d || !_k3d.contains(id)) return line();
-  return Image.asset('assets/art/a_${id == 'months' ? 'cal' : id}.png', width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => line());
+  return Image.asset(artPath(id == 'months' ? 'cal' : id), width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => line());
 }
 
-Widget _artImg(String name, double size) => Image.asset('assets/art/a_$name.png', width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size));
+/// 테마 묶음에 맞춘 입체 그림 파일 (날씨 그림은 모든 테마 공통)
+String artPath(String name) => name.startsWith('wx_') || gSkin.artSet.isEmpty ? 'assets/art/a_$name.png' : 'assets/art/a_${gSkin.artSet}_$name.png';
+
+Widget _artImg(String name, double size) => Image.asset(artPath(name), width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size));
 
 // 날씨 입체 그림 (날씨 코드 → 그림)
 String _wxArt(int c) {

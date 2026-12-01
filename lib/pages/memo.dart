@@ -289,9 +289,9 @@ class _Note extends StatelessWidget {
           right: 0,
           child: Center(
             child: m.pin
-                ? (gSkin.art3d ? Image.asset('assets/art/a_pin.png', width: 30, height: 30, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue))
+                ? (gSkin.art3d ? Image.asset(gSkin.artSet.isEmpty ? 'assets/art/a_pin.png' : 'assets/art/a_${gSkin.artSet}_pin.png', width: 30, height: 30, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue))
                 // 12-02: 반투명 종이테이프 — 살짝 비스듬히, 양 끝은 찢긴 듯 들쭉날쭉
-                : Transform.rotate(angle: (m.at % 7 - 3) * 0.012, child: CustomPaint(size: const Size(58, 16), painter: _Tape(gSkin.art3d ? const Color(0x55A9B8F0) : _noteTape))),
+                : Transform.rotate(angle: (m.at % 7 - 3) * 0.012, child: CustomPaint(size: const Size(58, 16), painter: _Tape(!gSkin.art3d ? _noteTape : gSkin.artSet.isEmpty ? const Color(0x55A9B8F0) : gSkin.tabOn.withValues(alpha: 0.28)))),
           ),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)
