@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/icons.dart';
 import '../core/notify.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
@@ -135,7 +136,22 @@ class _LinkPageState extends State<LinkPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head(tr('북마크'), thin: tr('{0}개', [store.links.length])),
+              // 사이트 추가는 머리 오른쪽 아이콘 하나로 (대표님 12-01: 넓은 줄은 자리를 차지함 — 홈 달력 아이콘과 같은 자리·모양)
+              Head(tr('북마크'),
+                  thin: tr('{0}개', [store.links.length]),
+                  right: GestureDetector(
+                    onTap: () => openSheet(context, FavSheet(grp: _grp)),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 12, bottom: 2),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        child: DkIcon('add', size: 28, color: kSecInk.withValues(alpha: 0.8)),
+                      ),
+                    ),
+                  )),
               const SizedBox(height: 6),
               Text(tr('자주 가는 사이트, 한 번 눌러 바로 열기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: headSub(context), letterSpacing: -0.2)),
               const SizedBox(height: 20),
@@ -163,24 +179,9 @@ class _LinkPageState extends State<LinkPage> {
                   ),
                 ]),
               ),
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTap: () => openSheet(context, FavSheet(grp: _grp)),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  height: 46,
-                  decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(children: [
-                    Icon(Icons.add_rounded, size: 18, color: kInk),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(_grp.isEmpty ? tr('사이트 추가') : tr('「{0}」에 사이트 추가', [_grp]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               if (list.isEmpty)
-                Empty(tr('아직 넣은 사이트가 없어요.\n주소를 복사해 두고 「사이트 추가」를 누르면 바로 들어가요.'))
+                Empty(tr('아직 넣은 사이트가 없어요.\n주소를 복사해 두고 오른쪽 위 ＋를 누르면 바로 들어가요.'))
               else
                 // 한 줄에 하나씩 (대표님 12-01: 칸보다 목록이 찾기 쉬움)
                 Column(children: [for (final f in list) _FavRow(f)]),
