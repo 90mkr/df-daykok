@@ -147,9 +147,10 @@ class _DayFrameState extends State<DayFrame> {
                   ]),
                 ),
                 // 설정 — 탭 모양 없이 톱니 하나만 그 자리에 (대표님 12-01). 겉장(바탕) 색에 맞춰 밝게/어둡게
+                // 종이 오른쪽 겉장 띠(탭이 숨으면 30) 안에 다 들어가게 — 종이에 가려지지 않도록 (대표님 12-01)
                 Positioned(
-                  right: 4,
-                  bottom: 18,
+                  right: 1,
+                  bottom: 14,
                   child: GestureDetector(
                     onTap: () {
                       _show();
@@ -157,12 +158,12 @@ class _DayFrameState extends State<DayFrame> {
                     },
                     behavior: HitTestBehavior.opaque,
                     child: SizedBox(
-                      width: 46,
-                      height: 50,
+                      width: 28,
+                      height: 44,
                       child: Center(
                         child: Icon(
                           Icons.settings_outlined,
-                          size: 24,
+                          size: 22,
                           color: ThemeData.estimateBrightnessForColor(sk.cover) == Brightness.dark ? Colors.white.withValues(alpha: 0.85) : kSub,
                           semanticLabel: tr('설정'),
                         ),
