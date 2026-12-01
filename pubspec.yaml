@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/skin/
+    - assets/art/
   fonts:
     - family: Pretendard
       fonts:

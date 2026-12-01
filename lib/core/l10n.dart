@@ -371,6 +371,7 @@ const _en = <String, String>{
   '일정 없음': "No plans",
   '{0}건': "{0} items",
   '오늘은 비어 있어요.': "Nothing today.",
+  '할 일을 모두 끝냈어요.': "All tasks done.",
   '할 일': "To-do",
   '모두 끝냄': "All done",
   '{0}개 남음': "{0} left",

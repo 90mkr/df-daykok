@@ -286,7 +286,7 @@ class _Note extends StatelessWidget {
           left: 0,
           right: 0,
           child: Center(
-            child: m.pin ? Icon(Icons.push_pin_rounded, size: 15, color: kBlue) : Container(width: 44, height: 12, decoration: BoxDecoration(color: _noteTape, borderRadius: BorderRadius.circular(1.5))),
+            child: m.pin ? (gSkin.art3d ? Image.asset('assets/art/a_pin.png', width: 24, height: 24, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Container(width: 44, height: 12, decoration: BoxDecoration(color: _noteTape, borderRadius: BorderRadius.circular(1.5))),
           ),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)

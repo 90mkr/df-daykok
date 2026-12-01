@@ -16,6 +16,26 @@ import 'shop.dart';
 import 'split.dart';
 import 'weather.dart';
 
+// ── 입체 그림 (대표님 12-02): 테마가 art3d 면 가는 선 아이콘 대신 그 테마 색으로 그린 입체 그림. 없으면 선 아이콘 그대로
+const _k3d = {'memo', 'diary', 'todo', 'cal', 'keep', 'link', 'shop', 'money', 'card', 'dday', 'alarm', 'soon', 'months'};
+Widget dkArt(String id, double size, {required Color color, IconData? fallback}) {
+  Widget line() => DkIcon(id, size: size, color: color, fallback: fallback);
+  if (!gSkin.art3d || !_k3d.contains(id)) return line();
+  return Image.asset('assets/art/a_${id == 'months' ? 'cal' : id}.png', width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => line());
+}
+
+Widget _artImg(String name, double size) => Image.asset('assets/art/a_$name.png', width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size));
+
+// 날씨 입체 그림 (날씨 코드 → 그림)
+String _wxArt(int c) {
+  if (c == 0) return 'wx_sun';
+  if (c == 1 || c == 2) return 'wx_sun_cloud';
+  if (c >= 51 && c <= 67 || c >= 80 && c <= 82) return 'wx_rain';
+  if (c >= 71 && c <= 77 || c == 85 || c == 86) return 'wx_snow';
+  if (c >= 95) return 'wx_rain_heavy';
+  return 'wx_overcast';
+}
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
@@ -70,10 +90,10 @@ class _HomePageState extends State<HomePage> {
                       padding: const EdgeInsets.only(left: 12, bottom: 6),
                       child: Container(
                         // 흰 상자에 담으면 빌려 온 것처럼 따로 논다 하심(대표님 11-30) → 상자 없이 아이콘만 (남색 노트에서는 공책 그림 위에 그려 둔 것처럼)
-                        width: 44,
-                        height: 44,
+                        width: 48,
+                        height: 48,
                         alignment: Alignment.center,
-                        child: DkIcon('months', size: 28, color: kSecInk.withValues(alpha: 0.8)),
+                        child: gSkin.art3d ? dkArt('months', 46, color: kSecInk) : DkIcon('months', size: 28, color: kSecInk.withValues(alpha: 0.8)),
                       ),
                     ),
                   ),
@@ -85,8 +105,8 @@ class _HomePageState extends State<HomePage> {
                 onTap: () => openWeather(context),
                 behavior: HitTestBehavior.opaque,
                 child: Row(children: [
-                  Icon(w == null ? Icons.wb_cloudy_outlined : wxInfo(w.code).$2, size: 17, color: kInk),
-                  const SizedBox(width: 7),
+                  if (gSkin.art3d && w != null) _artImg(_wxArt(w.code), 24) else Icon(w == null ? Icons.wb_cloudy_outlined : wxInfo(w.code).$2, size: 17, color: kInk),
+                  SizedBox(width: gSkin.art3d && w != null ? 6 : 7),
                   Expanded(
                     child: w == null
                         ? Text(wx.failed ? tr('{0} 날씨를 받아 오지 못했어요', [tr(store.placeName)]) : tr('{0} 날씨 받아 오는 중…', [tr(store.placeName)]), style: TextStyle(fontSize: 13, color: kMute, fontWeight: FontWeight.w300))
@@ -114,7 +134,12 @@ class _HomePageState extends State<HomePage> {
               _Zone(children: [
                 _ZoneHead('cal', tr('오늘'), thin: plans.isEmpty && annToday.isEmpty ? tr('일정 없음') : tr('{0}건', [plans.length + annToday.length]), more: store.shows('cal') ? tr('일정') : null, onMore: () => jumpTo('cal')),
                 if (plans.isEmpty && annToday.isEmpty)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
+                  gSkin.art3d
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [_artImg('empty', 46), const SizedBox(width: 10), Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kSub, fontWeight: FontWeight.w400))]),
+                        )
+                      : Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(tr('오늘은 비어 있어요.'), style: TextStyle(fontSize: 13.5, color: kMute, fontWeight: FontWeight.w300))),
                 for (final a in annToday) _Line(left: tr('기념일'), leftColor: kRed, text: a.title),
                 for (final p in plans) _Line(left: p.time.isEmpty ? tr('하루') : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
               ]),
@@ -132,6 +157,11 @@ class _HomePageState extends State<HomePage> {
               // 할 일
               if (store.shows('todo')) _Zone(children: [
                 _ZoneHead('todo', tr('할 일'), thin: open.isEmpty ? tr('모두 끝냄') : tr('{0}개 남음', [open.length]), more: tr('전체'), onMore: () => jumpTo('todo')),
+                if (open.isEmpty && gSkin.art3d)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [_artImg('done', 44), const SizedBox(width: 10), Text(tr('할 일을 모두 끝냈어요.'), style: TextStyle(fontSize: 13.5, color: kSub, fontWeight: FontWeight.w400))]),
+                  ),
                 for (final t in open.take(3))
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
@@ -199,8 +229,8 @@ class _HomePageState extends State<HomePage> {
                           width: w,
                           padding: const EdgeInsets.fromLTRB(2, 9, 2, 7),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            DkIcon(id, size: 37.5, color: kInk, fallback: featOf(id).icon),
-                            const SizedBox(height: 5),
+                            dkArt(id, gSkin.art3d ? 46 : 37.5, color: kInk, fallback: featOf(id).icon),
+                            SizedBox(height: gSkin.art3d ? 3 : 5),
                             FittedBox(fit: BoxFit.scaleDown, child: Text(tr(featOf(id).name), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kSub, letterSpacing: -0.3))),
                           ]),
                         ),
@@ -308,8 +338,15 @@ class _ZoneHead extends StatelessWidget {
     // 테마가 정한 색이 있으면 그대로, 없으면 강조색을 옅게. 글자는 늘 흰색 (대표님 12-01: 어두운 칸에 검은 글자였음)
     final chip = gSkin.chip ?? Color.alphaBlend(kBlue.withValues(alpha: 0.7), kField);
     const on = Colors.white;
+    // 입체 그림 테마 (대표님 12-02): 파란 칸이 세 번 되풀이돼 무거워 → 칸 없이 입체 그림 + 진한 이름
+    final art = gSkin.art3d;
     return Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
+          if (art) ...[
+            dkArt(icon, 26, color: kInk),
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(fontSize: 13.5, height: 1.2, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
+          ] else
           Container(
             // 머리 이름은 읽는 내용이 아니라 작게 (80% — 대표님 11-30)
             padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),

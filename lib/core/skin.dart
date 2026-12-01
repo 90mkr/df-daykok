@@ -69,6 +69,7 @@ class Skin {
   final String? artTop; // 종이 오른쪽 위 그림 파일
   final Color? chip; // 홈 상자 머리 이름 칸 색 (없으면 강조색 accent)
   final bool paperFade; // 종이색이 가운데쯤부터 아래로 내려가며 흰색(칸 색)으로 풀림 — 모든 장
+  final bool art3d; // 홈 아이콘·머리·빈 화면을 입체 그림으로 (assets/art/a_*.png) — 이 테마 색에 맞춰 그린 것이라 이 테마만 (대표님 12-02)
   final bool artHomeOnly; // 위 그림을 홈에만, 종이 너비에 꽉 차게 (다른 장은 그림 없음)
   final String? artBottom; // 종이 오른쪽 아래 그림 파일
 
@@ -130,6 +131,7 @@ class Skin {
     this.artTopRight = 0,
     this.artTop,
     this.artHomeOnly = false,
+    this.art3d = false,
     this.paperFade = false,
     this.chip,
     this.artBottom,
@@ -178,6 +180,7 @@ const kSkins = <Skin>[
     // 홈에만 종이 너비에 꽉 차게 깔고, 다른 장(서브)은 위쪽 그림 없이 둔다 (대표님 11-30)
     artTop: 'assets/skin/note_top.png',
     artHomeOnly: true,
+    art3d: true, // 대표님 12-02: 남색 노트에만 입체 그림
     paperFade: true, // 대표님 11-30: 배경은 중간쯤부터 그라데이션으로 내려가며 흰색
     artTopW: 390,
     artFade: 1.0,
