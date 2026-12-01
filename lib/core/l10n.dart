@@ -175,6 +175,9 @@ const _en = <String, String>{
   '{0} 자동 백업으로 되돌립니다.\n(지금 자료는 한 벌 남겨 둡니다)\n계속할까요?': "Go back to the automatic backup from {0}?\n(A copy of your current data is kept)",
   '이 폰 안에는 하루 한 번 저절로 백업돼요(최근 7일). 실수로 지웠을 때 「복구하기」에서 그날로 되돌릴 수 있어요.': "This phone also keeps a daily automatic copy (last 7 days). If you delete something by mistake, go back to that day in Restore.",
   '심플 노트': "Simple note",
+  '백업': " backup",
+  '파일 이름은 「{0}」으로 시작해요. 보통 「다운로드」나 「최근」에 있어요.': "The file name starts with \"{0}\". It's usually in Downloads or Recent.",
+  '파일이 안 보이면 → 모든 파일에서 고르기': "Can't see it? → Pick from all files",
   // 일정으로 나누기
   '일정으로 나누기': "Split into plans",
   '여러 날 일정 붙여 넣기': "Paste several days",

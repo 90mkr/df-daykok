@@ -212,7 +212,8 @@ class _BackupPageState extends State<BackupPage> {
     try {
       final bytes = await makeBackup(password: _lock ? _p1.text : null);
       final now = DateTime.now();
-      final name = 'moabiz_${now.year}-${two(now.month)}-${two(now.day)}${_lock ? '_locked' : ''}.json';
+      // 이름만 보고 찾을 수 있게 앱 이름(한글)으로 시작 (대표님 12-01: 확장자를 모르는 사람은 못 찾음)
+      final name = '${tr(kAppName)}${tr('백업')}_${now.year}-${two(now.month)}-${two(now.day)}${_lock ? '_${tr('잠금')}' : ''}.json';
       final r = await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
       // 공유 창에서 그냥 닫으면 백업한 것으로 치지 않는다
       if (r.status != ShareResultStatus.dismissed) {
@@ -414,9 +415,14 @@ class _RestorePageState extends State<RestorePage> {
     );
   }
 
-  Future<void> _pick() async {
+  // 파일 창에서 백업 파일 종류만 보이게 (대표님 12-01). 폰에 따라 종류를 못 알아 숨는 일이 있어 「모든 파일」도 둔다
+  static const _only = [
+    fs.XTypeGroup(label: 'backup', extensions: ['json'], mimeTypes: ['application/json'], uniformTypeIdentifiers: ['public.json']),
+  ];
+
+  Future<void> _pick({bool all = false}) async {
     try {
-      final f = await fs.openFile();
+      final f = await fs.openFile(acceptedTypeGroups: all ? const [] : _only);
       if (f == null || !mounted) return;
       setState(() => _busy = true);
       final b = readBackup(await f.readAsBytes());
@@ -481,7 +487,14 @@ class _RestorePageState extends State<RestorePage> {
         _Step('1', tr('백업 파일 고르기')),
         Text(ka(tr('드라이브·MYBOX·카톡에 둔 파일이면, 먼저 그 앱에서 파일을 이 폰에 내려받은 뒤 고르세요.')), style: TextStyle(fontSize: 13, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
         const SizedBox(height: 12),
-        _BigBtn(Icons.folder_open_outlined, _data == null ? tr('백업 파일 고르기') : tr('다른 파일 고르기'), _pick, busy: _busy && _data == null),
+        _BigBtn(Icons.folder_open_outlined, _data == null ? tr('백업 파일 고르기') : tr('다른 파일 고르기'), () => _pick(), busy: _busy && _data == null),
+        const SizedBox(height: 8),
+        Text(ka(tr('파일 이름은 「{0}」으로 시작해요. 보통 「다운로드」나 「최근」에 있어요.', ['${tr(kAppName)}${tr('백업')}'])), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+        GestureDetector(
+          onTap: () => _pick(all: true),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(tr('파일이 안 보이면 → 모든 파일에서 고르기'), style: TextStyle(fontSize: 12.5, color: kBlue, decoration: TextDecoration.underline, decorationColor: kBlue))),
+        ),
         if (_data != null) ...[
           _Step('2', tr('내용 확인하고 복구하기')),
           _Card(
