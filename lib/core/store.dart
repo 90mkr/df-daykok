@@ -290,7 +290,7 @@ class Alarm {
   }
 }
 
-/// 즐겨찾기 — 자주 가는 사이트 (대표님 12-01: 브라우저마다 다르고 찾기 번거로워 앱에 모아 한 번에 열기)
+/// 북마크(처음 이름 즐겨찾기) — 자주 가는 사이트 (대표님 12-01: 브라우저마다 다르고 찾기 번거로워 앱에 모아 한 번에 열기)
 class Fav {
   String id;
   String name;
@@ -344,7 +344,7 @@ class Store extends ChangeNotifier {
   final plans = <Plan>[];
   final shelves = <Shelf>[];
   final links = <Fav>[];
-  List<String> linkGrps = []; // 즐겨찾기 분류 (순서대로)
+  List<String> linkGrps = []; // 북마크 분류 (순서대로)
   final annivs = <Anniv>[];
   final diaries = <Diary>[];
   final shops = <Shop>[];
@@ -1089,13 +1089,13 @@ class Store extends ChangeNotifier {
     return l;
   }
 
-  // ── 즐겨찾기
+  // ── 북마크
   void addLink(String name, String url, String grp) {
     links.add(Fav(id: newId(), name: name.trim(), url: fixUrl(url), grp: grp, at: now));
     changed();
   }
 
-  /// 즐겨찾기 순서 옮기기 (d = -1 앞으로, 1 뒤로)
+  /// 북마크 순서 옮기기 (d = -1 앞으로, 1 뒤로)
   void moveLink(Fav l, int d) {
     final i = links.indexOf(l);
     final j = i + d;

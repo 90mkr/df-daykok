@@ -91,3 +91,24 @@ Future<bool> setPhoneAlarm(int hour, int minute, String label, List<int> days) a
     return false;
   }
 }
+
+/// 북마크: 브라우저에 새 탭으로 열기 (대표님 12-01). 크롬은 같은 앱이 연 탭을 다시 쓰려 해서,
+/// 「새 탭」 표시 + 열 때마다 다른 앱 표시를 붙여 늘 새로 뜨게 한다.
+Future<bool> openNewTab(String url) async {
+  if (!Platform.isAndroid) return false;
+  try {
+    final intent = AndroidIntent(
+      action: 'action_view',
+      data: url,
+      flags: const [0x10000000], // FLAG_ACTIVITY_NEW_TASK
+      arguments: <String, dynamic>{
+        'create_new_tab': true,
+        'com.android.browser.application_id': 'moabiz${DateTime.now().millisecondsSinceEpoch}',
+      },
+    );
+    await intent.launch();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}

@@ -6,3 +6,4 @@ Future<void> scheduleNote(int id, DateTime when, String title, String body) asyn
 Future<void> scheduleRepeat(int id, int hour, int min, int? weekday, String title, String body) async {}
 Future<void> cancelAllNotes() async {}
 Future<bool> setPhoneAlarm(int hour, int minute, String label, List<int> days) async => false;
+Future<bool> openNewTab(String url) async => false;

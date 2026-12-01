@@ -178,8 +178,8 @@ const _en = <String, String>{
   '백업': " backup",
   '파일 이름은 「{0}」으로 시작해요. 보통 「다운로드」나 「최근」에 있어요.': "The file name starts with \"{0}\". It's usually in Downloads or Recent.",
   '파일이 안 보이면 → 모든 파일에서 고르기': "Can't see it? → Pick from all files",
-  // 즐겨찾기 (대표님 12-01)
-  '즐겨찾기': "Links",
+  // 북마크 (대표님 12-01, 처음 이름 즐겨찾기)
+  '북마크': "Bookmarks",
   '자주 가는 사이트 바로 열기': "Open favorite sites in one tap",
   '자주 가는 사이트, 한 번 눌러 바로 열기': "Your favorite sites, one tap away",
   '「{0}」 분류를 지울까요?\n안에 든 사이트는 지우지 않고 「전체」에 남아요.': "Delete the \"{0}\" group?\nIts sites stay under \"All\".",

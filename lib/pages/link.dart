@@ -1,21 +1,26 @@
-// 즐겨찾기 — 자주 가는 사이트를 모아 한 번 눌러 열기 (대표님 12-01: 브라우저마다 다르고 찾기 번거로움).
-// 사이트는 칸(바둑판)으로: 사이트 그림(파비콘) + 이름. 누르면 열고, 길게 누르면 고치기·옮기기·주소 복사.
+// 북마크 (처음 이름 즐겨찾기 — 글자가 길어 바꿈, 대표님 12-01) — 자주 가는 사이트를 모아 한 번 눌러 열기.
+// 한 줄에 하나씩: 사이트 그림(파비콘) + 이름 + 주소. 누르면 브라우저 새 탭으로 열고, 길게 누르면 고치기·옮기기·주소 복사.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/notify.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 
-/// 사이트 열기 (휴대폰 기본 브라우저)
+/// 사이트 열기 — 늘 브라우저 새 탭(새 창)으로 (대표님 12-01)
 Future<void> openFav(BuildContext context, Fav f) async {
-  final u = Uri.tryParse(fixUrl(f.url));
+  final url = fixUrl(f.url);
+  final u = Uri.tryParse(url);
   var ok = false;
   if (u != null) {
-    try {
-      ok = await launchUrl(u, mode: LaunchMode.externalApplication);
-    } catch (_) {}
+    ok = await openNewTab(url);
+    if (!ok) {
+      try {
+        ok = await launchUrl(u, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+      } catch (_) {}
+    }
   }
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('이 주소를 열 수 없어요'))));
@@ -130,7 +135,7 @@ class _LinkPageState extends State<LinkPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head(tr('즐겨찾기'), thin: tr('{0}개', [store.links.length])),
+              Head(tr('북마크'), thin: tr('{0}개', [store.links.length])),
               const SizedBox(height: 6),
               Text(tr('자주 가는 사이트, 한 번 눌러 바로 열기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w300, color: headSub(context), letterSpacing: -0.2)),
               const SizedBox(height: 20),
@@ -177,12 +182,8 @@ class _LinkPageState extends State<LinkPage> {
               if (list.isEmpty)
                 Empty(tr('아직 넣은 사이트가 없어요.\n주소를 복사해 두고 「사이트 추가」를 누르면 바로 들어가요.'))
               else
-                // 한 줄에 네 칸 (넓은 화면은 여섯 칸)
-                LayoutBuilder(builder: (context, box) {
-                  final per = box.maxWidth >= 600 ? 6 : 4;
-                  final w = box.maxWidth / per;
-                  return Wrap(children: [for (final f in list) SizedBox(width: w, child: _FavTile(f))]);
-                }),
+                // 한 줄에 하나씩 (대표님 12-01: 칸보다 목록이 찾기 쉬움)
+                Column(children: [for (final f in list) _FavRow(f)]),
               if (list.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
@@ -194,28 +195,36 @@ class _LinkPageState extends State<LinkPage> {
       );
 }
 
-/// 사이트 칸: 그림 + 이름
-class _FavTile extends StatelessWidget {
+/// 사이트 한 줄: 그림 + 이름 + 주소, 오른쪽 열기 표시
+class _FavRow extends StatelessWidget {
   final Fav f;
-  const _FavTile(this.f);
+  const _FavRow(this.f);
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: () => openFav(context, f),
         onLongPress: () => openSheet(context, FavSheet(f: f)),
         behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(3, 6, 3, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
+          child: Row(children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 38,
+              height: 38,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(12), border: Border.all(color: kLine, width: 1), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6)]),
-              child: FavIcon(f, size: 26),
+              decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLine, width: 1)),
+              child: FavIcon(f, size: 20),
             ),
-            const SizedBox(height: 6),
-            Text(f.name.isEmpty ? f.host : f.name,
-                maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(f.name.isEmpty ? f.host : f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.3, height: 1.3)),
+                if (f.name.isNotEmpty)
+                  Text(f.host, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kMute, letterSpacing: -0.1, height: 1.3)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.open_in_new_rounded, size: 17, color: kSub),
           ]),
         ),
       );
@@ -292,7 +301,7 @@ class _FavSheetState extends State<FavSheet> {
   Widget build(BuildContext context) {
     final f = widget.f;
     final gs = store.linkGrps;
-    return SheetBody(title: tr('즐겨찾기'), thin: f == null ? tr('사이트 추가') : null, children: [
+    return SheetBody(title: tr('북마크'), thin: f == null ? tr('사이트 추가') : null, children: [
       Field(controller: _u, hint: tr('주소 (예: naver.com)'), autofocus: f == null),
       const SizedBox(height: 8),
       Field(controller: _n, hint: tr('이름 (비우면 주소로)'), bold: true),
