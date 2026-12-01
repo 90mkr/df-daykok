@@ -137,11 +137,58 @@ class Skin {
 }
 
 const kSkins = <Skin>[
+  // 처음 쓰는 사람의 기본 테마 (대표님 12-01) — 목록 맨 앞
+  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 파스텔 탭 (스프링 고리·만년필·빨간 책갈피는 대표님이 뺌)
+  Skin(
+    id: 'note',
+    name: '남색 노트',
+    // 기본 테마라 무료 (대표님 12-01)
+    ink: Color(0xFF17233D),
+    sub: Color(0xFF6A7488),
+    mute: Color(0xFFA3ABBA),
+    line: Color(0xFFE1E5EC),
+    lineDark: Color(0xFFCDD4DF),
+    accent: Color(0xFF2F74D0),
+    red: Color(0xFFE5343C),
+    paper: Color(0xFFF4F5FE), // 종이는 아주 옅은 하늘빛(바탕 그림 색에 맞춤) — 흰 상자가 떠 보이게 (대표님 시안 11-30)
+    field: Color(0xFFFFFFFF),
+    soft: Color(0xFFDCE9FB),
+    off: Color(0xFFD2DAE6),
+    cover: Color(0xFF2C4066),
+    coverTo: Color(0xFF22324F),
+    tab: Color(0xFFCDE7F4),
+    tabFg: Color(0xFF17233D),
+    tabOn: Color(0xFF4C7FD6), // 고른 탭은 겉장(남색)보다 밝게 (대표님 11-29)
+    tabOnFg: Color(0xFFFFFFFF),
+    shadow: Color(0xFF0B1426),
+    paperR: 24,
+    tabR: 7,
+    tabGap: 4,
+    tabShadow: true,
+    // 탭마다 다른 색은 산만해 일정 탭 색 하나로 통일 (대표님 11-30)
+    grain: true,
+    board: Color(0xFF32486F),
+    boardTo: Color(0xFF263A5C),
+    boardStitch: Color(0xE6FFFFFF),
+    edge1: Color(0xFFEDEFF3),
+    edge2: Color(0xFFDADFE7),
+    secChip: true,
+    // 위쪽 그림: 대표님이 주신 바탕 그림(11-30 밤 — 옅은 연보라·하늘빛 물결 + 오른쪽 위 공책)을 그대로 씀.
+    // 전에 직접 그린 물결은 어둡다 하셔서 바꿈. 아래·왼쪽 끝은 투명하게 풀어 종이에 이음매 없이 녹임.
+    // 홈에만 종이 너비에 꽉 차게 깔고, 다른 장(서브)은 위쪽 그림 없이 둔다 (대표님 11-30)
+    artTop: 'assets/skin/note_top.png',
+    artHomeOnly: true,
+    paperFade: true, // 대표님 11-30: 배경은 중간쯤부터 그라데이션으로 내려가며 흰색
+    artTopW: 390,
+    artFade: 1.0,
+    sendFill: true,
+  ),
+  // 검정 금빛 테마는 뺌 (대표님 11-30: 보기 싫음). 전에 고른 사람은 기본 테마로 돌아감(skinOf)
   // 기본 (대표님 11-30 밤: 칙칙해서 다시) — 맑지 않은 바다빛 파랑(코발트 말고 청록 쪽으로 살짝) 한 계통으로 탭·단추·머리 칸을 세트로.
   // 종이는 아주 옅은 하늘빛 회색을 깔아 흰 상자가 구분되게.
   Skin(
     id: 'basic',
-    name: '기본',
+    name: '심플 노트', // 예전 「기본」 — 남색 노트가 기본이 되며 이름을 바꿈 (대표님 12-01)
     ink: Color(0xFF1C2B35),
     sub: Color(0xFF627380),
     mute: Color(0xFF9DAAB4),
@@ -277,52 +324,6 @@ const kSkins = <Skin>[
     artTop: 'assets/skin/green_top.png',
     artBottom: 'assets/skin/green_bottom.png',
   ),
-  // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 파스텔 탭 (스프링 고리·만년필·빨간 책갈피는 대표님이 뺌)
-  Skin(
-    id: 'note',
-    name: '남색 노트',
-    paid: true,
-    ink: Color(0xFF17233D),
-    sub: Color(0xFF6A7488),
-    mute: Color(0xFFA3ABBA),
-    line: Color(0xFFE1E5EC),
-    lineDark: Color(0xFFCDD4DF),
-    accent: Color(0xFF2F74D0),
-    red: Color(0xFFE5343C),
-    paper: Color(0xFFF4F5FE), // 종이는 아주 옅은 하늘빛(바탕 그림 색에 맞춤) — 흰 상자가 떠 보이게 (대표님 시안 11-30)
-    field: Color(0xFFFFFFFF),
-    soft: Color(0xFFDCE9FB),
-    off: Color(0xFFD2DAE6),
-    cover: Color(0xFF2C4066),
-    coverTo: Color(0xFF22324F),
-    tab: Color(0xFFCDE7F4),
-    tabFg: Color(0xFF17233D),
-    tabOn: Color(0xFF4C7FD6), // 고른 탭은 겉장(남색)보다 밝게 (대표님 11-29)
-    tabOnFg: Color(0xFFFFFFFF),
-    shadow: Color(0xFF0B1426),
-    paperR: 24,
-    tabR: 7,
-    tabGap: 4,
-    tabShadow: true,
-    // 탭마다 다른 색은 산만해 일정 탭 색 하나로 통일 (대표님 11-30)
-    grain: true,
-    board: Color(0xFF32486F),
-    boardTo: Color(0xFF263A5C),
-    boardStitch: Color(0xE6FFFFFF),
-    edge1: Color(0xFFEDEFF3),
-    edge2: Color(0xFFDADFE7),
-    secChip: true,
-    // 위쪽 그림: 대표님이 주신 바탕 그림(11-30 밤 — 옅은 연보라·하늘빛 물결 + 오른쪽 위 공책)을 그대로 씀.
-    // 전에 직접 그린 물결은 어둡다 하셔서 바꿈. 아래·왼쪽 끝은 투명하게 풀어 종이에 이음매 없이 녹임.
-    // 홈에만 종이 너비에 꽉 차게 깔고, 다른 장(서브)은 위쪽 그림 없이 둔다 (대표님 11-30)
-    artTop: 'assets/skin/note_top.png',
-    artHomeOnly: true,
-    paperFade: true, // 대표님 11-30: 배경은 중간쯤부터 그라데이션으로 내려가며 흰색
-    artTopW: 390,
-    artFade: 1.0,
-    sendFill: true,
-  ),
-  // 검정 금빛 테마는 뺌 (대표님 11-30: 보기 싫음). 전에 고른 사람은 기본 테마로 돌아감(skinOf)
 ];
 
 /// 지금 테마

@@ -362,6 +362,7 @@ class _BackupPageState extends State<BackupPage> {
         const SizedBox(height: 6),
         for (final l in [
           tr('일주일에 한 번은 백업하세요. 7일이 지나면 홈에서 알려 드려요.'),
+          tr('이 폰 안에는 하루 한 번 저절로 백업돼요(최근 7일). 실수로 지웠을 때 「복구하기」에서 그날로 되돌릴 수 있어요.'),
           tr('폰을 바꾸기 전, 앱을 지우기 전에는 꼭 백업하세요.'),
           tr('백업 파일은 두 곳 이상(드라이브와 컴퓨터 등)에 두면 더 안전합니다.'),
         ])
@@ -504,6 +505,43 @@ class _RestorePageState extends State<RestorePage> {
           ),
           const SizedBox(height: 12),
           _BigBtn(Icons.settings_backup_restore_rounded, tr('이 백업으로 복구하기'), () => _apply(_data!, tr('지금 자료를 이 백업 파일 내용으로 모두 바꿉니다.\n(지금 자료는 한 벌 남겨 둡니다)\n계속할까요?')), busy: _busy),
+        ],
+        // 폰 자동 백업 (하루 한 번, 최근 7일) — 대표님 12-01
+        if (store.snapDays.isNotEmpty) ...[
+          const SizedBox(height: 28),
+          Divider(height: 1, thickness: 1, color: kLine),
+          const SizedBox(height: 14),
+          Text(tr('이 폰의 자동 백업 (최근 7일)'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk)),
+          const SizedBox(height: 4),
+          Text(ka(tr('매일 그날 처음 앱을 열 때 이 폰 안에 저절로 남겨 둡니다. 실수로 지웠을 때 그날로 되돌릴 수 있어요. 폰을 잃어버리면 함께 사라지니, 파일 백업도 꼭 해 두세요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+          const SizedBox(height: 8),
+          for (final day in store.snapDays)
+            Builder(builder: (context) {
+              Map<String, dynamic>? j;
+              try {
+                j = Map<String, dynamic>.from(jsonDecode(store.snapOf(day) ?? '') as Map);
+              } catch (_) {}
+              if (j == null) return const SizedBox.shrink();
+              final n = countOf(j).values.fold<int>(0, (a, b) => a + b);
+              final at = j['at'];
+              final when = at is num ? _when(at.toInt()) : day;
+              return GestureDetector(
+                onTap: () => _apply(j!, tr('{0} 자동 백업으로 되돌립니다.\n(지금 자료는 한 벌 남겨 둡니다)\n계속할까요?', [when])),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+                  decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                  child: Row(children: [
+                    Icon(Icons.history_rounded, size: 18, color: kSub),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text(when, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk))),
+                    Text(tr('{0}건', [n]), style: TextStyle(fontSize: 12.5, color: kSub)),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
+                  ]),
+                ),
+              );
+            }),
         ],
         if (safe != null) ...[
           const SizedBox(height: 28),

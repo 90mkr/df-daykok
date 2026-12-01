@@ -146,9 +146,9 @@ class _DayFrameState extends State<DayFrame> {
                       ),
                   ]),
                 ),
-                // 설정 (바탕 고르기·내보내기·안내) — 대표님 11-29: 점 세 개만으로는 못 찾음 → 글자가 있는 탭으로
+                // 설정 — 탭 모양 없이 톱니 하나만 그 자리에 (대표님 12-01). 겉장(바탕) 색에 맞춰 밝게/어둡게
                 Positioned(
-                  right: 6,
+                  right: 4,
                   bottom: 18,
                   child: GestureDetector(
                     onTap: () {
@@ -156,24 +156,17 @@ class _DayFrameState extends State<DayFrame> {
                       widget.onMore();
                     },
                     behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      width: 54,
+                    child: SizedBox(
+                      width: 46,
                       height: 50,
-                      padding: const EdgeInsets.only(left: 10),
-                      foregroundDecoration: sk.tabStitch ? _StitchBox(sk.tabFg.withValues(alpha: 0.35), sk.tabR) : null,
-                      decoration: BoxDecoration(
-                        color: sk.moreTab ?? kField,
-                        borderRadius: BorderRadius.horizontal(right: Radius.circular(sk.tabR)),
-                        border: Border.all(color: sk.moreTab != null ? sk.tabLine : (sk.tabStitch ? sk.tabLine : kLineDark), width: 1),
-                        boxShadow: sk.tabShadow ? [BoxShadow(color: sk.shadow.withValues(alpha: sk.tabStitch ? 0.22 : 0.13), blurRadius: 5)] : null,
+                      child: Center(
+                        child: Icon(
+                          Icons.settings_outlined,
+                          size: 24,
+                          color: ThemeData.estimateBrightnessForColor(sk.cover) == Brightness.dark ? Colors.white.withValues(alpha: 0.85) : kSub,
+                          semanticLabel: tr('설정'),
+                        ),
                       ),
-                      child: !_open
-                          ? Align(alignment: Alignment.centerRight, child: _Narrow(tr('설정'), sk.moreTabFg ?? kInk, false))
-                          : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(Icons.settings_outlined, size: 18, color: sk.moreTabFg ?? kInk),
-                              SizedBox(height: 3),
-                              SizedBox(width: 42, child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('설정'), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: isKo ? 12.5 : 11, fontWeight: FontWeight.w500, color: sk.moreTabFg ?? kInk, letterSpacing: -0.4)))),
-                            ]),
                     ),
                   ),
                 ),

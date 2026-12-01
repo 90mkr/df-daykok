@@ -483,7 +483,7 @@ class Store extends ChangeNotifier {
       lang = langOverride ?? _sp!.getString('dk_lang') ?? 'auto';
       gCur = curOf(curCode);
       gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
-      skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'basic';
+      skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'note'; // 처음 쓰는 사람은 남색 노트 (대표님 12-01)
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
       // 기본 배율을 1.4 → 1.12 로 낮췄으니, 전에 정해 둔 크기는 화면에서 그대로 보이도록 한 번만 바꿔 적는다
@@ -526,11 +526,33 @@ class Store extends ChangeNotifier {
         _save();
       } else {
         _read(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+        _autoSnap();
       }
     } catch (_) {
       if (memos.isEmpty && shelves.isEmpty) _seed();
     }
     notifyListeners();
+  }
+
+  // ── 폰 자동 백업 (대표님 12-01): 하루 한 번, 그날 처음 앱을 열 때 지금 자료를 이 폰에 한 벌 남긴다.
+  // 최근 7일 치만 두고 오래된 것은 지운다. 사진·필기는 따로 남아 있으니 글 자료만 (가볍게).
+  // 앱을 지우면 같이 지워지지만, 안드로이드 자체 백업(구글 계정)이 이 칸까지 함께 올려 둔다.
+  static const _snapKeep = 7;
+  List<String> get snapDays => [...(_sp?.getStringList('dk_snaps') ?? const <String>[])]..sort((a, b) => b.compareTo(a));
+  String? snapOf(String day) => _sp?.getString('dk_snap_$day');
+
+  void _autoSnap() {
+    try {
+      final day = ymd(DateTime.now());
+      final days = snapDays;
+      if (days.contains(day) || itemCount == 0) return;
+      _sp!.setString('dk_snap_$day', jsonEncode(dump()));
+      days.insert(0, day);
+      while (days.length > _snapKeep) {
+        _sp!.remove('dk_snap_${days.removeLast()}');
+      }
+      _sp!.setStringList('dk_snaps', days);
+    } catch (_) {}
   }
 
   void _read(Map<String, dynamic> j) {
