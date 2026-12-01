@@ -254,6 +254,8 @@ class _Note extends StatelessWidget {
           constraints: BoxConstraints(minHeight: 58 * fz(context)),
           decoration: BoxDecoration(
             color: paper,
+            // 12-02 대표님: 메모지 개선 — 위는 밝고 아래로 살짝 따뜻하게 (종이 결 느낌)
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFBEA), Color(0xFFFFF4D2)]),
             borderRadius: BorderRadius.circular(3),
             border: Border.all(color: _noteLine, width: 1),
             boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.13), blurRadius: 12, offset: Offset.zero)],
@@ -282,11 +284,14 @@ class _Note extends StatelessWidget {
         ),
         // 위쪽: 붙인 테이프 (고정한 메모는 핀)
         Positioned(
-          top: -5,
+          top: m.pin && gSkin.art3d ? -14 : -7,
           left: 0,
           right: 0,
           child: Center(
-            child: m.pin ? (gSkin.art3d ? Image.asset('assets/art/a_pin.png', width: 24, height: 24, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Container(width: 44, height: 12, decoration: BoxDecoration(color: _noteTape, borderRadius: BorderRadius.circular(1.5))),
+            child: m.pin
+                ? (gSkin.art3d ? Image.asset('assets/art/a_pin.png', width: 30, height: 30, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue))
+                // 12-02: 반투명 종이테이프 — 살짝 비스듬히, 양 끝은 찢긴 듯 들쭉날쭉
+                : Transform.rotate(angle: (m.at % 7 - 3) * 0.012, child: CustomPaint(size: const Size(58, 16), painter: _Tape(gSkin.art3d ? const Color(0x55A9B8F0) : _noteTape))),
           ),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)
@@ -296,7 +301,7 @@ class _Note extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _remove(context),
             behavior: HitTestBehavior.opaque,
-            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: const Icon(Icons.close_rounded, size: 15, color: _noteSub)),
+            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: Icon(Icons.close_rounded, size: 14, color: _noteSub.withValues(alpha: 0.7))),
           ),
         ),
       ]),
@@ -311,6 +316,31 @@ class MemoNote extends StatelessWidget {
   const MemoNote(this.m, {super.key});
   @override
   Widget build(BuildContext context) => _Note(m, showDay: true);
+}
+
+/// 종이테이프: 반투명 띠, 양 끝을 톱니처럼 들쭉날쭉하게 (찢어 붙인 느낌)
+class _Tape extends CustomPainter {
+  final Color color;
+  const _Tape(this.color);
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()..moveTo(0, 0);
+    p.lineTo(s.width, 0);
+    for (var i = 1; i <= 4; i++) {
+      p.lineTo(s.width - (i.isOdd ? 2.5 : 0), s.height * i / 4);
+    }
+    p.lineTo(0, s.height);
+    for (var i = 3; i >= 0; i--) {
+      p.lineTo(i.isOdd ? 2.5 : 0, s.height * i / 4);
+    }
+    p.close();
+    c.drawPath(p, Paint()..color = color);
+    // 테이프 결: 위쪽에 아주 옅은 밝은 줄
+    c.drawRect(Rect.fromLTWH(3, 2, s.width - 6, 1.2), Paint()..color = const Color(0x33FFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(covariant _Tape o) => o.color != color;
 }
 
 class _Fold extends CustomPainter {
