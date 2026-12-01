@@ -109,7 +109,7 @@ Map<String, int> countOf(Map<String, dynamic> j) {
   for (final s in (j['shelves'] as List? ?? const [])) {
     if (s is Map && s['items'] is List) keeps += (s['items'] as List).length;
   }
-  return {'메모': n('memos'), '할 일': n('todos'), '일정': n('plans'), '보관': keeps, '입출금': n('moneys'), '일기': n('diaries'), '기념일': n('annivs')};
+  return {'메모': n('memos'), '할 일': n('todos'), '일정': n('plans'), '보관': keeps, '즐겨찾기': n('links'), '입출금': n('moneys'), '일기': n('diaries'), '기념일': n('annivs')};
 }
 
 /// 백업으로 되살리기. 바꾸기 직전 지금 자료를 이 기기에 한 벌 남긴다

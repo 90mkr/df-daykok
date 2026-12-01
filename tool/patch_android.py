@@ -49,6 +49,17 @@ if "android.intent.action.SET_ALARM" not in s and "<queries>" in s:
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />
         </intent>""", 1)
+# 즐겨찾기: 사이트 주소를 브라우저로 열기 (url_launcher)
+if '<data android:scheme="https"' not in s and "<queries>" in s:
+    s = s.replace("<queries>", """<queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>""", 1)
 # 안드로이드 자체 백업(대표님 12-01): 앱 자료(설정·적은 것·사진·폰 자동 백업)를 구글 계정 드라이브에 알아서 올려 두고,
 # 새 폰·다시 설치 때 되살린다. 기본값이 켜짐이지만 꺼지지 않게 분명히 적어 둔다.
 if "android:allowBackup" not in s:

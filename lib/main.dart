@@ -17,6 +17,7 @@ import 'pages/dday.dart';
 import 'pages/diary.dart';
 import 'pages/home.dart';
 import 'pages/keep.dart';
+import 'pages/link.dart';
 import 'pages/lock.dart';
 import 'pages/memo.dart';
 import 'pages/money.dart';
@@ -89,6 +90,7 @@ Widget _page(String id) => switch (id) {
       'todo' => const TodoPage(),
       'cal' => const CalPage(),
       'keep' => const KeepPage(),
+      'link' => const LinkPage(),
       'dday' => const DdayPage(),
       'alarm' => const AlarmPage(),
       _ => const HomePage(),

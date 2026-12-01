@@ -17,6 +17,7 @@ const kFeats = <Feat>[
   Feat('todo', '할 일', '적고, 누르면 끝', Icons.check_box_outlined, Color(0xFFFFD2D6)),
   Feat('cal', '일정', '달력에 적는 일정', Icons.calendar_today_outlined, Color(0xFFCDE7F4)),
   Feat('keep', '보관', '지우지 않고 꺼내 보는 것', Icons.folder_outlined, Color(0xFFE4D4F4)),
+  Feat('link', '즐겨찾기', '자주 가는 사이트 바로 열기', Icons.star_outline_rounded, Color(0xFFFFF0B3)),
   Feat('shop', '살 것', '살 것 적고, 담으면 누르기', Icons.shopping_cart_outlined, Color(0xFFFCE3A6)),
   Feat('money', '입출금', '쓴 돈 적고 달마다 보기', Icons.account_balance_wallet_outlined, Color(0xFFC9EBE4)),
   Feat('card', '명함', '내 명함 만들어 보내기', Icons.badge_outlined, Color(0xFFD6E4F7)),

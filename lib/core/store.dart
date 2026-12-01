@@ -290,6 +290,40 @@ class Alarm {
   }
 }
 
+/// 즐겨찾기 — 자주 가는 사이트 (대표님 12-01: 브라우저마다 다르고 찾기 번거로워 앱에 모아 한 번에 열기)
+class Fav {
+  String id;
+  String name;
+  String url;
+  String grp; // 분류 이름 (빈 글 = 분류 없음)
+  int at;
+  Fav({required this.id, required this.name, required this.url, this.grp = '', required this.at});
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'url': url, 'grp': grp, 'at': at};
+  static Fav from(Map<String, dynamic> j) => Fav(
+      id: '${j['id']}', name: '${j['name'] ?? ''}', url: '${j['url'] ?? ''}', grp: '${j['grp'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
+
+  /// 주소에서 사이트 이름 (www. 뺀 도메인)
+  String get host {
+    final u = Uri.tryParse(url);
+    final h = (u?.host.isNotEmpty ?? false) ? u!.host : url;
+    return h.startsWith('www.') ? h.substring(4) : h;
+  }
+}
+
+/// 적은 주소를 열 수 있는 꼴로 (앞에 https:// 가 없으면 붙인다)
+String fixUrl(String t) {
+  t = t.trim();
+  if (t.isEmpty) return t;
+  if (!RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(t)) t = 'https://$t';
+  return t;
+}
+
+/// 글 안의 첫 인터넷 주소 (붙여 넣은 글에서 찾기)
+String? urlIn(String t) {
+  final m = RegExp(r'(https?://[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.(com|net|org|kr|co\.kr|io|me|app|dev|shop|info|biz)(/[^\s]*)?)').firstMatch(t);
+  return m?.group(0);
+}
+
 /// 보관함 분류 (날짜 없이 계속 쌓아 두고 꺼내 보는 것)
 class Shelf {
   String id;
@@ -309,6 +343,8 @@ class Store extends ChangeNotifier {
   final todos = <Todo>[];
   final plans = <Plan>[];
   final shelves = <Shelf>[];
+  final links = <Fav>[];
+  List<String> linkGrps = []; // 즐겨찾기 분류 (순서대로)
   final annivs = <Anniv>[];
   final diaries = <Diary>[];
   final shops = <Shop>[];
@@ -573,6 +609,11 @@ class Store extends ChangeNotifier {
     shelves
       ..clear()
       ..addAll(s);
+    final lk = rows('links').map(Fav.from).toList();
+    links
+      ..clear()
+      ..addAll(lk);
+    linkGrps = [for (final g in (j['linkGrps'] as List? ?? const [])) '$g'];
     final an = rows('annivs').map(Anniv.from).toList();
     final al = rows('alarms').map(Alarm.from).toList();
     final di = rows('diaries').map(Diary.from).toList();
@@ -630,6 +671,8 @@ class Store extends ChangeNotifier {
         'todos': [for (final e in todos) e.toJson()],
         'plans': [for (final e in plans) e.toJson()],
         'shelves': [for (final e in shelves) e.toJson()],
+        'links': [for (final e in links) e.toJson()],
+        'linkGrps': linkGrps,
         'annivs': [for (final e in annivs) e.toJson()],
         'alarms': [for (final e in alarms) e.toJson()],
         'diaries': [for (final e in diaries) e.toJson()],
@@ -646,7 +689,7 @@ class Store extends ChangeNotifier {
   int backupSnooze = 0; // 홈의 「백업하세요」 줄을 이때까지 숨김 (ms)
 
   /// 적어 둔 것이 몇 건인가 (백업 권유·미리 보기에 쓴다)
-  int get itemCount => memos.length + todos.length + plans.length + diaries.length + moneys.length + annivs.length + shelves.fold<int>(0, (n, s) => n + s.items.length);
+  int get itemCount => memos.length + todos.length + plans.length + diaries.length + moneys.length + annivs.length + links.length + shelves.fold<int>(0, (n, s) => n + s.items.length);
 
   void markBackup() {
     lastBackup = DateTime.now().millisecondsSinceEpoch;
@@ -1044,6 +1087,22 @@ class Store extends ChangeNotifier {
     // 시간 없는 것(하루 일정) 먼저, 그다음 시간순
     l.sort((a, b) => a.time.compareTo(b.time));
     return l;
+  }
+
+  // ── 즐겨찾기
+  void addLink(String name, String url, String grp) {
+    links.add(Fav(id: newId(), name: name.trim(), url: fixUrl(url), grp: grp, at: now));
+    changed();
+  }
+
+  /// 즐겨찾기 순서 옮기기 (d = -1 앞으로, 1 뒤로)
+  void moveLink(Fav l, int d) {
+    final i = links.indexOf(l);
+    final j = i + d;
+    if (i < 0 || j < 0 || j >= links.length) return;
+    links.removeAt(i);
+    links.insert(j, l);
+    changed();
   }
 
   // ── 보관함

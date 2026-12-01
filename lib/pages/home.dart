@@ -187,10 +187,10 @@ class _HomePageState extends State<HomePage> {
               // 홈 아이콘으로 둔 기능 — 최근 메모 바로 위 (대표님 11-30). 탭 자리를 쓰지 않고 여기서 바로 연다
               if (store.icons.isNotEmpty) ...[
                 const SizedBox(height: 7),
-                // 한 줄에 다섯 칸(칸마다 너비의 20%), 여섯째부터는 옆으로 민다. 상자 없이 아이콘과 이름만 (대표님 11-30)
+                // 한 줄에 다섯 칸(칸마다 너비의 20%), 여섯째부터는 다음 줄로 (대표님 12-01, 전에는 옆으로 밀기). 상자 없이 아이콘과 이름만
                 LayoutBuilder(builder: (context, box) {
                   final w = box.maxWidth / 5;
-                  return SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  return Wrap(children: [
                     for (final id in store.icons)
                       GestureDetector(
                         onTap: () => jumpTo(id),
@@ -205,7 +205,7 @@ class _HomePageState extends State<HomePage> {
                           ]),
                         ),
                       ),
-                  ]));
+                  ]);
                 }),
               ],
 
