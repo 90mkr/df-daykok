@@ -1,14 +1,12 @@
 // 첫 화면(인트로) — 대표님 12-02: 펼치기 전 「닫힌 노트 겉표지」로 시작.
 // 남색 가죽 수첩(살짝 비스듬, 오른쪽 색인 탭, 노란 책갈피 끈 — assets/art/intro_cover.jpg, 힉스필드)
-// 위에 금박 느낌 「아임노트」가 떠오르고, 잠깐 뒤 표지 쪽으로 다가가며 앱이 열림.
+// 위에 금박 느낌 영문 로고 「I'm Note」가 떠오르고(대표님 12-02: 글로벌 앱이라 표지 글자는 어느 나라든 영문 하나), 잠깐 뒤 표지 쪽으로 다가가며 앱이 열림.
 // 너무 귀여운 그림은 피함(대표님 12-02). 앱을 켤 때 한 번, 약 2.2초. 누르면 바로 넘어감.
 // 화면 확인용 주소(?…)로 열면 건너뜀.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../core/l10n.dart';
-import '../core/theme.dart';
 
 bool introDone = Uri.base.queryParameters.isNotEmpty;
 
@@ -102,7 +100,16 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
                                   opacity: title.value,
                                   child: Transform.translate(
                                     offset: Offset(0, 14 * (1 - title.value)),
-                                    child: _Foil(shine: shine.value, child: Text(tr(kAppName), style: const TextStyle(fontSize: 66, fontWeight: FontWeight.w700, letterSpacing: 2, height: 1.1, color: Colors.white, decoration: TextDecoration.none))),
+                                    child: _Foil(
+                                      shine: shine.value,
+                                      child: const Text.rich(
+                                        TextSpan(children: [
+                                          TextSpan(text: "I'm ", style: TextStyle(fontWeight: FontWeight.w300)),
+                                          TextSpan(text: 'Note', style: TextStyle(fontWeight: FontWeight.w700)),
+                                        ]),
+                                        style: TextStyle(fontSize: 70, letterSpacing: 1.5, height: 1.1, color: Colors.white, decoration: TextDecoration.none),
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 14),
@@ -113,7 +120,7 @@ class _IntroOverlayState extends State<IntroOverlay> with TickerProviderStateMix
                                 const SizedBox(height: 14),
                                 Opacity(
                                   opacity: sub.value * 0.85,
-                                  child: Text(tr('떠오르면 탁, 내 노트에'), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w400, letterSpacing: 1.2, color: Color(0xFFB9A877), decoration: TextDecoration.none)),
+                                  child: Text('JOT IT DOWN, THE MOMENT IT HITS', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400, letterSpacing: 3.2, color: Color(0xFFB9A877), decoration: TextDecoration.none)),
                                 ),
                               ]),
                             ),
