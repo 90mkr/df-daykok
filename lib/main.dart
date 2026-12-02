@@ -1,5 +1,6 @@
 // 데이콕 — 시작점
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/feature.dart';
@@ -77,13 +78,29 @@ class DayApp extends StatelessWidget {
               // 첫 화면(인트로): 앱을 켤 때 한 번 (대표님 12-02)
               return ValueListenableBuilder<bool>(
                 valueListenable: _introGone,
-                builder: (_, gone, __) => gone ? body : Stack(children: [body, Positioned.fill(child: IntroOverlay(onDone: () => _introGone.value = true))]),
+                builder: (_, gone, __) => AnnotatedRegion<SystemUiOverlayStyle>(
+                  // 휴대폰 맨 위 상태 줄·맨 아래 단추 줄 색을 테마 바깥 색에 맞춤 (대표님 12-02: 아래가 파랑으로 고정돼 보였음)
+                  value: _bars(gone ? gSkin.cover : const Color(0xFF1B2435), gone ? (gSkin.coverTo ?? gSkin.cover) : const Color(0xFF182030)),
+                  child: gone ? body : Stack(children: [body, Positioned.fill(child: IntroOverlay(onDone: () => _introGone.value = true))]),
+                ),
               );
             },
           );
         },
         home: const Shell(),
       ));
+}
+
+SystemUiOverlayStyle _bars(Color top, Color bottom) {
+  Brightness icons(Color c) => c.computeLuminance() > 0.5 ? Brightness.dark : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: top,
+    statusBarIconBrightness: icons(top),
+    statusBarBrightness: icons(top) == Brightness.dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: bottom,
+    systemNavigationBarDividerColor: bottom,
+    systemNavigationBarIconBrightness: icons(bottom),
+  );
 }
 
 /// 기능 화면 (잠긴 기능이면 비밀번호부터)
