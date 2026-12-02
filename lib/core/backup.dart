@@ -91,7 +91,7 @@ class BackupFile {
   }
 }
 
-/// 파일을 읽어 모아비즈 백업인지 본다. 아니면 null
+/// 파일을 읽어 아임노트 백업인지 본다. 아니면 null
 BackupFile? readBackup(Uint8List bytes) {
   try {
     final j = Map<String, dynamic>.from(jsonDecode(utf8.decode(bytes, allowMalformed: true).trim()) as Map);

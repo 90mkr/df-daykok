@@ -16,6 +16,7 @@ import 'pages/card.dart';
 import 'pages/dday.dart';
 import 'pages/diary.dart';
 import 'pages/home.dart';
+import 'pages/intro.dart';
 import 'pages/keep.dart';
 import 'pages/link.dart';
 import 'pages/lock.dart';
@@ -45,6 +46,8 @@ Future<void> main() async {
   runApp(const DayApp());
 }
 
+final _introGone = ValueNotifier<bool>(introDone);
+
 class DayApp extends StatelessWidget {
   const DayApp({super.key});
 
@@ -70,7 +73,12 @@ class DayApp extends StatelessWidget {
               // 읽어 주는 중에 화면을 누르면 바로 멈춘다
               final w = Listener(onPointerDown: (_) => Speak.stop(), behavior: HitTestBehavior.translucent, child: MediaQuery(data: mq.copyWith(textScaler: TextScaler.linear(base * kFontBase * store.font)), child: child!));
               // 앱 전체 잠금: 무엇이 열려 있든 그 위를 덮는다
-              return store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w;
+              final body = store.appLocked ? Stack(children: [w, const Positioned.fill(child: AppLock())]) : w;
+              // 첫 화면(인트로): 앱을 켤 때 한 번 (대표님 12-02)
+              return ValueListenableBuilder<bool>(
+                valueListenable: _introGone,
+                builder: (_, gone, __) => gone ? body : Stack(children: [body, Positioned.fill(child: IntroOverlay(onDone: () => _introGone.value = true))]),
+              );
             },
           );
         },

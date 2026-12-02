@@ -1,4 +1,4 @@
-// 모아비즈 자료 — 지금은 이 기기 안에만 저장한다 (PC·휴대폰 맞추기는 다음 단계)
+// 아임노트 자료 — 지금은 이 기기 안에만 저장한다 (PC·휴대폰 맞추기는 다음 단계)
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -1123,20 +1123,20 @@ class Store extends ChangeNotifier {
     final n = DateTime.now();
     final t = n.millisecondsSinceEpoch;
     memos.addAll([
-      Memo(id: newId(), text: tr('모아비즈에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
+      Memo(id: newId(), text: tr('아임노트에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
       Memo(id: newId(), text: tr('메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.'), at: t - 2 * 60000),
       Memo(id: newId(), text: tr('오른쪽 색인 탭으로 할 일, 일정, 보관함을 오갑니다.'), at: t - 60000),
     ]);
     todos.addAll([
       Todo(id: newId(), text: tr('첫 메모 적어 보기'), at: t - 3000),
       Todo(id: newId(), text: tr('보관함에 자주 꺼내 보는 것 넣기'), at: t - 2000),
-      Todo(id: newId(), text: tr('모아비즈 설치하기'), at: t - 4000, done: true, doneAt: t - 1000),
+      Todo(id: newId(), text: tr('아임노트 설치하기'), at: t - 4000, done: true, doneAt: t - 1000),
     ]);
     plans.addAll([
-      Plan(id: newId(), title: tr('모아비즈 쓰기 시작한 날'), day: ymd(n)),
+      Plan(id: newId(), title: tr('아임노트 쓰기 시작한 날'), day: ymd(n)),
     ]);
     annivs.addAll([
-      Anniv(id: newId(), title: tr('모아비즈 시작한 날'), day: ymd(n), yearly: true),
+      Anniv(id: newId(), title: tr('아임노트 시작한 날'), day: ymd(n), yearly: true),
       Anniv(id: newId(), title: tr('새해 첫날'), day: '${n.year + 1}-01-01', yearly: true),
       Anniv(id: newId(), title: tr('설날'), day: '2000-01-01', yearly: true, lunar: true),
     ]);

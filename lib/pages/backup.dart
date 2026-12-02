@@ -282,7 +282,7 @@ class _BackupPageState extends State<BackupPage> {
       sub: tr('적어 둔 것과 사진을 파일 하나로 만들어 안전한 곳에 보관합니다.'),
       children: [
         _Warn(tr('백업이 없으면 이럴 때 자료가 모두 사라져요'), [
-          tr('모아비즈의 자료는 서버가 아니라 이 폰 안에만 저장됩니다.'),
+          tr('아임노트의 자료는 서버가 아니라 이 폰 안에만 저장됩니다.'),
           tr('폰을 잃어버리거나 고장 났을 때'),
           tr('앱을 지웠다가 다시 깔았을 때'),
           tr('새 폰으로 바꿀 때'),
@@ -335,7 +335,7 @@ class _BackupPageState extends State<BackupPage> {
               _Secret(_p2, tr('한 번 더'), onChanged: () => setState(() {})),
               const SizedBox(height: 10),
               Text(
-                ka(tr('이 비밀번호를 잊으면 아무도 — 모아비즈도 — 백업을 열 수 없어요. 앱 잠금 번호와는 따로이니, 꼭 다른 곳에 적어 두세요.')),
+                ka(tr('이 비밀번호를 잊으면 아무도 — 아임노트도 — 백업을 열 수 없어요. 앱 잠금 번호와는 따로이니, 꼭 다른 곳에 적어 두세요.')),
                 style: TextStyle(fontSize: 12.5, height: 1.45, color: kRed, fontWeight: FontWeight.w500),
               ),
             ],
@@ -429,7 +429,7 @@ class _RestorePageState extends State<RestorePage> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (b == null) {
-        toast(context, tr('모아비즈 백업 파일이 아니에요'));
+        toast(context, tr('아임노트 백업 파일이 아니에요'));
         return;
       }
       Map<String, dynamic>? j = b.locked ? null : b.open();

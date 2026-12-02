@@ -200,7 +200,7 @@ Future<bool> forgotPin(BuildContext context) async {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Text(tr('복구 코드가 없어요'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
         content: Text(
-            ka(tr('이 폰에는 복구 코드가 만들어져 있지 않아 비밀번호를 풀 수 없어요. 비밀번호는 이 폰에만 있어 모아비즈도 알 수 없습니다.\n\n앱을 지웠다 다시 깔면 잠금이 풀리지만 자료도 함께 지워집니다. 백업 파일이 있다면 다시 깐 뒤 「복구하기」로 되살릴 수 있어요.')),
+            ka(tr('이 폰에는 복구 코드가 만들어져 있지 않아 비밀번호를 풀 수 없어요. 비밀번호는 이 폰에만 있어 아임노트도 알 수 없습니다.\n\n앱을 지웠다 다시 깔면 잠금이 풀리지만 자료도 함께 지워집니다. 백업 파일이 있다면 다시 깐 뒤 「복구하기」로 되살릴 수 있어요.')),
             style: TextStyle(fontSize: 13.5, height: 1.5, color: kInk)),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('확인'), style: TextStyle(color: kInk, fontWeight: FontWeight.w700)))],
       ),
@@ -283,7 +283,7 @@ class _PinGuide extends StatelessWidget {
             const SizedBox(height: 10),
             Text(tr('잠금 비밀번호를 정하기 전에'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.7)),
             const SizedBox(height: 6),
-            Text(ka(tr('비밀번호는 이 폰에만 저장되고, 모아비즈도 알 수 없어요. 그래서 잊었을 때를 미리 준비해 두어야 합니다.')), style: TextStyle(fontSize: 13.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+            Text(ka(tr('비밀번호는 이 폰에만 저장되고, 아임노트도 알 수 없어요. 그래서 잊었을 때를 미리 준비해 두어야 합니다.')), style: TextStyle(fontSize: 13.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
             const SizedBox(height: 22),
             _guideLine('1', tr('숫자 네 자리를 두 번 누릅니다'), tr('생일·1234처럼 남이 짐작하기 쉬운 번호는 피하세요.')),
             _guideLine('2', tr('복구 코드를 꼭 적어 둡니다'), tr('정하고 나면 12자리 복구 코드가 한 번 나옵니다. 비밀번호를 잊었을 때 이 코드로 새로 정할 수 있어요. 캡처하거나 수첩에 적어 두세요.')),

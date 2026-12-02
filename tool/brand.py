@@ -6,8 +6,8 @@ import shutil
 import sys
 
 what = set(sys.argv[1:]) or {"web", "android"}
-APP = "모아비즈"
-BG = "#F0F1F3"  # 첫 화면 바탕
+APP = "아임노트"
+BG = "#2E4AAE"  # 첫 화면 바탕 — 인트로(파란 그라데이션)와 이어지게 (대표님 12-02)
 
 if "web" in what and os.path.isdir("web"):
     os.makedirs("web/icons", exist_ok=True)
