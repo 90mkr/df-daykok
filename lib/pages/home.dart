@@ -9,6 +9,7 @@ import '../core/ui.dart';
 import '../core/weather.dart';
 import 'backup.dart';
 import 'cal.dart';
+import 'care.dart';
 import 'memo.dart';
 import 'months.dart';
 import 'todo.dart';
@@ -214,6 +215,17 @@ class _HomePageState extends State<HomePage> {
                 _ZoneHead('shop', tr('살 것'), thin: tr('{0}개 남음', [store.shops.where((s) => !s.done).length]), more: tr('전체'), onMore: () => jumpTo('shop')),
                 _Line(left: tr('살 것'), leftColor: kBlue, text: store.shops.where((s) => !s.done).take(4).map((s) => s.text).join(', '), onTap: () => jumpTo('shop')),
               ]),
+
+              // 나의 관리 — 오늘 체크 다섯 칸만 (몸무게 숫자는 보이지 않음, 대표님 12-03)
+              if (store.shows('care'))
+                GestureDetector(
+                  onTap: () => jumpTo('care'),
+                  behavior: HitTestBehavior.opaque,
+                  child: _Zone(children: [
+                    _ZoneHead('care', tr('나의 관리'), thin: tr('오늘 {0} / 5', [careChecks(store.cares[today] ?? CareDay(day: today)).where((e) => e).length]), more: tr('전체'), onMore: () => jumpTo('care')),
+                    const CareTodayRow(),
+                  ]),
+                ),
 
               // 가계부·일기는 홈에 내용을 보이지 않는다 (남이 볼 수 있는 화면 — 대표님 11-30)
 

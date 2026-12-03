@@ -11,6 +11,7 @@ bool _asked = false;
 
 int _nid(String id, [int add = 0]) => ((id.hashCode & 0x0fffffff) * 8 + add) & 0x7fffffff;
 const _briefId = 2100000000; // 아침 보고 번호 (+0 … +6)
+const _weighId = 2100000010; // 아침 몸무게 알림 번호 (+0 … +6)
 
 void syncNotesSoon() {
   if (!canNotify) return;
@@ -58,7 +59,7 @@ Future<void> syncNotes() async {
     final now = DateTime.now();
     final plans = store.plans.where((p) => p.time.contains(':')).toList()..sort((a, b) => '${a.day} ${a.time}'.compareTo('${b.day} ${b.time}'));
     final alarms = store.alarms.where((a) => a.on).toList();
-    final any = plans.isNotEmpty || alarms.isNotEmpty || store.annivs.isNotEmpty || (store.brief && (store.plans.isNotEmpty || store.todos.any((t) => !t.done)));
+    final any = plans.isNotEmpty || alarms.isNotEmpty || store.annivs.isNotEmpty || (store.brief && (store.plans.isNotEmpty || store.todos.any((t) => !t.done))) || (store.careRemind && store.uses('care'));
     if (any && !_asked) {
       _asked = true;
       await askNotePermission();
@@ -106,6 +107,15 @@ Future<void> syncNotes() async {
         final b = briefOf(d);
         if (b == null) continue;
         await scheduleNote(_briefId + i, d, b.$1, b.$2);
+      }
+    }
+    // 나의 관리 — 아침 몸무게 알림 (대표님 12-03): 앞으로 7일, 이미 잰 날은 건너뜀
+    if (store.careRemind && store.uses('care')) {
+      for (var i = 0; i < 7; i++) {
+        final d = DateTime(now.year, now.month, now.day + i, store.careRemindAt ~/ 60, store.careRemindAt % 60);
+        if (!d.isAfter(now)) continue;
+        if ((store.cares[ymd(d)]?.w ?? 0) > 0) continue;
+        await scheduleNote(_weighId + i, d, tr('공복 몸무게 잴 시간'), tr('먹기 전에 재서 나의 관리에 적어 두세요'));
       }
     }
   } catch (_) {}

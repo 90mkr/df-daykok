@@ -743,4 +743,11 @@ const _en = <String, String>{
   '점심': "Lunch",
   '지난번보다 ': "vs last ",
   '처음보다 ': "vs start ",
+'오늘 {0} / 5': "Today {0} / 5",
+  '사진으로 남김': "Saved as photo",
+  '이 끼니에 적은 것을 지울까요?': "Clear this meal?",
+  '아침 몸무게 알림': "Morning weigh-in reminder",
+  '그날 몸무게를 적었으면 오지 않아요': "Skipped on days you've already logged",
+  '공복 몸무게 잴 시간': "Time to weigh in",
+  '먹기 전에 재서 나의 관리에 적어 두세요': "Weigh yourself before eating and log it in My care",
 };

@@ -4,9 +4,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/att.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'memo.dart' show pickPhoto;
 
 const _meals = [('b', '아침'), ('l', '점심'), ('d', '저녁')];
 
@@ -29,6 +31,9 @@ int wParse(String s) {
 }
 
 String get wUnit => store.careUnit;
+
+/// 하루 체크 다섯 칸: 몸무게 · 아침 · 점심 · 저녁 · 오운완 (홈에서도 씀)
+List<bool> careChecks(CareDay c) => [c.w > 0, c.ate('b'), c.ate('l'), c.ate('d'), c.ex.isNotEmpty];
 
 /// 「걷기 30」「스쿼트 100개 20분」「수영 1시간」 → (종목, 분). 끝의 숫자를 분으로 읽는다.
 (String, int) parseEx(String raw) {
@@ -66,7 +71,7 @@ class _CarePageState extends State<CarePage> {
           final day = ymd(_day);
           final isToday = day == ymd(now);
           final c = store.cares[day] ?? CareDay(day: day);
-          final checks = [c.w > 0, c.b.isNotEmpty, c.l.isNotEmpty, c.d.isNotEmpty, c.ex.isNotEmpty];
+          final checks = careChecks(c);
           final done = checks.where((e) => e).length;
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
@@ -118,7 +123,7 @@ class _CarePageState extends State<CarePage> {
               _WeightPart(day: day, c: c),
               // ── 삼시세끼
               Sec(tr('삼시세끼'), thin: tr('아침 · 점심 · 저녁')),
-              for (final (k, _) in _meals) _MealRow(day: day, k: k, name: mealName(k), text: c.meal(k)),
+              for (final (k, _) in _meals) _MealRow(day: day, k: k, name: mealName(k), text: c.meal(k), photo: c.ph[k] ?? ''),
               // ── 오운완
               Sec(tr('오운완'), thin: _exThin(c, day)),
               const SizedBox(height: 8),
@@ -184,6 +189,35 @@ class _CarePageState extends State<CarePage> {
       }
     }
     return 0;
+  }
+}
+
+/// 홈에 놓는 오늘 체크 한 줄 (몸무게 숫자는 남이 볼 수 있는 화면이라 보이지 않음 — 체크만)
+class CareTodayRow extends StatelessWidget {
+  const CareTodayRow({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = store.cares[ymd(DateTime.now())] ?? CareDay(day: '');
+    final checks = careChecks(c);
+    final names = isKo ? ['몸무게', '아침', '점심', '저녁', '오운완'] : ['Weight', 'Bkfst', 'Lunch', 'Dinner', 'Workout'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
+      child: Row(children: [
+        for (var i = 0; i < 5; i++)
+          Expanded(
+            child: Column(children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(color: checks[i] ? kInk : kField, shape: BoxShape.circle, border: Border.all(color: checks[i] ? kInk : kMute, width: 1)),
+                child: checks[i] ? Icon(Icons.check_rounded, size: 14, color: kOnInk) : null,
+              ),
+              const SizedBox(height: 5),
+              Text(names[i], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, letterSpacing: -0.3, fontWeight: checks[i] ? FontWeight.w600 : FontWeight.w400, color: checks[i] ? kInk : kSub)),
+            ]),
+          ),
+      ]),
+    );
   }
 }
 
@@ -376,8 +410,8 @@ class _WeightSheetState extends State<_WeightSheet> {
 
 // ── 식단 한 줄
 class _MealRow extends StatelessWidget {
-  final String day, k, name, text;
-  const _MealRow({required this.day, required this.k, required this.name, required this.text});
+  final String day, k, name, text, photo;
+  const _MealRow({required this.day, required this.k, required this.name, required this.text, this.photo = ''});
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: () => openSheet(context, _MealSheet(day, k)),
@@ -388,10 +422,23 @@ class _MealRow extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(width: isKo ? 52 : 84, child: Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: text.isEmpty ? kMute : kSecInk, height: 1.45))),
             Expanded(
-              child: Text(text.isEmpty ? tr('무엇을 먹었나요?') : ka(text),
+              child: Text(text.isEmpty ? (photo.isEmpty ? tr('무엇을 먹었나요?') : tr('사진으로 남김')) : ka(text),
                   maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.35, letterSpacing: -0.3, color: text.isEmpty ? kMute : kInk, fontWeight: text.isEmpty ? FontWeight.w300 : FontWeight.w500)),
             ),
-            Padding(padding: const EdgeInsets.only(left: 8, top: 1), child: Icon(text.isEmpty ? Icons.add_rounded : Icons.more_horiz_rounded, size: 19, color: kMute)),
+            if (photo.isNotEmpty)
+              GestureDetector(
+                onTap: () => viewAtt(context, photo),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  margin: const EdgeInsets.only(left: 10),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                  child: AttImage(photo),
+                ),
+              )
+            else
+              Padding(padding: const EdgeInsets.only(left: 8, top: 1), child: Icon(text.isEmpty ? Icons.add_rounded : Icons.more_horiz_rounded, size: 19, color: kMute)),
           ]),
         ),
       );
@@ -406,15 +453,42 @@ class _MealSheet extends StatefulWidget {
 
 class _MealSheetState extends State<_MealSheet> {
   late final _c = TextEditingController(text: store.cares[widget.day]?.meal(widget.k) ?? '');
+  late final String _old = store.cares[widget.day]?.ph[widget.k] ?? ''; // 처음 붙어 있던 사진
+  late String _ph = _old; // 지금 보이는 사진 (저장 전)
+  bool _saved = false;
 
   @override
   void dispose() {
+    // 저장하지 않고 닫으면 새로 고른 사진은 버린다
+    if (!_saved && _ph.isNotEmpty && _ph != _old) dropAtt(_ph);
     _c.dispose();
     super.dispose();
   }
 
-  void _put(String v) {
-    store.careOf(widget.day).setMeal(widget.k, v.trim());
+  Future<void> _photo() async {
+    final b = await pickPhoto(context);
+    if (b == null) return;
+    final id = await putAtt(b, 'p');
+    if (!mounted) return;
+    if (id == null) {
+      toast(context, tr('사진을 저장하지 못했어요'));
+      return;
+    }
+    if (_ph.isNotEmpty && _ph != _old) dropAtt(_ph);
+    setState(() => _ph = id);
+  }
+
+  void _put(String v, String ph) {
+    final c = store.careOf(widget.day);
+    c.setMeal(widget.k, v.trim());
+    if (ph.isEmpty) {
+      c.ph.remove(widget.k);
+    } else {
+      c.ph[widget.k] = ph;
+    }
+    if (_old.isNotEmpty && _old != ph) dropAtt(_old);
+    if (ph != _ph && _ph.isNotEmpty && _ph != _old) dropAtt(_ph);
+    _saved = true;
     store.changed();
     Navigator.pop(context);
   }
@@ -422,10 +496,35 @@ class _MealSheetState extends State<_MealSheet> {
   @override
   Widget build(BuildContext context) {
     final name = mealName(widget.k);
+    final had = (store.cares[widget.day]?.meal(widget.k) ?? '').isNotEmpty || _old.isNotEmpty;
     return SheetBody(title: name, thin: dayLabel(parseYmd(widget.day), DateTime.now()), children: [
-      Field(controller: _c, hint: tr('예: 현미밥 반 공기, 닭가슴살 샐러드'), autofocus: true, minLines: 2, maxLines: 5),
+      Field(controller: _c, hint: tr('예: 현미밥 반 공기, 닭가슴살 샐러드'), autofocus: _ph.isEmpty, minLines: 2, maxLines: 5),
+      const SizedBox(height: 10),
+      // 식단 사진 (끼니마다 한 장)
+      if (_ph.isEmpty)
+        Align(alignment: Alignment.centerLeft, child: Act(Icons.photo_camera_outlined, tr('사진 붙이기'), onTap: _photo))
+      else
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          GestureDetector(
+            onTap: () => viewAtt(context, _ph),
+            child: Container(
+              width: 92,
+              height: 92,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLineDark, width: 1)),
+              child: AttImage(_ph),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Act(Icons.photo_camera_outlined, tr('바꾸기'), onTap: _photo),
+          const SizedBox(width: 8),
+          Act(Icons.close_rounded, tr('빼기'), onTap: () {
+            if (_ph != _old) dropAtt(_ph);
+            setState(() => _ph = '');
+          }),
+        ]),
       if (store.recipes.isNotEmpty) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Text(tr('레시피에서 넣기'), style: TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
         const SizedBox(height: 6),
         Wrap(spacing: 7, runSpacing: 7, children: [
@@ -447,11 +546,14 @@ class _MealSheetState extends State<_MealSheet> {
       ],
       const SizedBox(height: 16),
       Row(children: [
-        if ((store.cares[widget.day]?.meal(widget.k) ?? '').isNotEmpty) ...[
-          InkBtn(tr('지우기'), line: true, color: kRed, onTap: () => _put('')),
+        if (had) ...[
+          InkBtn(tr('지우기'), line: true, color: kRed, onTap: () async {
+            if (!await confirm(context, tr('이 끼니에 적은 것을 지울까요?'))) return;
+            _put('', '');
+          }),
           const SizedBox(width: 10),
         ],
-        Expanded(child: InkBtn(tr('저장'), onTap: () => _put(_c.text))),
+        Expanded(child: InkBtn(tr('저장'), onTap: () => _put(_c.text, _ph))),
       ]),
     ]);
   }
@@ -652,7 +754,33 @@ class _CareSetSheetState extends State<_CareSetSheet> {
           Text(tr('목표 몸무게 ({0})', [store.careUnit]), style: TextStyle(fontSize: 12, color: kSub)),
           const SizedBox(height: 6),
           Field(controller: _g, hint: tr('예: 65'), number: true, bold: true),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          // 아침 몸무게 알림 (잰 날은 오지 않음)
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('아침 몸무게 알림'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3)),
+                const SizedBox(height: 2),
+                Text(tr('그날 몸무게를 적었으면 오지 않아요'), style: TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w300)),
+              ]),
+            ),
+            if (store.careRemind)
+              GestureDetector(
+                onTap: () async {
+                  final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: store.careRemindAt ~/ 60, minute: store.careRemindAt % 60), helpText: tr('몇 시에 알릴까요?'));
+                  if (t != null) store.setCareSet(remindAt: t.hour * 60 + t.minute);
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
+                  decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(8)),
+                  child: Text('${two(store.careRemindAt ~/ 60)}:${two(store.careRemindAt % 60)}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kSecInk)),
+                ),
+              ),
+            Toggle(on: store.careRemind, onTap: () => store.setCareSet(remind: !store.careRemind)),
+          ]),
+          const SizedBox(height: 18),
           InkBtn(tr('저장'), onTap: () {
             final v = _g.text.trim();
             final g = v.isEmpty ? 0 : wParse(v);

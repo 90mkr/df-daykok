@@ -343,19 +343,25 @@ class CareDay {
   int w; // 공복 몸무게 (0.1kg 단위 정수, 0 = 안 적음)
   String b, l, d; // 아침 · 점심 · 저녁
   List<CareEx> ex;
-  CareDay({required this.day, this.w = 0, this.b = '', this.l = '', this.d = '', List<CareEx>? ex}) : ex = ex ?? [];
-  bool get empty => w == 0 && b.isEmpty && l.isEmpty && d.isEmpty && ex.isEmpty;
+  Map<String, String> ph; // 끼니 사진: b·l·d → 붙임 이름 (끼니마다 한 장)
+  CareDay({required this.day, this.w = 0, this.b = '', this.l = '', this.d = '', List<CareEx>? ex, Map<String, String>? ph})
+      : ex = ex ?? [],
+        ph = ph ?? {};
+  bool get empty => w == 0 && b.isEmpty && l.isEmpty && d.isEmpty && ex.isEmpty && ph.isEmpty;
+  /// 끼니를 먹은 것으로 칠까 (글이나 사진이 있으면)
+  bool ate(String k) => meal(k).isNotEmpty || (ph[k] ?? '').isNotEmpty;
   int get exMin => ex.fold<int>(0, (n, e) => n + e.min);
   String meal(String k) => k == 'b' ? b : (k == 'l' ? l : d);
   void setMeal(String k, String v) => k == 'b' ? b = v : (k == 'l' ? l = v : d = v);
-  Map<String, dynamic> toJson() => {'day': day, if (w > 0) 'w': w, if (b.isNotEmpty) 'b': b, if (l.isNotEmpty) 'l': l, if (d.isNotEmpty) 'd': d, if (ex.isNotEmpty) 'ex': [for (final e in ex) e.toJson()]};
+  Map<String, dynamic> toJson() => {'day': day, if (w > 0) 'w': w, if (b.isNotEmpty) 'b': b, if (l.isNotEmpty) 'l': l, if (d.isNotEmpty) 'd': d, if (ex.isNotEmpty) 'ex': [for (final e in ex) e.toJson()], if (ph.isNotEmpty) 'ph': ph};
   static CareDay from(Map<String, dynamic> j) => CareDay(
       day: '${j['day'] ?? ''}',
       w: (j['w'] as num?)?.toInt() ?? 0,
       b: '${j['b'] ?? ''}',
       l: '${j['l'] ?? ''}',
       d: '${j['d'] ?? ''}',
-      ex: [for (final e in (j['ex'] as List? ?? const [])) CareEx.from(Map<String, dynamic>.from(e as Map))]);
+      ex: [for (final e in (j['ex'] as List? ?? const [])) CareEx.from(Map<String, dynamic>.from(e as Map))],
+      ph: {for (final e in ((j['ph'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'});
 }
 
 /// 운동 한 줄: 종목 + 분
@@ -399,6 +405,8 @@ class Store extends ChangeNotifier {
   final recipes = <Recipe>[];
   int careGoal = 0; // 목표 몸무게 (0.1kg, 0 = 안 정함)
   String careUnit = 'kg'; // kg · lb (보여 줄 때만 바꿈, 저장은 늘 kg)
+  bool careRemind = false; // 아침 몸무게 알림 (재지 않은 날만)
+  int careRemindAt = 420; // 그 시각 (자정부터 분, 기본 7:00)
   String curCode = guessCur(); // 통화 (cur.dart). 처음에는 휴대폰 지역으로 짐작
 
   /// 통화 바꾸기. 소수 자리가 다르면 이미 적은 금액의 자릿수를 맞춘다 (8000원 → 8000.00달러가 아니라 숫자는 그대로 8,000)
@@ -706,6 +714,8 @@ class Store extends ChangeNotifier {
     final cs = Map<String, dynamic>.from((j['careSet'] as Map?) ?? const {});
     careGoal = (cs['goal'] as num?)?.toInt() ?? 0;
     careUnit = cs['unit'] == 'lb' ? 'lb' : 'kg';
+    careRemind = cs['remind'] == true;
+    careRemindAt = (cs['remindAt'] as num?)?.toInt() ?? 420;
     annivs
       ..clear()
       ..addAll(an);
@@ -719,6 +729,7 @@ class Store extends ChangeNotifier {
         for (final m in memos) ...m.atts,
         for (final d in diaries) ...d.atts,
         if (card.logo.isNotEmpty) card.logo,
+        for (final c in cares.values) ...c.ph.values,
       }.toList();
 
   Map<String, dynamic> dump() => {
@@ -741,7 +752,7 @@ class Store extends ChangeNotifier {
         'fixeds': [for (final e in fixeds) e.toJson()],
         'cares': [for (final e in cares.values) if (!e.empty) e.toJson()],
         'recipes': [for (final e in recipes) e.toJson()],
-        'careSet': {'goal': careGoal, 'unit': careUnit},
+        'careSet': {'goal': careGoal, 'unit': careUnit, 'remind': careRemind, 'remindAt': careRemindAt},
         'moneySet': {'cur': curCode, 'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
       };
 
@@ -1030,9 +1041,11 @@ class Store extends ChangeNotifier {
     return [for (final e in l.take(6)) e.key];
   }
 
-  void setCareSet({int? goal, String? unit}) {
+  void setCareSet({int? goal, String? unit, bool? remind, int? remindAt}) {
     careGoal = goal ?? careGoal;
     careUnit = unit ?? careUnit;
+    careRemind = remind ?? careRemind;
+    careRemindAt = remindAt ?? careRemindAt;
     changed();
   }
 

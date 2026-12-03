@@ -38,6 +38,7 @@ with sync_playwright() as p:
     shot(b, "phone_c_나의관리", 390, 844, "all=1&tab=care&demo=care")
     shot(b, "small_c_나의관리", 360, 640, "all=1&tab=care&demo=care")
     shot(b, "phone_c_나의관리_빈", 390, 844, "all=1&tab=care")
+    shot(b, "phone_c_홈_나의관리", 390, 1400, "all=1&tab=home&demo=care")
     shot(b, "phone_c_나의관리_영어", 390, 844, "all=1&tab=care&demo=care&lang=en")
     shot(b, "phone_0_기본탭", 390, 844, "tab=home")
 
