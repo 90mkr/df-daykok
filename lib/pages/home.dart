@@ -62,7 +62,8 @@ class _HomePageState extends State<HomePage> {
           final plans = store.plansOn(today);
           final annToday = store.annivsOn(now);
           final open = store.todos.where((t) => !t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
-          final soon = store.annivsSorted(now).where((a) => a.left(now) > 0 && a.left(now) <= 60).take(3).toList();
+          // 다가오는 기념일은 일주일 안에 든 것만 (대표님 12-03: 한참 남은 것까지 두 줄로 띄우면 공간 낭비)
+          final soon = store.annivsSorted(now).where((a) => a.left(now) > 0 && a.left(now) <= 7).take(3).toList();
           // 홈 아래에는 고정해 둔 메모만 (대표님 11-30)
           final memos = (store.memos.where((m) => m.pin).toList()..sort((a, b) => b.at.compareTo(a.at))).take(5).toList();
           final onAlarms = store.alarms.where((a) => a.on).toList()..sort((a, b) => a.nextAt(now).compareTo(b.nextAt(now)));
@@ -157,15 +158,38 @@ class _HomePageState extends State<HomePage> {
                 for (final p in plans) _Line(left: p.time.isEmpty ? tr('하루') : p.time, leftColor: kBlue, text: p.title, onTap: () => openSheet(context, PlanSheet(p))),
               ]),
 
-              // 다가오는 것: 기념일(D-며칠) · 다음 알람 — 오늘 것과 섞이지 않게 따로
-              if ((store.shows('dday') && soon.isNotEmpty) || (store.shows('alarm') && onAlarms.isNotEmpty))
-                _Zone(children: [
-                  _ZoneHead('soon', tr('다가오는 것'), more: store.shows('dday') && soon.isNotEmpty ? tr('기념일') : null, onMore: () => jumpTo('dday')),
-                  if (store.shows('dday'))
-                    for (final a in soon.take(2)) _Line(left: dLabel(a.left(now)), leftColor: kRed, text: a.title, onTap: () => jumpTo('dday'), one: true),
-                  if (store.shows('alarm') && onAlarms.isNotEmpty)
-                    _Line(left: onAlarms.first.time, leftColor: kSub, text: '${onAlarms.first.label.isEmpty ? tr('알람') : onAlarms.first.label}  ·  ${dayLabel(onAlarms.first.nextAt(now), now)}', onTap: () => jumpTo('alarm'), one: true),
-                ]),
+              // 다가오는 것: 일주일 안 기념일(D-며칠) · 오늘 울릴 알람 — 상자 없이 작은 한 줄 (대표님 12-03)
+              Builder(builder: (context) {
+                final bits = <InlineSpan>[];
+                void add(String tag, Color c, String text) {
+                  if (bits.isNotEmpty) bits.add(TextSpan(text: '   ·   ', style: TextStyle(color: kMute, fontWeight: FontWeight.w300)));
+                  bits.add(TextSpan(text: '$tag ', style: TextStyle(fontWeight: FontWeight.w700, color: c)));
+                  bits.add(TextSpan(text: text, style: TextStyle(fontWeight: FontWeight.w500, color: kInk)));
+                }
+                if (store.shows('dday')) {
+                  for (final a in soon) {
+                    add(dLabel(a.left(now)), kRed, a.title);
+                  }
+                }
+                if (store.shows('alarm') && onAlarms.isNotEmpty) {
+                  final al = onAlarms.first;
+                  final at = al.nextAt(now);
+                  if (dayOnly(at) == dayOnly(now)) add(al.time, kSub, al.label.isEmpty ? tr('알람') : al.label);
+                }
+                if (bits.isEmpty) return const SizedBox.shrink();
+                return GestureDetector(
+                  onTap: () => jumpTo(store.shows('dday') && soon.isNotEmpty ? 'dday' : 'alarm'),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 9, 0, 3),
+                    child: Row(children: [
+                      dkArt('soon', gSkin.art3d ? 20 : 16, color: kSub),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text.rich(TextSpan(children: bits), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, letterSpacing: -0.3))),
+                    ]),
+                  ),
+                );
+              }),
 
               // 할 일
               if (store.shows('todo')) _Zone(children: [
