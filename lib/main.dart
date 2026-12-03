@@ -84,7 +84,7 @@ class DayApp extends StatelessWidget {
                 valueListenable: _introGone,
                 builder: (_, gone, __) => AnnotatedRegion<SystemUiOverlayStyle>(
                   // 휴대폰 맨 위 상태 줄·맨 아래 단추 줄 색을 테마 바깥 색에 맞춤 (대표님 12-02: 아래가 파랑으로 고정돼 보였음)
-                  value: _bars(gone ? gSkin.cover : const Color(0xFF1B2435), gone ? (gSkin.coverTo ?? gSkin.cover) : const Color(0xFF182030)),
+                  value: _bars(gone ? gSkin.cover : kIntroTop, gone ? (gSkin.coverTo ?? gSkin.cover) : kIntroBottom),
                   child: gone ? body : Stack(children: [body, Positioned.fill(child: IntroOverlay(onDone: () => _introGone.value = true))]),
                 ),
               );
