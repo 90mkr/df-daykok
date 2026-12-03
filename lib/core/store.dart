@@ -519,18 +519,24 @@ class Store extends ChangeNotifier {
   bool voiceBrief = false; // 아침 보고 읽기
   bool voiceAlarm = false; // 알람 내용 읽기
   int voiceRate = 1; // 0 느리게 · 1 보통 · 2 빠르게
+  String voiceName = ''; // 고른 목소리 이름 (비우면 휴대폰 기본)
+  String voiceLocale = ''; // 고른 목소리 언어
   String briefRead = ''; // 아침 보고를 읽어 준 날
 
-  void setVoice({bool? on, bool? brief, bool? alarm, int? rate}) {
+  void setVoice({bool? on, bool? brief, bool? alarm, int? rate, String? name, String? locale}) {
     voice = on ?? voice;
     voiceBrief = brief ?? voiceBrief;
     voiceAlarm = alarm ?? voiceAlarm;
     voiceRate = rate ?? voiceRate;
+    voiceName = name ?? voiceName;
+    voiceLocale = locale ?? voiceLocale;
     try {
       _sp?.setBool('dk_voice', voice);
       _sp?.setBool('dk_vbrief', voiceBrief);
       _sp?.setBool('dk_valarm', voiceAlarm);
       _sp?.setInt('dk_vrate', voiceRate);
+      _sp?.setString('dk_vname', voiceName);
+      _sp?.setString('dk_vloc', voiceLocale);
     } catch (_) {}
     notifyListeners();
     onChanged?.call();
@@ -592,6 +598,8 @@ class Store extends ChangeNotifier {
       voiceBrief = _sp!.getBool('dk_vbrief') ?? false;
       voiceAlarm = _sp!.getBool('dk_valarm') ?? false;
       voiceRate = _sp!.getInt('dk_vrate') ?? 1;
+      voiceName = _sp!.getString('dk_vname') ?? '';
+      voiceLocale = _sp!.getString('dk_vloc') ?? '';
       briefRead = _sp!.getString('dk_vread') ?? '';
       briefAt = _sp!.getInt('dk_briefat') ?? 480;
       planLead = _sp!.getInt('dk_planlead') ?? 60;
