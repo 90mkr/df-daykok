@@ -68,7 +68,16 @@ class _HomePageState extends State<HomePage> {
           final onAlarms = store.alarms.where((a) => a.on).toList()..sort((a, b) => a.nextAt(now).compareTo(b.nextAt(now)));
           final w = wx.data;
 
-          return ListView(
+          // 아래로 당기면 새로 읽기 — 날씨·오늘 내용 다시 (대표님 12-03)
+          return RefreshIndicator(
+            color: kBlue,
+            backgroundColor: kField,
+            onRefresh: () async {
+              await wx.load(force: true);
+              store.refresh();
+            },
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 60),
             children: [
               // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
@@ -276,6 +285,7 @@ class _HomePageState extends State<HomePage> {
               ],
               const SizedBox(height: 8),
             ],
+          ),
           );
         },
       );

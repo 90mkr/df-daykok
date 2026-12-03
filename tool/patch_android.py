@@ -127,4 +127,14 @@ if os.path.exists(grv):
     buildTypes {""", 1)
         g = g.replace("signingConfig signingConfigs.debug", 'signingConfig file("upload.jks").exists() ? signingConfigs.upload : signingConfigs.debug', 1)
         open(grv, "w", encoding="utf-8").write(g)
+# 아임노트 전용 폴더(대표님 12-03): MainActivity 를 tool/android/MainActivity.kt 로 바꾼다 (패키지 이름은 만든 그대로)
+for root, _, files in os.walk("android/app/src/main"):
+    for f in files:
+        if f == "MainActivity.kt":
+            mp = os.path.join(root, f)
+            old = open(mp, encoding="utf-8").read()
+            m = re.search(r"^package\s+([\w.]+)", old, re.M)
+            pkg = m.group(1) if m else "kr.designfeel.daykok"
+            src = open("tool/android/MainActivity.kt", encoding="utf-8").read().replace("__PKG__", pkg)
+            open(mp, "w", encoding="utf-8").write(src)
 print("안드로이드 설정 완료")

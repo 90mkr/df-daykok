@@ -33,6 +33,8 @@ import 'pages/todo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 크롬(웹)에서 글을 길게 눌러 고르면 「복사·붙여넣기」 단추가 안 떴음 (대표님 12-03) — 브라우저 메뉴 대신 앱의 메뉴를 쓴다
+  if (kIsWeb) BrowserContextMenu.disableContextMenu();
   store.skinOverride = Uri.base.queryParameters['skin'];
   wxRegionOverride = Uri.base.queryParameters['region']; // 화면 확인용 ?region=US
   store.langOverride = Uri.base.queryParameters['lang']; // 화면 확인용 ?lang=en

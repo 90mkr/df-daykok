@@ -750,4 +750,10 @@ const _en = <String, String>{
   '그날 몸무게를 적었으면 오지 않아요': "Skipped on days you've already logged",
   '공복 몸무게 잴 시간': "Time to weigh in",
   '먹기 전에 재서 나의 관리에 적어 두세요': "Weigh yourself before eating and log it in My care",
+  '공유 창 없이 「다운로드 › {0}」 폴더에 바로 저장됩니다.': "Saved straight to the Download › {0} folder — no share sheet.",
+  '이 폰의 아임노트 폴더': "I'm Note folder on this phone",
+  '「내 파일 › 다운로드 › {0}」에 바로 저장돼 찾기 쉬워요. 다만 폰을 잃어버리면 같이 사라지니 드라이브에도 두세요.': "Saved to Files › Download › {0}, easy to find. It's lost with the phone, so keep a copy on Drive too.",
+  '「내 파일 › 다운로드 › {0}」 폴더에 저장했어요.': "Saved to Files › Download › {0}.",
+  '이 폰의 「다운로드 › {0}」 폴더에도 한 벌 남겼어요.': "A copy was also kept in Download › {0} on this phone.",
+  '「다운로드 › {0}」 폴더가 바로 열려요. 파일 이름은 「{1}」으로 시작해요.': "Opens the Download › {0} folder. File names start with \"{1}\".",
 };

@@ -2,6 +2,7 @@
 // 백업 = 적어 둔 것 전체 + 사진·필기·명함 로고를 파일 하나로 만들어 휴대폰 공유 창으로 넘긴다(드라이브·마이박스·카톡·내 파일).
 // 복구 = 그 파일을 골라 미리 보고 되살린다. 되살리기 직전 지금 자료를 이 폰에 한 벌 남겨 되돌릴 수 있게 한다.
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/backup.dart';
+import '../core/files.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -186,6 +188,7 @@ class _BackupPageState extends State<BackupPage> {
   final _p2 = TextEditingController();
   bool _busy = false;
   bool _done = false;
+  bool _saved = false; // 아임노트 폴더에 저장됐나
 
   @override
   void dispose() {
@@ -214,11 +217,18 @@ class _BackupPageState extends State<BackupPage> {
       final now = DateTime.now();
       // 이름만 보고 찾을 수 있게 앱 이름(한글)으로 시작 (대표님 12-01: 확장자를 모르는 사람은 못 찾음)
       final name = '${tr(kAppName)}${tr('백업')}_${now.year}-${two(now.month)}-${two(now.day)}${_lock ? '_${tr('잠금')}' : ''}.json';
-      final r = await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
-      // 공유 창에서 그냥 닫으면 백업한 것으로 치지 않는다
-      if (r.status != ShareResultStatus.dismissed) {
+      // 어디를 고르든 이 폰의 「다운로드/ImNote」 폴더에 한 벌 (대표님 12-03: 복구할 때 그 폴더가 바로 보이게)
+      _saved = await saveToAppFolder(name, bytes);
+      if (_where == 2 && _saved) {
         store.markBackup();
         if (mounted) setState(() => _done = true);
+      } else {
+        final r = await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
+        // 공유 창에서 그냥 닫으면 백업한 것으로 치지 않는다
+        if (r.status != ShareResultStatus.dismissed) {
+          store.markBackup();
+          if (mounted) setState(() => _done = true);
+        }
       }
     } catch (_) {
       if (mounted) toast(context, tr('백업 파일을 만들지 못했어요'));
@@ -275,7 +285,7 @@ class _BackupPageState extends State<BackupPage> {
     final tip = [
       tr('공유 창이 뜨면 「드라이브」나 「MYBOX」를 고르세요. 처음이면 해당 앱이 깔려 있어야 보입니다.'),
       tr('공유 창이 뜨면 「카카오톡」 → 「나와의 채팅」을 고르세요.'),
-      tr('공유 창이 뜨면 「내 파일에 저장」(또는 「파일」)을 고르고 「다운로드」 폴더에 두세요.'),
+      hasAppFolder ? tr('공유 창 없이 「다운로드 › {0}」 폴더에 바로 저장됩니다.', [kAppFolder]) : tr('공유 창이 뜨면 「내 파일에 저장」(또는 「파일」)을 고르고 「다운로드」 폴더에 두세요.'),
     ][_where];
     return _Page(
       title: tr('백업하기'),
@@ -313,7 +323,9 @@ class _BackupPageState extends State<BackupPage> {
         _Step('1', tr('어디에 보관할까요?')),
         _opt(0, tr('구글 드라이브 · 네이버 MYBOX'), tr('폰을 잃어버려도 남아 있어 가장 안전합니다. 새 폰에서도 바로 꺼낼 수 있어요.'), tag: tr('추천')),
         _opt(1, tr('카카오톡 「나와의 채팅」'), tr('간편합니다. 다만 카톡에 올린 파일은 보관 기간이 지나면 지워질 수 있어, 오래 둘 백업으로는 맞지 않아요.')),
-        _opt(2, tr('이 폰의 「내 파일」'), tr('폰을 잃어버리면 백업도 같이 사라집니다. 컴퓨터로 옮겨 둘 때만 쓰세요.')),
+        hasAppFolder
+            ? _opt(2, tr('이 폰의 아임노트 폴더'), tr('「내 파일 › 다운로드 › {0}」에 바로 저장돼 찾기 쉬워요. 다만 폰을 잃어버리면 같이 사라지니 드라이브에도 두세요.', [kAppFolder]))
+            : _opt(2, tr('이 폰의 「내 파일」'), tr('폰을 잃어버리면 백업도 같이 사라집니다. 컴퓨터로 옮겨 둘 때만 쓰세요.')),
         _Step('2', tr('백업 파일에 비밀번호 걸기')),
         _Card(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -352,7 +364,12 @@ class _BackupPageState extends State<BackupPage> {
             child: Row(children: [
               Icon(Icons.check_circle_outline_rounded, size: 20, color: kBlue),
               const SizedBox(width: 9),
-              Expanded(child: Text(ka(tr('백업 파일을 넘겼어요. 고른 곳(드라이브·카톡 등)에 실제로 저장됐는지 한 번 확인해 주세요.')), style: TextStyle(fontSize: 13, height: 1.45, color: kInk))),
+              Expanded(
+                  child: Text(
+                      ka(_where == 2 && _saved
+                          ? tr('「내 파일 › 다운로드 › {0}」 폴더에 저장했어요.', [kAppFolder])
+                          : tr('백업 파일을 넘겼어요. 고른 곳(드라이브·카톡 등)에 실제로 저장됐는지 한 번 확인해 주세요.') + (_saved ? '\n${tr('이 폰의 「다운로드 › {0}」 폴더에도 한 벌 남겼어요.', [kAppFolder])}' : '')),
+                      style: TextStyle(fontSize: 13, height: 1.45, color: kInk))),
             ]),
           ),
         ],
@@ -394,6 +411,15 @@ class _RestorePageState extends State<RestorePage> {
   Map<String, dynamic>? _data; // 연 백업
   DateTime? _at;
   bool _busy = false;
+  List<FolderFile> _files = const []; // 아임노트 폴더의 백업 (대표님 12-03)
+
+  @override
+  void initState() {
+    super.initState();
+    listAppFolder().then((l) {
+      if (mounted) setState(() => _files = [for (final f in l) if (f.name.toLowerCase().endsWith('.json')) f]);
+    });
+  }
 
   Future<String?> _askPw(String msg) {
     final c = TextEditingController();
@@ -421,11 +447,31 @@ class _RestorePageState extends State<RestorePage> {
   ];
 
   Future<void> _pick({bool all = false}) async {
+    // 안드로이드 앱: 파일 창이 「다운로드/ImNote」 폴더에서 바로 열린다 (대표님 12-03)
+    if (!all && hasAppFolder) {
+      final r = await pickFromAppFolder();
+      if (r.$1) {
+        if (r.$2 != null) await _open(r.$2!);
+        return;
+      }
+    }
     try {
       final f = await fs.openFile(acceptedTypeGroups: all ? const [] : _only);
       if (f == null || !mounted) return;
+      await _open(await f.readAsBytes());
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toast(context, tr('파일을 열지 못했어요'));
+      }
+    }
+  }
+
+  Future<void> _open(Uint8List bytes) async {
+    if (!mounted) return;
+    try {
       setState(() => _busy = true);
-      final b = readBackup(await f.readAsBytes());
+      final b = readBackup(bytes);
       if (!mounted) return;
       setState(() => _busy = false);
       if (b == null) {
@@ -487,9 +533,38 @@ class _RestorePageState extends State<RestorePage> {
         _Step('1', tr('백업 파일 고르기')),
         Text(ka(tr('드라이브·MYBOX·카톡에 둔 파일이면, 먼저 그 앱에서 파일을 이 폰에 내려받은 뒤 고르세요.')), style: TextStyle(fontSize: 13, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
         const SizedBox(height: 12),
+        // 아임노트 폴더에 이 앱이 저장해 둔 백업 — 누르면 바로 열림 (대표님 12-03)
+        if (_files.isNotEmpty) ...[
+          Text(tr('이 폰의 아임노트 폴더'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk)),
+          const SizedBox(height: 6),
+          for (final f in _files.take(5))
+            GestureDetector(
+              onTap: () async {
+                final b = await readAppFile(f.uri);
+                if (b == null) {
+                  if (mounted) toast(context, tr('파일을 열지 못했어요'));
+                  return;
+                }
+                await _open(b);
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+                decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                child: Row(children: [
+                  Icon(Icons.description_outlined, size: 18, color: kSub),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: kInk))),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
+                ]),
+              ),
+            ),
+          const SizedBox(height: 10),
+        ],
         _BigBtn(Icons.folder_open_outlined, _data == null ? tr('백업 파일 고르기') : tr('다른 파일 고르기'), () => _pick(), busy: _busy && _data == null),
         const SizedBox(height: 8),
-        Text(ka(tr('파일 이름은 「{0}」으로 시작해요. 보통 「다운로드」나 「최근」에 있어요.', ['${tr(kAppName)}${tr('백업')}'])), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+        Text(ka(hasAppFolder ? tr('「다운로드 › {0}」 폴더가 바로 열려요. 파일 이름은 「{1}」으로 시작해요.', [kAppFolder, '${tr(kAppName)}${tr('백업')}']) : tr('파일 이름은 「{0}」으로 시작해요. 보통 「다운로드」나 「최근」에 있어요.', ['${tr(kAppName)}${tr('백업')}'])), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
         GestureDetector(
           onTap: () => _pick(all: true),
           behavior: HitTestBehavior.opaque,
