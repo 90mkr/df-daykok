@@ -1,6 +1,6 @@
 // 아임노트 전용 폴더 (대표님 12-03) — 백업 파일은 휴대폰 「다운로드/ImNote」 폴더에 바로 저장하고,
 // 복구할 때 파일 창이 그 폴더를 바로 연다. 안드로이드 앱에서만 (크롬 미리보기는 예전처럼 공유 창·파일 창).
-// 안드로이드 쪽 코드: tool/android/MainActivity.kt
+// 안드로이드 쪽 코드: tool/native/MainActivity.kt
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
