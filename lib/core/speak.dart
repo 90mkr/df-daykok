@@ -41,6 +41,25 @@ class Speak {
     return _hasVoice!;
   }
 
+  /// 휴대폰에 든 한국어 목소리 목록 (이름·언어). 고른 목소리가 없으면 휴대폰 기본을 쓴다.
+  static Future<List<Map<String, String>>> koVoices() async {
+    try {
+      await _init();
+      final all = await _tts.getVoices;
+      final list = <Map<String, String>>[];
+      for (final v in (all is List ? all : const [])) {
+        if (v is! Map) continue;
+        final name = '${v['name'] ?? ''}';
+        final loc = '${v['locale'] ?? ''}';
+        if (name.isNotEmpty && loc.toLowerCase().startsWith('ko')) list.add({'name': name, 'locale': loc});
+      }
+      list.sort((a, b) => a['name']!.compareTo(b['name']!));
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
   /// 읽기. 음성 안내를 꺼 두었거나 목소리가 없으면 아무 일도 하지 않는다.
   static Future<bool> say(String text) async {
     final t = text.trim();
@@ -49,6 +68,11 @@ class Speak {
       if (!await hasVoice()) return false;
       await _tts.stop();
       await _tts.setLanguage(_lang);
+      if (isKo && store.voiceName.isNotEmpty) {
+        try {
+          await _tts.setVoice({'name': store.voiceName, 'locale': store.voiceLocale.isEmpty ? 'ko-KR' : store.voiceLocale});
+        } catch (_) {}
+      }
       await _tts.setSpeechRate(_rates[store.voiceRate.clamp(0, 2)]);
       speaking.value = true;
       await _tts.speak(t);

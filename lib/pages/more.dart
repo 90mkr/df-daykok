@@ -397,6 +397,8 @@ class VoiceSettings extends StatefulWidget {
 
 class _VoiceSettingsState extends State<VoiceSettings> {
   bool? _has; // 이 언어 목소리가 휴대폰에 있는가
+  List<Map<String, String>>? _koList; // 휴대폰에 든 한국어 목소리
+  bool _openVoices = false; // 목소리 고르기 펼침
 
   @override
   void initState() {
@@ -404,6 +406,66 @@ class _VoiceSettingsState extends State<VoiceSettings> {
     Speak.hasVoice(again: true).then((v) {
       if (mounted) setState(() => _has = v);
     });
+    Speak.koVoices().then((l) {
+      if (mounted) setState(() => _koList = l);
+    });
+  }
+
+  // 목소리 고르기: 휴대폰에 든 한국어 목소리 목록 (펼침). 고르면 바로 미리 들려 준다.
+  Widget _voicePick() {
+    final list = _koList ?? const <Map<String, String>>[];
+    final cur = store.voiceName;
+    Widget pickRow(String title, String sub, bool on, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 18, color: on ? kInk : kMute),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(title, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: kInk)),
+                  if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: 11, color: kMute)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      InkWell(
+        onTap: () => setState(() => _openVoices = !_openVoices),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(tr('목소리'), style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w700, color: kInk)),
+                Text(cur.isEmpty ? tr('휴대폰 기본 목소리') : tr('목소리 고름'), style: TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w300, color: kMute)),
+              ]),
+            ),
+            Icon(_openVoices ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: kInk),
+          ]),
+        ),
+      ),
+      if (_openVoices) ...[
+        pickRow(tr('휴대폰 기본 목소리'), '', cur.isEmpty, () {
+          setState(() => store.setVoice(name: '', locale: ''));
+          Speak.say(tr('기본 목소리로 읽어 드립니다.'));
+        }),
+        for (var i = 0; i < list.length; i++)
+          pickRow(tr('목소리 {0}', [i + 1]), list[i]['name']!, cur == list[i]['name'], () {
+            setState(() => store.setVoice(name: list[i]['name'], locale: list[i]['locale']));
+            Speak.say(tr('이 목소리로 읽어 드립니다.'));
+          }),
+        if (list.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: Text(ka(tr('이 휴대폰에 한국어 목소리가 더 없습니다. 휴대폰 설정의 「글자 읽어 주기(TTS)」에서 목소리를 받을 수 있어요.')), style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w300, color: kSub)),
+          ),
+        const SizedBox(height: 8),
+      ],
+    ]);
   }
 
   Widget _onOff(bool v, void Function(bool) pick) => Tog(v, () => setState(() => pick(!v)));
@@ -458,6 +520,8 @@ class _VoiceSettingsState extends State<VoiceSettings> {
               ]),
             ),
           ]),
+          const SizedBox(height: 8),
+          _voicePick(),
           const SizedBox(height: 8),
           Text(ka(tr('앱이 켜져 있을 때 읽습니다. 잠가 둔 기능과 보관함은 읽지 않습니다. 읽는 중에 화면을 누르면 바로 멈춥니다. 메모·일정을 열면 「듣기」 단추가 보입니다.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
         ],
