@@ -14,6 +14,7 @@ import 'core/weather.dart';
 import 'pages/alarm.dart';
 import 'pages/cal.dart';
 import 'pages/card.dart';
+import 'pages/care.dart';
 import 'pages/dday.dart';
 import 'pages/diary.dart';
 import 'pages/home.dart';
@@ -112,6 +113,7 @@ Widget _page(String id) => switch (id) {
       'shop' => const ShopPage(),
       'money' => const MoneyPage(),
       'card' => const CardPage(),
+      'care' => const CarePage(),
       'todo' => const TodoPage(),
       'cal' => const CalPage(),
       'keep' => const KeepPage(),
@@ -206,6 +208,26 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
           }
         });
       }
+    }
+    // 화면 확인용: ?demo=care (나의 관리 예시 — 몸무게 2주 치·식단·운동·레시피)
+    if (q['demo'] == 'care') {
+      final n = dayOnly(DateTime.now());
+      store.careGoal = 650;
+      for (var i = 13; i >= 0; i--) {
+        final d = ymd(n.subtract(Duration(days: i)));
+        final c = store.careOf(d);
+        if (i != 4 && i != 9) c.w = 702 - (13 - i) * 2 + (i % 3 == 0 ? 3 : 0);
+        if (i >= 1 && i % 2 == 0) c.ex.add(CareEx(id: 'e$i', name: '걷기', min: 40));
+        if (i >= 1 && i <= 3) c.ex.add(CareEx(id: 'x$i', name: '스쿼트', min: 15));
+      }
+      final t = store.careOf(ymd(n));
+      t.b = '그릭요거트, 블루베리';
+      t.l = '현미밥 반 공기, 닭가슴살 샐러드';
+      t.ex.add(CareEx(id: 'e0', name: '걷기', min: 45));
+      store.recipes.addAll([
+        Recipe(id: 'r1', title: '두부 달걀 볶음', body: '두부 반 모, 달걀 2개, 대파\n두부를 으깨 달걀과 볶고 소금 조금', at: 1),
+        Recipe(id: 'r2', title: '닭가슴살 양배추 쌈', body: '닭가슴살 100g, 양배추, 쌈장 조금', at: 2),
+      ]);
     }
     if (q['voice'] == '1') store.setVoice(on: true, brief: true);
     if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));

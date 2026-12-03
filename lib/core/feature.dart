@@ -20,6 +20,7 @@ const kFeats = <Feat>[
   Feat('link', '북마크', '자주 가는 사이트 바로 열기', Icons.star_outline_rounded, Color(0xFFFFF0B3)),
   Feat('shop', '살 것', '살 것 적고, 담으면 누르기', Icons.shopping_cart_outlined, Color(0xFFFCE3A6)),
   Feat('money', '입출금', '쓴 돈 적고 달마다 보기', Icons.account_balance_wallet_outlined, Color(0xFFC9EBE4)),
+  Feat('care', '나의 관리', '몸무게·삼시세끼·오운완·레시피', Icons.monitor_weight_outlined, Color(0xFFDDEFD9)),
   Feat('card', '명함', '내 명함 만들어 보내기', Icons.badge_outlined, Color(0xFFD6E4F7)),
   Feat('dday', '기념일', '생일·디데이 남은 날', Icons.cake_outlined, Color(0xFFFFDDBF)),
   Feat('alarm', '알람', '시간 맞춰 알려 주기', Icons.notifications_none_rounded, Color(0xFFD3DBF6)),

@@ -337,6 +337,48 @@ class Shelf {
       items: [for (final k in (j['items'] as List? ?? const [])) Keep.from(Map<String, dynamic>.from(k as Map))]);
 }
 
+/// 나의 관리 하루치 (대표님 12-03): 공복 몸무게 · 아침·점심·저녁 · 오운완(운동한 종목·시간)
+class CareDay {
+  String day; // 2026-12-03
+  int w; // 공복 몸무게 (0.1kg 단위 정수, 0 = 안 적음)
+  String b, l, d; // 아침 · 점심 · 저녁
+  List<CareEx> ex;
+  CareDay({required this.day, this.w = 0, this.b = '', this.l = '', this.d = '', List<CareEx>? ex}) : ex = ex ?? [];
+  bool get empty => w == 0 && b.isEmpty && l.isEmpty && d.isEmpty && ex.isEmpty;
+  int get exMin => ex.fold<int>(0, (n, e) => n + e.min);
+  String meal(String k) => k == 'b' ? b : (k == 'l' ? l : d);
+  void setMeal(String k, String v) => k == 'b' ? b = v : (k == 'l' ? l = v : d = v);
+  Map<String, dynamic> toJson() => {'day': day, if (w > 0) 'w': w, if (b.isNotEmpty) 'b': b, if (l.isNotEmpty) 'l': l, if (d.isNotEmpty) 'd': d, if (ex.isNotEmpty) 'ex': [for (final e in ex) e.toJson()]};
+  static CareDay from(Map<String, dynamic> j) => CareDay(
+      day: '${j['day'] ?? ''}',
+      w: (j['w'] as num?)?.toInt() ?? 0,
+      b: '${j['b'] ?? ''}',
+      l: '${j['l'] ?? ''}',
+      d: '${j['d'] ?? ''}',
+      ex: [for (final e in (j['ex'] as List? ?? const [])) CareEx.from(Map<String, dynamic>.from(e as Map))]);
+}
+
+/// 운동 한 줄: 종목 + 분
+class CareEx {
+  String id;
+  String name;
+  int min;
+  CareEx({required this.id, required this.name, this.min = 0});
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'min': min};
+  static CareEx from(Map<String, dynamic> j) => CareEx(id: '${j['id']}', name: '${j['name'] ?? ''}', min: (j['min'] as num?)?.toInt() ?? 0);
+}
+
+/// 다이어트 식단 레시피 (날짜 없이 쌓아 두고 꺼내 봄)
+class Recipe {
+  String id;
+  String title;
+  String body; // 재료 · 만드는 법
+  int at;
+  Recipe({required this.id, required this.title, this.body = '', required this.at});
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'body': body, 'at': at};
+  static Recipe from(Map<String, dynamic> j) => Recipe(id: '${j['id']}', title: '${j['title'] ?? ''}', body: '${j['body'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0);
+}
+
 class Store extends ChangeNotifier {
   static const _key = 'dk_data_v1';
   final memos = <Memo>[];
@@ -352,6 +394,11 @@ class Store extends ChangeNotifier {
   final moneys = <Money>[];
   MyCard card = MyCard();
   final fixeds = <Fixed>[];
+  // ── 나의 관리 (대표님 12-03)
+  final cares = <String, CareDay>{}; // 날짜 → 하루치
+  final recipes = <Recipe>[];
+  int careGoal = 0; // 목표 몸무게 (0.1kg, 0 = 안 정함)
+  String careUnit = 'kg'; // kg · lb (보여 줄 때만 바꿈, 저장은 늘 kg)
   String curCode = guessCur(); // 통화 (cur.dart). 처음에는 휴대폰 지역으로 짐작
 
   /// 통화 바꾸기. 소수 자리가 다르면 이미 적은 금액의 자릿수를 맞춘다 (8000원 → 8000.00달러가 아니라 숫자는 그대로 8,000)
@@ -648,6 +695,17 @@ class Store extends ChangeNotifier {
     diaries
       ..clear()
       ..addAll(di);
+    final cr = rows('cares').map(CareDay.from).toList();
+    cares
+      ..clear()
+      ..addAll({for (final c in cr) if (c.day.isNotEmpty) c.day: c});
+    final rc = rows('recipes').map(Recipe.from).toList();
+    recipes
+      ..clear()
+      ..addAll(rc);
+    final cs = Map<String, dynamic>.from((j['careSet'] as Map?) ?? const {});
+    careGoal = (cs['goal'] as num?)?.toInt() ?? 0;
+    careUnit = cs['unit'] == 'lb' ? 'lb' : 'kg';
     annivs
       ..clear()
       ..addAll(an);
@@ -681,6 +739,9 @@ class Store extends ChangeNotifier {
         'moneys': [for (final e in moneys) e.toJson()],
         'card': card.toJson(),
         'fixeds': [for (final e in fixeds) e.toJson()],
+        'cares': [for (final e in cares.values) if (!e.empty) e.toJson()],
+        'recipes': [for (final e in recipes) e.toJson()],
+        'careSet': {'goal': careGoal, 'unit': careUnit},
         'moneySet': {'cur': curCode, 'budget': budget, 'lastPay': lastPay, 'outCats': outCats, 'inCats': inCats, 'pays': pays, 'catIcons': catIcons},
       };
 
@@ -689,7 +750,7 @@ class Store extends ChangeNotifier {
   int backupSnooze = 0; // 홈의 「백업하세요」 줄을 이때까지 숨김 (ms)
 
   /// 적어 둔 것이 몇 건인가 (백업 권유·미리 보기에 쓴다)
-  int get itemCount => memos.length + todos.length + plans.length + diaries.length + moneys.length + annivs.length + links.length + shelves.fold<int>(0, (n, s) => n + s.items.length);
+  int get itemCount => memos.length + todos.length + plans.length + diaries.length + moneys.length + cares.values.where((c) => !c.empty).length + recipes.length + annivs.length + links.length + shelves.fold<int>(0, (n, s) => n + s.items.length);
 
   void markBackup() {
     lastBackup = DateTime.now().millisecondsSinceEpoch;
@@ -937,6 +998,54 @@ class Store extends ChangeNotifier {
   }
 
   // ── 장보기
+  // ── 나의 관리
+  /// 그날 하루치 (없으면 빈 것을 만들어 둔다 — 비어 있으면 저장할 때 빠짐)
+  CareDay careOf(String day) => cares.putIfAbsent(day, () => CareDay(day: day));
+
+  /// 몸무게 적은 날들 (오래된 순)
+  List<CareDay> get weighed => cares.values.where((c) => c.w > 0).toList()..sort((a, b) => a.day.compareTo(b.day));
+
+  /// 그날까지 이어서 운동한 날 수 (그날 안 했으면 전날부터 센다)
+  int exStreak(String day) {
+    var d = parseYmd(day);
+    if ((cares[day]?.ex ?? const []).isEmpty) d = d.subtract(const Duration(days: 1));
+    var n = 0;
+    while ((cares[ymd(d)]?.ex ?? const []).isNotEmpty) {
+      n++;
+      d = d.subtract(const Duration(days: 1));
+    }
+    return n;
+  }
+
+  /// 자주 한 운동 (그날 이미 한 것은 빼고, 많이 한 순 여섯 개)
+  List<String> exOften(String day) {
+    final now = {for (final e in cares[day]?.ex ?? const <CareEx>[]) e.name};
+    final n = <String, int>{};
+    for (final c in cares.values) {
+      for (final e in c.ex) {
+        n[e.name] = (n[e.name] ?? 0) + 1;
+      }
+    }
+    final l = n.entries.where((e) => !now.contains(e.key)).toList()..sort((a, b) => b.value.compareTo(a.value));
+    return [for (final e in l.take(6)) e.key];
+  }
+
+  void setCareSet({int? goal, String? unit}) {
+    careGoal = goal ?? careGoal;
+    careUnit = unit ?? careUnit;
+    changed();
+  }
+
+  void addRecipe(Recipe r) {
+    recipes.add(r);
+    changed();
+  }
+
+  void removeRecipe(Recipe r) {
+    recipes.remove(r);
+    changed();
+  }
+
   void addShop(String text) {
     final t = text.trim();
     if (t.isEmpty) return;

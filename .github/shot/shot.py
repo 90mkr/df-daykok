@@ -35,6 +35,10 @@ with sync_playwright() as p:
     shot(b, "small_4_dday", 360, 640, "all=1&tab=dday")
     shot(b, "small_2_cal", 360, 640, "all=1&tab=cal")
     shot(b, "tablet_1_home", 1180, 820, "all=1&tab=home")
+    shot(b, "phone_c_나의관리", 390, 844, "all=1&tab=care&demo=care")
+    shot(b, "small_c_나의관리", 360, 640, "all=1&tab=care&demo=care")
+    shot(b, "phone_c_나의관리_빈", 390, 844, "all=1&tab=care")
+    shot(b, "phone_c_나의관리_영어", 390, 844, "all=1&tab=care&demo=care&lang=en")
     shot(b, "phone_0_기본탭", 390, 844, "tab=home")
 
     def more(pg):
