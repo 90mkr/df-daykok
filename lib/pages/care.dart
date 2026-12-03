@@ -10,6 +10,9 @@ import '../core/ui.dart';
 
 const _meals = [('b', '아침'), ('l', '점심'), ('d', '저녁')];
 
+/// 끼니 이름 (영어는 「아침」이 Morning 으로 번역돼 있어 따로)
+String mealName(String k) => isKo ? _meals.firstWhere((m) => m.$1 == k).$2 : (k == 'b' ? 'Breakfast' : (k == 'l' ? 'Lunch' : 'Dinner'));
+
 /// 몸무게(0.1kg 정수) → 보여 줄 글 (단위 설정에 따라 kg·lb)
 String wTxt(int t) {
   final kg = t / 10;
@@ -68,7 +71,7 @@ class _CarePageState extends State<CarePage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
-              Head(tr('나의 관리'), thin: '${dayLabel(_day, now)} ${wk(_day)}', right: Row(mainAxisSize: MainAxisSize.min, children: [
+              Head(tr('나의 관리'), thin: dayLabel(_day, now), right: Row(mainAxisSize: MainAxisSize.min, children: [
                 _Arrow(Icons.chevron_left_rounded, () => setState(() => _day = _day.subtract(const Duration(days: 1)))),
                 _Arrow(Icons.chevron_right_rounded, isToday ? null : () => setState(() => _day = _day.add(const Duration(days: 1)))),
                 _Arrow(Icons.settings_outlined, () => openSheet(context, const _CareSetSheet()), size: 21),
@@ -86,7 +89,7 @@ class _CarePageState extends State<CarePage> {
                 ]),
                 const SizedBox(height: 12),
                 Row(children: [
-                  for (final (i, label) in [tr('공복 몸무게'), tr('아침'), tr('점심'), tr('저녁'), tr('오운완')].indexed)
+                  for (final (i, label) in (isKo ? ['몸무게', '아침', '점심', '저녁', '오운완'] : ['Weight', 'Bkfst', 'Lunch', 'Dinner', 'Workout']).indexed)
                     Expanded(
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -115,7 +118,7 @@ class _CarePageState extends State<CarePage> {
               _WeightPart(day: day, c: c),
               // ── 삼시세끼
               Sec(tr('삼시세끼'), thin: tr('아침 · 점심 · 저녁')),
-              for (final (k, name) in _meals) _MealRow(day: day, k: k, name: tr(name), text: c.meal(k)),
+              for (final (k, _) in _meals) _MealRow(day: day, k: k, name: mealName(k), text: c.meal(k)),
               // ── 오운완
               Sec(tr('오운완'), thin: _exThin(c, day)),
               const SizedBox(height: 8),
@@ -234,22 +237,27 @@ class _WeightPart extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8, bottom: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (c.w == 0)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(cur > 0 ? tr('이날은 아직 안 쟀어요 · 마지막 {0}{1}', [wTxt(cur), wUnit]) : tr('아침에 일어나 빈속에 잰 몸무게를 적어 보세요'), style: TextStyle(fontSize: 12.5, color: kMute, fontWeight: FontWeight.w300)),
-            ),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: c.w > 0 ? wTxt(c.w) : '—', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.6, color: c.w > 0 ? kInk : kMute)),
-                TextSpan(text: ' $wUnit', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
-              ]),
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(height: 1.1),
-            ),
-            const Spacer(),
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: Act(Icons.edit_outlined, c.w > 0 ? tr('고치기') : tr('적기'), onTap: () => openSheet(context, _WeightSheet(day)))),
-          ]),
+            Row(children: [
+              Expanded(
+                child: Text(ka(cur > 0 ? tr('이날은 아직 안 쟀어요 · 마지막 {0}{1}', [wTxt(cur), wUnit]) : tr('아침에 일어나 빈속에 잰 몸무게를 적어 보세요')),
+                    style: TextStyle(fontSize: 13, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+              ),
+              const SizedBox(width: 10),
+              Act(Icons.edit_outlined, tr('적기'), onTap: () => openSheet(context, _WeightSheet(day))),
+            ])
+          else
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: wTxt(c.w), style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.6, color: kInk)),
+                  TextSpan(text: ' $wUnit', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w300, color: kSub)),
+                ]),
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(height: 1.1),
+              ),
+              const Spacer(),
+              Padding(padding: const EdgeInsets.only(bottom: 6), child: Act(Icons.edit_outlined, tr('고치기'), onTap: () => openSheet(context, _WeightSheet(day)))),
+            ]),
           if (cur > 0) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 16, runSpacing: 4, children: [
@@ -378,7 +386,7 @@ class _MealRow extends StatelessWidget {
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine, width: 1))),
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 52, child: Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: text.isEmpty ? kMute : kSecInk, height: 1.45))),
+            SizedBox(width: isKo ? 52 : 84, child: Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: text.isEmpty ? kMute : kSecInk, height: 1.45))),
             Expanded(
               child: Text(text.isEmpty ? tr('무엇을 먹었나요?') : ka(text),
                   maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.35, letterSpacing: -0.3, color: text.isEmpty ? kMute : kInk, fontWeight: text.isEmpty ? FontWeight.w300 : FontWeight.w500)),
@@ -413,7 +421,7 @@ class _MealSheetState extends State<_MealSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final name = tr(_meals.firstWhere((m) => m.$1 == widget.k).$2);
+    final name = mealName(widget.k);
     return SheetBody(title: name, thin: dayLabel(parseYmd(widget.day), DateTime.now()), children: [
       Field(controller: _c, hint: tr('예: 현미밥 반 공기, 닭가슴살 샐러드'), autofocus: true, minLines: 2, maxLines: 5),
       if (store.recipes.isNotEmpty) ...[

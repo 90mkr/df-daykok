@@ -730,7 +730,7 @@ const _en = <String, String>{
   '예: 걷기 30': "e.g. walk 30",
   '예: 현미밥 반 공기, 닭가슴살 샐러드': "e.g. brown rice, chicken salad",
   '오늘 체크': "Today's check",
-  '오운완': "Workout done",
+  '오운완': "Workout",
   '운동 종목': "Exercise",
   '이 레시피를 지울까요?': "Delete this recipe?",
   '이날 체크': "Day check",
