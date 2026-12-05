@@ -24,6 +24,14 @@ if "android.intent.action.TTS_SERVICE" not in s:
         s = s.replace("<queries>", "<queries>" + q, 1)
     else:
         s = s.replace("</manifest>", "    <queries>" + q + "\n    </queries>\n</manifest>", 1)
+# 백업 보내기: 드라이브·MYBOX·카톡이 깔렸는지 알아보려면 이름을 적어 둬야 함 (안드로이드 11부터)
+for pkg in ("com.google.android.apps.docs", "com.nhn.android.ndrive", "com.kakao.talk"):
+    if f'android:name="{pkg}"' not in s:
+        q = f'\n        <package android:name="{pkg}" />'
+        if "<queries>" in s:
+            s = s.replace("<queries>", "<queries>" + q, 1)
+        else:
+            s = s.replace("</manifest>", "    <queries>" + q + "\n    </queries>\n</manifest>", 1)
 s = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', s, count=1)
 # 알림(flutter_local_notifications) · 시계 앱 알람: 권한·받개
 for perm in ("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"):

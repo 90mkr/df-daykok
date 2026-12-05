@@ -11,12 +11,37 @@ const kAppFolder = 'ImNote';
 
 bool get hasAppFolder => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-/// 전용 폴더에 저장. 되면 true
-Future<bool> saveToAppFolder(String name, Uint8List bytes) async {
+/// 전용 폴더에 저장. 되면 그 파일 주소, 안 되면 null
+Future<String?> saveToAppFolder(String name, Uint8List bytes) async {
+  if (!hasAppFolder) return null;
+  try {
+    return await _ch.invokeMethod<String>('save', {'name': name, 'bytes': bytes});
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 백업을 바로 넘길 앱 (대표님 12-05: 고르면 그 앱이 바로 열리게)
+const kPkgDrive = 'com.google.android.apps.docs';
+const kPkgMybox = 'com.nhn.android.ndrive';
+const kPkgKakao = 'com.kakao.talk';
+
+/// 앱이 깔려 있나. 알 수 없으면 빈 표
+Future<Map<String, bool>> appsInstalled(List<String> pkgs) async {
+  if (!hasAppFolder) return const {};
+  try {
+    final r = await _ch.invokeMethod<Map<Object?, Object?>>('has', {'pkgs': pkgs});
+    return {for (final e in (r ?? const {}).entries) '${e.key}': e.value == true};
+  } catch (_) {
+    return const {};
+  }
+}
+
+/// 저장한 파일을 그 앱으로 바로 넘김. 앱이 열리면 true
+Future<bool> sendToApp(String uri, String pkg) async {
   if (!hasAppFolder) return false;
   try {
-    final r = await _ch.invokeMethod<String>('save', {'name': name, 'bytes': bytes});
-    return r != null;
+    return await _ch.invokeMethod<String>('send', {'uri': uri, 'pkg': pkg}) == 'ok';
   } catch (_) {
     return false;
   }

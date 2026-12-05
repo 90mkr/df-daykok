@@ -182,7 +182,11 @@ class BackupPage extends StatefulWidget {
 }
 
 class _BackupPageState extends State<BackupPage> {
-  int _where = 0; // 0 드라이브·마이박스 · 1 카톡 · 2 내 폰
+  // 0 구글 드라이브 · 1 네이버 MYBOX · 2 카톡 · 3 이 폰 (대표님 12-05: 고르면 그 앱이 바로 열리게 — 전에는 고르기만 하고 늘 같은 공유 창이 떠서 무엇이 되는지 몰랐음)
+  int _where = 0;
+  static const _pkgs = [kPkgDrive, kPkgMybox, kPkgKakao];
+  Map<String, bool> _installed = const {};
+  bool _sent = false; // 앱으로 바로 넘겼나
   bool _lock = false;
   final _p1 = TextEditingController();
   final _p2 = TextEditingController();
@@ -191,10 +195,31 @@ class _BackupPageState extends State<BackupPage> {
   bool _saved = false; // 아임노트 폴더에 저장됐나
 
   @override
+  void initState() {
+    super.initState();
+    appsInstalled(_pkgs).then((m) {
+      if (mounted) setState(() => _installed = m);
+    });
+  }
+
+  @override
   void dispose() {
     _p1.dispose();
     _p2.dispose();
     super.dispose();
+  }
+
+  String? get _pkg => _where < 3 ? _pkgs[_where] : null;
+  bool _missing(int i) => i < 3 && _installed[_pkgs[i]] == false;
+  String get _appName => [tr('구글 드라이브'), tr('MYBOX'), tr('카카오톡')][_where.clamp(0, 2)];
+
+  Future<void> _shareSheet(Uint8List bytes, String name) async {
+    final r = await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
+    // 공유 창에서 그냥 닫으면 백업한 것으로 치지 않는다
+    if (r.status != ShareResultStatus.dismissed) {
+      store.markBackup();
+      if (mounted) setState(() => _done = true);
+    }
   }
 
   String? get _pwProblem {
@@ -218,17 +243,20 @@ class _BackupPageState extends State<BackupPage> {
       // 이름만 보고 찾을 수 있게 앱 이름(한글)으로 시작 (대표님 12-01: 확장자를 모르는 사람은 못 찾음)
       final name = '${tr(kAppName)}${tr('백업')}_${now.year}-${two(now.month)}-${two(now.day)}${_lock ? '_${tr('잠금')}' : ''}.json';
       // 어디를 고르든 이 폰의 「다운로드/ImNote」 폴더에 한 벌 (대표님 12-03: 복구할 때 그 폴더가 바로 보이게)
-      _saved = await saveToAppFolder(name, bytes);
-      if (_where == 2 && _saved) {
+      final uri = await saveToAppFolder(name, bytes);
+      _saved = uri != null;
+      _sent = false;
+      if (_where == 3 && _saved) {
+        store.markBackup();
+        if (mounted) setState(() => _done = true);
+      } else if (uri != null && _pkg != null && !_missing(_where) && await sendToApp(uri, _pkg!)) {
+        // 고른 앱(드라이브·MYBOX·카톡)이 바로 열림
+        _sent = true;
         store.markBackup();
         if (mounted) setState(() => _done = true);
       } else {
-        final r = await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'application/json', name: name)], fileNameOverrides: [name]);
-        // 공유 창에서 그냥 닫으면 백업한 것으로 치지 않는다
-        if (r.status != ShareResultStatus.dismissed) {
-          store.markBackup();
-          if (mounted) setState(() => _done = true);
-        }
+        if (_pkg != null && _missing(_where) && mounted) toast(context, tr('이 폰에 {0} 앱이 없어 공유 창을 열어요', [_appName]));
+        await _shareSheet(bytes, name);
       }
     } catch (_) {
       if (mounted) toast(context, tr('백업 파일을 만들지 못했어요'));
@@ -238,6 +266,7 @@ class _BackupPageState extends State<BackupPage> {
 
   Widget _opt(int i, String title, String body, {String? tag}) {
     final on = _where == i;
+    final missing = _missing(i);
     return GestureDetector(
       onTap: () => setState(() => _where = i),
       behavior: HitTestBehavior.opaque,
@@ -271,6 +300,10 @@ class _BackupPageState extends State<BackupPage> {
               ]),
               const SizedBox(height: 3),
               Text(ka(body), style: TextStyle(fontSize: 12.5, height: 1.4, color: kSub, fontWeight: FontWeight.w300)),
+              if (missing) ...[
+                const SizedBox(height: 4),
+                Text(tr('이 폰에 앱이 없어요 — 고르면 공유 창이 열려요'), style: TextStyle(fontSize: 11.5, color: kRed, fontWeight: FontWeight.w500)),
+              ],
             ]),
           ),
         ]),
@@ -282,11 +315,14 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final days = backupDays();
     final photos = store.allAtts().length;
+    final app = hasAppFolder; // 휴대폰 앱이면 고른 앱이 바로 열림. 크롬 미리보기는 내려받기
     final tip = [
-      tr('공유 창이 뜨면 「드라이브」나 「MYBOX」를 고르세요. 처음이면 해당 앱이 깔려 있어야 보입니다.'),
-      tr('공유 창이 뜨면 「카카오톡」 → 「나와의 채팅」을 고르세요.'),
-      hasAppFolder ? tr('공유 창 없이 「다운로드 › {0}」 폴더에 바로 저장됩니다.', [kAppFolder]) : tr('공유 창이 뜨면 「내 파일에 저장」(또는 「파일」)을 고르고 「다운로드」 폴더에 두세요.'),
+      app ? tr('누르면 구글 드라이브가 바로 열려요. 올릴 곳을 확인하고 「저장」을 누르면 끝.') : tr('이 미리보기(크롬)에서는 파일이 내려받기 폴더로 저장돼요. 드라이브·MYBOX·카톡으로 바로 보내기는 휴대폰 앱에서 됩니다.'),
+      app ? tr('누르면 MYBOX가 바로 열려요. 올릴 폴더를 고르고 「올리기」를 누르면 끝.') : tr('이 미리보기(크롬)에서는 파일이 내려받기 폴더로 저장돼요. 드라이브·MYBOX·카톡으로 바로 보내기는 휴대폰 앱에서 됩니다.'),
+      app ? tr('누르면 카카오톡이 열려요. 맨 위 「나와의 채팅」을 골라 보내면 끝.') : tr('이 미리보기(크롬)에서는 파일이 내려받기 폴더로 저장돼요. 드라이브·MYBOX·카톡으로 바로 보내기는 휴대폰 앱에서 됩니다.'),
+      app ? tr('공유 창 없이 「다운로드 › {0}」 폴더에 바로 저장됩니다.', [kAppFolder]) : tr('공유 창이 뜨면 「내 파일에 저장」(또는 「파일」)을 고르고 「다운로드」 폴더에 두세요.'),
     ][_where];
+    final btn = [tr('구글 드라이브에 올리기'), tr('MYBOX에 올리기'), tr('카카오톡으로 보내기'), tr('이 폰에 저장하기')][_where];
     return _Page(
       title: tr('백업하기'),
       sub: tr('적어 둔 것과 사진을 파일 하나로 만들어 안전한 곳에 보관합니다.'),
@@ -321,11 +357,12 @@ class _BackupPageState extends State<BackupPage> {
           ]),
         ),
         _Step('1', tr('어디에 보관할까요?')),
-        _opt(0, tr('구글 드라이브 · 네이버 MYBOX'), tr('폰을 잃어버려도 남아 있어 가장 안전합니다. 새 폰에서도 바로 꺼낼 수 있어요.'), tag: tr('추천')),
-        _opt(1, tr('카카오톡 「나와의 채팅」'), tr('간편합니다. 다만 카톡에 올린 파일은 보관 기간이 지나면 지워질 수 있어, 오래 둘 백업으로는 맞지 않아요.')),
+        _opt(0, tr('구글 드라이브'), tr('폰을 잃어버려도 남아 있어 가장 안전합니다. 새 폰에서도 바로 꺼낼 수 있어요.'), tag: tr('추천')),
+        _opt(1, tr('네이버 MYBOX'), tr('네이버 아이디로 쓰는 저장 공간. 드라이브처럼 폰을 바꿔도 남아 있어요.'), tag: tr('추천')),
+        _opt(2, tr('카카오톡 「나와의 채팅」'), tr('간편합니다. 다만 카톡에 올린 파일은 보관 기간이 지나면 지워질 수 있어, 오래 둘 백업으로는 맞지 않아요.')),
         hasAppFolder
-            ? _opt(2, tr('이 폰의 아임노트 폴더'), tr('「내 파일 › 다운로드 › {0}」에 바로 저장돼 찾기 쉬워요. 다만 폰을 잃어버리면 같이 사라지니 드라이브에도 두세요.', [kAppFolder]))
-            : _opt(2, tr('이 폰의 「내 파일」'), tr('폰을 잃어버리면 백업도 같이 사라집니다. 컴퓨터로 옮겨 둘 때만 쓰세요.')),
+            ? _opt(3, tr('이 폰의 아임노트 폴더'), tr('「내 파일 › 다운로드 › {0}」에 바로 저장돼 찾기 쉬워요. 다만 폰을 잃어버리면 같이 사라지니 드라이브에도 두세요.', [kAppFolder]))
+            : _opt(3, tr('이 폰의 「내 파일」'), tr('폰을 잃어버리면 백업도 같이 사라집니다. 컴퓨터로 옮겨 둘 때만 쓰세요.')),
         _Step('2', tr('백업 파일에 비밀번호 걸기')),
         _Card(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -356,7 +393,7 @@ class _BackupPageState extends State<BackupPage> {
         _Step('3', tr('백업 파일 만들기')),
         Text(ka(tip), style: TextStyle(fontSize: 13, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
         const SizedBox(height: 12),
-        _BigBtn(Icons.cloud_upload_outlined, tr('백업 파일 만들기'), _make, busy: _busy),
+        _BigBtn(Icons.cloud_upload_outlined, btn, _make, busy: _busy),
         if (_done) ...[
           const SizedBox(height: 12),
           _Card(
@@ -366,9 +403,11 @@ class _BackupPageState extends State<BackupPage> {
               const SizedBox(width: 9),
               Expanded(
                   child: Text(
-                      ka(_where == 2 && _saved
+                      ka(_where == 3 && _saved
                           ? tr('「내 파일 › 다운로드 › {0}」 폴더에 저장했어요.', [kAppFolder])
-                          : tr('백업 파일을 넘겼어요. 고른 곳(드라이브·카톡 등)에 실제로 저장됐는지 한 번 확인해 주세요.') + (_saved ? '\n${tr('이 폰의 「다운로드 › {0}」 폴더에도 한 벌 남겼어요.', [kAppFolder])}' : '')),
+                          : _sent
+                              ? tr('{0}에 백업 파일을 넘겼어요. 그 화면에서 「저장」(올리기·보내기)까지 눌러야 올라가요.', [_appName]) + (_saved ? '\n${tr('이 폰의 「다운로드 › {0}」 폴더에도 한 벌 남겼어요.', [kAppFolder])}' : '')
+                              : tr('백업 파일을 넘겼어요. 고른 곳(드라이브·카톡 등)에 실제로 저장됐는지 한 번 확인해 주세요.') + (_saved ? '\n${tr('이 폰의 「다운로드 › {0}」 폴더에도 한 벌 남겼어요.', [kAppFolder])}' : '')),
                       style: TextStyle(fontSize: 13, height: 1.45, color: kInk))),
             ]),
           ),

@@ -28,6 +28,8 @@ class MainActivity : FlutterActivity() {
                     "list" -> result.success(list())
                     "read" -> result.success(read(call.argument<String>("uri") ?: ""))
                     "pick" -> pick(result)
+                    "has" -> result.success(has(call.argument<List<String>>("pkgs") ?: emptyList()))
+                    "send" -> result.success(send(call.argument<String>("uri") ?: "", call.argument<String>("pkg") ?: ""))
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -47,6 +49,41 @@ class MainActivity : FlutterActivity() {
         val out = contentResolver.openOutputStream(uri) ?: return null
         out.use { it.write(bytes) }
         return uri.toString()
+    }
+
+    // 드라이브·MYBOX·카톡이 깔려 있나 (대표님 12-05: 고르면 그 앱이 바로 열리게)
+    private fun has(pkgs: List<String>): Map<String, Boolean> = pkgs.associateWith { p ->
+        try {
+            packageManager.getPackageInfo(p, 0)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    // 저장해 둔 백업 파일을 그 앱으로 바로 넘김 (공유 창을 거치지 않음)
+    private fun send(uri: String, pkg: String): String {
+        val u = Uri.parse(uri)
+        val i = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, u)
+            clipData = android.content.ClipData.newRawUri("", u)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setPackage(pkg)
+        }
+        return try {
+            startActivity(i)
+            "ok"
+        } catch (e: Exception) {
+            // json 을 안 받는 앱이면 종류를 넓혀 한 번 더
+            try {
+                i.type = "*/*"
+                startActivity(i)
+                "ok"
+            } catch (e2: Exception) {
+                "none"
+            }
+        }
     }
 
     private fun list(): List<Map<String, Any>> {
