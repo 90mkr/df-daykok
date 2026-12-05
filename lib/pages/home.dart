@@ -143,6 +143,7 @@ class _HomePageState extends State<HomePage> {
               SizedBox(height: !wxOn && gSkin.bandFrom != null ? 22 : 6),
               // 7일 넘게 백업을 안 했으면 한 줄로 알림 (대표님 11-30)
               if (store.needBackup) const BackupNudge(),
+              if (store.dropInfo != null) const DropNudge(),
               // ── 묶음마다 상자 하나씩 (대표님 11-30: 줄줄이 이어져 구분이 안 됨 → 구획 정리)
               // 오늘: 오늘 일정과 오늘인 기념일만
               _Zone(children: [

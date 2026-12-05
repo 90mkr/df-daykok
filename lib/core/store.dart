@@ -633,24 +633,97 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── 폰 자동 백업 (대표님 12-01): 하루 한 번, 그날 처음 앱을 열 때 지금 자료를 이 폰에 한 벌 남긴다.
-  // 최근 7일 치만 두고 오래된 것은 지운다. 사진·필기는 따로 남아 있으니 글 자료만 (가볍게).
+  // ── 폰 자동 백업 (대표님 12-01): 하루 한 번, 그날 처음 앱을 열 때 지금 자료를 이 폰에 한 벌 남긴다. 글 자료만 (가볍게).
+  // 대표님 12-05: 7일만 두면 지운 줄 모르고 8일이 지나면 되돌릴 수 없음 →
+  //   최근 7일은 날마다 + 그 전 4주는 주마다 한 벌 + 그 전 3달은 달마다 한 벌.
+  //   전날보다 적은 것이 크게 줄면 줄기 전 백업을 90일 따로 지키고(`dk_snappin`), 홈에 한 줄로 알림(`DropNudge`).
   // 앱을 지우면 같이 지워지지만, 안드로이드 자체 백업(구글 계정)이 이 칸까지 함께 올려 둔다.
-  static const _snapKeep = 7;
   List<String> get snapDays => [...(_sp?.getStringList('dk_snaps') ?? const <String>[])]..sort((a, b) => b.compareTo(a));
   String? snapOf(String day) => _sp?.getString('dk_snap_$day');
+  List<String> get _snapPins => _sp?.getStringList('dk_snappin') ?? const <String>[];
+
+  /// 자동 백업의 종류: '' 날마다 · 'w' 주마다 · 'm' 달마다 · 'p' 크게 줄기 전
+  String snapKind(String day) {
+    if (_snapPins.contains(day)) return 'p';
+    final i = snapDays.indexOf(day);
+    if (i >= 0 && i < 7) return '';
+    final d = DateTime.tryParse(day);
+    if (d == null) return '';
+    return DateTime.now().difference(d).inDays > 35 ? 'm' : 'w';
+  }
+
+  int _snapCount(String day) {
+    try {
+      final j = Map<String, dynamic>.from(jsonDecode(snapOf(day) ?? '') as Map);
+      int n(String k) => (j[k] as List?)?.length ?? 0;
+      var shelf = 0;
+      for (final s in (j['shelves'] as List? ?? const [])) {
+        shelf += ((s as Map)['items'] as List?)?.length ?? 0;
+      }
+      return n('memos') + n('todos') + n('plans') + n('diaries') + n('moneys') + n('recipes') + n('annivs') + n('links') + shelf;
+    } catch (_) {
+      return -1;
+    }
+  }
+
+  /// 크게 줄었을 때 홈 알림: (전, 지금, 그 백업 날짜) — 없으면 null
+  (int, int, String)? get dropInfo {
+    final r = _sp?.getString('dk_drop');
+    if (r == null || r.isEmpty) return null;
+    final p = r.split(',');
+    if (p.length < 3) return null;
+    return (int.tryParse(p[0]) ?? 0, int.tryParse(p[1]) ?? 0, p[2]);
+  }
+
+  void dismissDrop() {
+    _sp?.remove('dk_drop');
+    notifyListeners();
+  }
 
   void _autoSnap() {
     try {
-      final day = ymd(DateTime.now());
+      final now = DateTime.now();
+      final day = ymd(now);
       final days = snapDays;
       if (days.contains(day) || itemCount == 0) return;
+      // 전 백업보다 크게 줄었나 (5건 이상이면서 20% 이상)
+      if (days.isNotEmpty) {
+        final before = _snapCount(days.first);
+        final memoNow = itemCount - cares.values.where((c) => !c.empty).length;
+        if (before > 0 && before - memoNow >= 5 && (before - memoNow) >= before * 0.2) {
+          _sp!.setStringList('dk_snappin', {..._snapPins, days.first}.toList());
+          _sp!.setString('dk_drop', '$before,$memoNow,${days.first}');
+        }
+      }
       _sp!.setString('dk_snap_$day', jsonEncode(dump()));
       days.insert(0, day);
-      while (days.length > _snapKeep) {
-        _sp!.remove('dk_snap_${days.removeLast()}');
+      // 남길 것 고르기
+      final keep = <String>{...days.take(7)};
+      final weeks = <String>{}, months = <String>{};
+      for (final d in days.skip(7)) {
+        final t = DateTime.tryParse(d);
+        if (t == null) continue;
+        final age = now.difference(t).inDays;
+        final monday = ymd(t.subtract(Duration(days: t.weekday - 1)));
+        final month = d.substring(0, 7);
+        if (age <= 35 && weeks.length < 4 && !weeks.contains(monday)) {
+          weeks.add(monday);
+          keep.add(d);
+        } else if (age > 35 && age <= 130 && months.length < 3 && !months.contains(month)) {
+          months.add(month);
+          keep.add(d);
+        }
       }
-      _sp!.setStringList('dk_snaps', days);
+      final pins = [
+        for (final d in _snapPins)
+          if (DateTime.tryParse(d) != null && now.difference(DateTime.parse(d)).inDays <= 90) d
+      ];
+      keep.addAll(pins);
+      for (final d in days) {
+        if (!keep.contains(d)) _sp!.remove('dk_snap_$d');
+      }
+      _sp!.setStringList('dk_snaps', [for (final d in days) if (keep.contains(d)) d]);
+      _sp!.setStringList('dk_snappin', pins);
     } catch (_) {}
   }
 

@@ -638,9 +638,9 @@ class _RestorePageState extends State<RestorePage> {
           const SizedBox(height: 28),
           Divider(height: 1, thickness: 1, color: kLine),
           const SizedBox(height: 14),
-          Text(tr('이 폰의 자동 백업 (최근 7일)'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk)),
+          Text(tr('이 폰의 자동 백업'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kInk)),
           const SizedBox(height: 4),
-          Text(ka(tr('매일 그날 처음 앱을 열 때 이 폰 안에 저절로 남겨 둡니다. 실수로 지웠을 때 그날로 되돌릴 수 있어요. 폰을 잃어버리면 함께 사라지니, 파일 백업도 꼭 해 두세요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
+          Text(ka(tr('그날 처음 앱을 열 때 이 폰 안에 저절로 남겨 둡니다. 최근 7일은 날마다, 그 전 4주는 주마다, 그 전 3달은 달마다 한 벌씩. 적은 것이 크게 줄면 줄기 전 것을 90일 따로 지켜요. 폰을 잃어버리면 함께 사라지니, 파일 백업도 꼭 해 두세요.')), style: TextStyle(fontSize: 12.5, height: 1.45, color: kSub, fontWeight: FontWeight.w300)),
           const SizedBox(height: 8),
           for (final day in store.snapDays)
             Builder(builder: (context) {
@@ -663,6 +663,13 @@ class _RestorePageState extends State<RestorePage> {
                     Icon(Icons.history_rounded, size: 18, color: kSub),
                     const SizedBox(width: 9),
                     Expanded(child: Text(when, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kInk))),
+                    if (store.snapKind(day).isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.fromLTRB(7, 2, 7, 2),
+                        decoration: BoxDecoration(color: store.snapKind(day) == 'p' ? kRed.withValues(alpha: 0.1) : kSoft, borderRadius: BorderRadius.circular(4)),
+                        child: Text({'w': tr('주마다'), 'm': tr('달마다'), 'p': tr('크게 줄기 전')}[store.snapKind(day)]!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: store.snapKind(day) == 'p' ? kRed : kSub)),
+                      ),
                     Text(tr('{0}건', [n]), style: TextStyle(fontSize: 12.5, color: kSub)),
                     Icon(Icons.chevron_right_rounded, size: 18, color: kMute),
                   ]),
@@ -793,6 +800,44 @@ class BackupNudge extends StatelessWidget {
           onTap: () => store.snoozeBackup(3),
           behavior: HitTestBehavior.opaque,
           child: Padding(padding: const EdgeInsets.all(8), child: Icon(Icons.close_rounded, size: 16, color: kMute)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 홈 위쪽 한 줄: 전날 자동 백업보다 적은 것이 크게 줄었을 때 (대표님 12-05 — 모르고 지운 것을 일찍 알게)
+class DropNudge extends StatelessWidget {
+  const DropNudge({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final d = store.dropInfo;
+    if (d == null) return const SizedBox.shrink();
+    final (before, now, _) = d;
+    return Container(
+      margin: const EdgeInsets.only(top: 6, bottom: 2),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kRed.withValues(alpha: 0.35), width: 1)),
+      child: Row(children: [
+        Icon(Icons.history_rounded, size: 18, color: kRed),
+        const SizedBox(width: 8),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => openRestore(context),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: tr('적은 것이 {0}건 줄었어요', [before - now]), style: TextStyle(fontWeight: FontWeight.w600, color: kInk)),
+                TextSpan(text: '  ${tr('되돌리기')} ›', style: TextStyle(fontWeight: FontWeight.w600, color: kBlue)),
+              ]), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: () => store.dismissDrop(),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(padding: const EdgeInsets.fromLTRB(6, 8, 8, 8), child: Text(tr('일부러 지웠어요'), style: TextStyle(fontSize: 11.5, color: kMute))),
         ),
       ]),
     );
