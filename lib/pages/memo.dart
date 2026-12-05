@@ -12,7 +12,7 @@ import '../core/ui.dart';
 import 'split.dart';
 import 'draw.dart';
 
-/// 사진 한 장 고르기 (찍기 / 앨범). 긴 변 1600 으로 줄여 받는다.
+/// 사진 한 장 고르기 (찍기 / 앨범). 설정의 「사진 저장 크기」대로 긴 변을 줄여 받는다 (원본이면 그대로, 작은 사진은 늘리지 않음).
 Future<Uint8List?> pickPhoto(BuildContext context) async {
   final src = await showDialog<ImageSource>(
     context: context,
@@ -27,7 +27,8 @@ Future<Uint8List?> pickPhoto(BuildContext context) async {
   );
   if (src == null) return null;
   try {
-    final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+    final max = store.photoMax?.toDouble();
+    final x = await ImagePicker().pickImage(source: src, maxWidth: max, maxHeight: max, imageQuality: max == null ? null : 85);
     if (x == null) return null;
     return await x.readAsBytes();
   } catch (_) {

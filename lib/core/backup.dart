@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'att.dart';
+import 'files.dart';
 import 'store.dart';
 
 const _rounds = 4000; // 비밀번호를 열쇠로 바꿀 때 되풀이하는 수 (일부러 느리게)
@@ -125,4 +126,23 @@ Future<bool> applyBackup(Map<String, dynamic> j) async {
   }
   final copy = Map<String, dynamic>.from(j)..remove('atts');
   return store.restore(jsonEncode(copy));
+}
+
+/// 매주 자동 파일 백업 (대표님 12-05): 마지막 자동 파일이 7일 지났으면, 사진까지 든 백업 파일을
+/// 휴대폰 「다운로드/ImNote」에 「아임노트자동백업_날짜.json」으로 저장하고 최근 4개만 남긴다. 앱에서만 (크롬 미리보기 X)
+const kAutoPrefix = '아임노트자동백업_';
+Future<void> autoFileBackup() async {
+  try {
+    if (!hasAppFolder || !store.autoFile || store.itemCount < 3) return;
+    if (DateTime.now().millisecondsSinceEpoch - store.autoFileAt < const Duration(days: 7).inMilliseconds) return;
+    final bytes = await makeBackup();
+    final now = DateTime.now();
+    final uri = await saveToAppFolder('$kAutoPrefix${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.json', bytes);
+    if (uri == null) return;
+    store.markAutoFile();
+    final autos = [for (final f in await listAppFolder()) if (f.name.startsWith(kAutoPrefix)) f]..sort((a, b) => b.at.compareTo(a.at));
+    for (final f in autos.skip(4)) {
+      await deleteAppFile(f.uri);
+    }
+  } catch (_) {}
 }

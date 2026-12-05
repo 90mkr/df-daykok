@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
                     "list" -> result.success(list())
                     "read" -> result.success(read(call.argument<String>("uri") ?: ""))
                     "pick" -> pick(result)
+                    "delete" -> result.success(try { contentResolver.delete(Uri.parse(call.argument<String>("uri") ?: ""), null, null) > 0 } catch (e: Exception) { false })
                     "has" -> result.success(has(call.argument<List<String>>("pkgs") ?: emptyList()))
                     "send" -> result.success(send(call.argument<String>("uri") ?: "", call.argument<String>("pkg") ?: ""))
                     else -> result.notImplemented()

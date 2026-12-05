@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/backup.dart';
 import 'core/feature.dart';
 import 'core/frame.dart';
 import 'core/notes.dart';
@@ -47,6 +48,8 @@ Future<void> main() async {
   };
   syncNotesSoon();
   Speak.arm();
+  // 매주 자동 파일 백업 (화면을 늦추지 않게 조금 뒤에)
+  Future.delayed(const Duration(seconds: 6), autoFileBackup);
   WidgetsBinding.instance.addObserver(_LockWatch()); // 앱을 내려놓으면 다시 잠근다
   runApp(const DayApp());
 }

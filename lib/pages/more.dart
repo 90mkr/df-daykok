@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/feature.dart';
+import '../core/files.dart';
 import '../core/icons.dart';
 import '../core/notes.dart';
 import '../core/speak.dart';
@@ -48,6 +49,9 @@ class _MoreState extends State<_More> {
       const SizedBox(height: 10),
       // 데이터 백업 — 설정 맨 위쪽에 (대표님 11-30: 백업이 가장 중요, 밑에만 있으면 안 됨)
       const BackupBox(),
+      const SizedBox(height: 10),
+      // 자료 지키기 (대표님 12-05: 자료를 날리지 않게 2중·3중으로 + 사진 크기)
+      _Box(head: (Icons.shield_outlined, tr('자료 지키기')), child: const SafeSettings()),
       const SizedBox(height: 22),
       // 기능 놓는 곳
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -571,4 +575,77 @@ class _BoxHead extends StatelessWidget {
         const SizedBox(width: 7),
         Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.3))),
       ]);
+}
+
+/// 자료 지키기: 매주 자동 파일 백업 · 사진 저장 크기 (대표님 12-05)
+class SafeSettings extends StatefulWidget {
+  const SafeSettings({super.key});
+  @override
+  State<SafeSettings> createState() => _SafeSettingsState();
+}
+
+class _SafeSettingsState extends State<SafeSettings> {
+  @override
+  Widget build(BuildContext context) {
+    final at = store.autoFileAt;
+    final ago = at == 0 ? -1 : DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(at)).inDays;
+    final sizeNote = [
+      tr('찍은 그대로 둡니다. 서류·영수증처럼 확대해 볼 사진에 좋지만, 사진이 쌓이면 백업 파일이 아주 커져요.'),
+      tr('긴 쪽 1400 픽셀로 줄여 둡니다 (카톡 일반 화질 정도). 휴대폰 화면에서는 선명하고 백업도 가벼워요.'),
+      tr('긴 쪽 1000 픽셀로 더 줄여 둡니다. 가장 가볍고, 화면으로 보기에는 충분해요.'),
+    ][store.photoSize.clamp(0, 2)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('매주 자동 파일 백업'), style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk)),
+            const SizedBox(height: 2),
+            Text(
+              ka(hasAppFolder
+                  ? tr('사진까지 든 백업 파일을 일주일에 한 번 「다운로드 › {0}」 폴더에 저절로 만들어 둡니다. 앱을 지워도 남아요. 최근 4개만 둡니다.', [kAppFolder])
+                  : tr('휴대폰 앱에서만 됩니다 (이 미리보기에서는 쉼).')),
+              style: TextStyle(fontSize: 11.5, height: 1.4, color: kSub, fontWeight: FontWeight.w300),
+            ),
+            if (hasAppFolder && store.autoFile)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(ago < 0 ? tr('곧 첫 백업을 만들어요') : (ago == 0 ? tr('마지막: 오늘') : tr('마지막: {0}일 전', [ago])), style: TextStyle(fontSize: 11.5, color: kBlue, fontWeight: FontWeight.w600)),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Tog(store.autoFile, () => setState(() => store.setAutoFile(!store.autoFile))),
+      ]),
+      const SizedBox(height: 14),
+      Divider(height: 1, thickness: 1, color: kLine),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Text(tr('사진 저장 크기'), style: TextStyle(fontSize: 13.5, letterSpacing: -0.3, fontWeight: FontWeight.w600, color: kInk))),
+        Container(
+          width: 190,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+          child: Row(children: [
+            for (final w in [(2, tr('작게')), (1, isKo ? '보통' : 'Normal'), (0, tr('원본'))])
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => store.setPhotoSize(w.$1)),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    height: 32,
+                    alignment: Alignment.center,
+                    color: store.photoSize == w.$1 ? kInk : null,
+                    child: Text(w.$2, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: store.photoSize == w.$1 ? FontWeight.w700 : FontWeight.w400, color: store.photoSize == w.$1 ? kOnInk : kSub)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      Text(ka(sizeNote), style: TextStyle(fontSize: 11.5, height: 1.4, color: kSub, fontWeight: FontWeight.w300)),
+      const SizedBox(height: 3),
+      Text(ka(tr('앞으로 붙이는 사진부터 적용돼요. 이보다 작은 사진은 원래 크기 그대로 들어가요.')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+    ]);
+  }
 }

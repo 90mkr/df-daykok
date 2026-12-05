@@ -519,6 +519,34 @@ class Store extends ChangeNotifier {
   bool voiceBrief = false; // 아침 보고 읽기
   bool voiceAlarm = false; // 알람 내용 읽기
   int voiceRate = 1; // 0 느리게 · 1 보통 · 2 빠르게
+  // 사진 저장 크기 (대표님 12-05: 카톡처럼 기본은 줄여서, 원하면 원본) 0 원본 · 1 보통(긴 변 1400) · 2 작게(1000)
+  int photoSize = 1;
+  int? get photoMax => const [null, 1400, 1000][photoSize.clamp(0, 2)];
+  void setPhotoSize(int v) {
+    photoSize = v;
+    try {
+      _sp?.setInt('dk_photosz', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  // 매주 자동 파일 백업 (대표님 12-05: 2중·3중으로) — 사진까지 든 백업 파일을 「다운로드/ImNote」에 저절로. 앱을 지워도 남음
+  bool autoFile = true;
+  int autoFileAt = 0;
+  void setAutoFile(bool on) {
+    autoFile = on;
+    try {
+      _sp?.setBool('dk_autofile', on);
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void markAutoFile() {
+    autoFileAt = DateTime.now().millisecondsSinceEpoch;
+    try {
+      _sp?.setInt('dk_autofileat', autoFileAt);
+    } catch (_) {}
+  }
   String voiceName = ''; // 고른 목소리 이름 (비우면 휴대폰 기본)
   String voiceLocale = ''; // 고른 목소리 언어
   String briefRead = ''; // 아침 보고를 읽어 준 날
@@ -598,6 +626,9 @@ class Store extends ChangeNotifier {
       voiceBrief = _sp!.getBool('dk_vbrief') ?? false;
       voiceAlarm = _sp!.getBool('dk_valarm') ?? false;
       voiceRate = _sp!.getInt('dk_vrate') ?? 1;
+      photoSize = _sp!.getInt('dk_photosz') ?? 1;
+      autoFile = _sp!.getBool('dk_autofile') ?? true;
+      autoFileAt = _sp!.getInt('dk_autofileat') ?? 0;
       voiceName = _sp!.getString('dk_vname') ?? '';
       voiceLocale = _sp!.getString('dk_vloc') ?? '';
       briefRead = _sp!.getString('dk_vread') ?? '';

@@ -21,6 +21,16 @@ Future<String?> saveToAppFolder(String name, Uint8List bytes) async {
   }
 }
 
+/// 이 앱이 저장한 파일 지우기 (매주 자동 백업은 최근 4개만 남김)
+Future<bool> deleteAppFile(String uri) async {
+  if (!hasAppFolder) return false;
+  try {
+    return await _ch.invokeMethod<bool>('delete', {'uri': uri}) ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// 백업을 바로 넘길 앱 (대표님 12-05: 고르면 그 앱이 바로 열리게)
 const kPkgDrive = 'com.google.android.apps.docs';
 const kPkgMybox = 'com.nhn.android.ndrive';
