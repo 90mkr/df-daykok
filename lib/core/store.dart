@@ -640,6 +640,7 @@ class Store extends ChangeNotifier {
       lastBackup = _sp!.getInt('dk_lastbak') ?? 0;
       backupSnooze = _sp!.getInt('dk_baksnooze') ?? 0;
       lockAll = _sp!.getBool('dk_lockall') ?? false;
+      bio = _sp!.getBool('dk_bio') ?? false;
       lockIds = _sp!.getStringList('dk_locks') ?? [];
       final tl = _sp!.getStringList('dk_tabs');
       if (tl != null && tl.isNotEmpty) {
@@ -944,6 +945,15 @@ class Store extends ChangeNotifier {
   final _open = <String>{};
 
   bool get hasPin => _pin.isNotEmpty;
+  bool bio = false; // 지문으로도 풀기 (대표님 12-06)
+  void setBio(bool v) {
+    bio = v;
+    try {
+      _sp?.setBool('dk_bio', v);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   static String _mix(String pin) {
     var h = 0x811c9dc5;
     for (final c in 'daykok:$pin:lock:$pin'.codeUnits) {
@@ -982,6 +992,10 @@ class Store extends ChangeNotifier {
   void clearPin() {
     _pin = '';
     _rcode = '';
+    bio = false;
+    try {
+      _sp?.setBool('dk_bio', false);
+    } catch (_) {}
     try {
       _sp?.remove('dk_rcode');
     } catch (_) {}

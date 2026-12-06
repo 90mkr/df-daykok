@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/bio.dart';
 import '../core/feature.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
@@ -19,7 +20,8 @@ class PinPad extends StatefulWidget {
   final bool Function(String pin) onDone;
   final VoidCallback? onCancel;
   final VoidCallback? onForgot; // 「비밀번호를 잊었어요」
-  const PinPad({super.key, required this.title, this.sub = '', required this.onDone, this.onCancel, this.onForgot});
+  final Future<void> Function()? onBio; // 지문으로 풀기 (켜 둔 사람만, 처음 뜰 때 한 번 저절로 묻는다)
+  const PinPad({super.key, required this.title, this.sub = '', required this.onDone, this.onCancel, this.onForgot, this.onBio});
   @override
   State<PinPad> createState() => _PinPadState();
 }
@@ -27,6 +29,12 @@ class PinPad extends StatefulWidget {
 class _PinPadState extends State<PinPad> {
   String _in = '';
   bool _bad = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onBio != null) WidgetsBinding.instance.addPostFrameCallback((_) => widget.onBio!());
+  }
 
   void _tap(String d) {
     if (_in.length >= 4) return;
@@ -94,7 +102,9 @@ class _PinPadState extends State<PinPad> {
             ])
               Row(children: [for (final d in r) _key(d)]),
             Row(children: [
-              widget.onCancel == null ? const Expanded(child: SizedBox()) : _key('', icon: Icons.close_rounded, onTap: widget.onCancel),
+              widget.onCancel != null
+                  ? _key('', icon: Icons.close_rounded, onTap: widget.onCancel)
+                  : (widget.onBio != null ? _key('', icon: Icons.fingerprint_rounded, onTap: () => widget.onBio!()) : const Expanded(child: SizedBox())),
               _key('0'),
               _key('', icon: Icons.backspace_outlined, onTap: () => setState(() => _in = _in.isEmpty ? '' : _in.substring(0, _in.length - 1))),
             ]),
@@ -128,6 +138,11 @@ class LockGate extends StatelessWidget {
               return true;
             },
             onForgot: () => forgotPin(context),
+            onBio: store.bio
+                ? () async {
+                    if (await bioAuth()) store.unlock(id);
+                  }
+                : null,
           );
         },
       );
@@ -149,6 +164,11 @@ class AppLock extends StatelessWidget {
               return true;
             },
             onForgot: () => forgotPin(context),
+            onBio: store.bio
+                ? () async {
+                    if (await bioAuth()) store.unlockAll();
+                  }
+                : null,
           ),
         ),
       );
@@ -440,6 +460,26 @@ class _LockSettingsState extends State<LockSettings> {
                 if (mounted) setState(() {});
               }),
           ]),
+          // 지문으로 풀기 (휴대폰에 지문이 등록돼 있을 때만 보임)
+          FutureBuilder<bool>(
+            future: bioAvailable(),
+            builder: (context, snap) {
+              if (snap.data != true) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Act(Icons.fingerprint_rounded, store.bio ? tr('지문으로 풀기 켜짐') : tr('지문으로도 풀기'), on: store.bio, onTap: () async {
+                  if (store.bio) {
+                    store.setBio(false);
+                  } else {
+                    // 켤 때 한 번 지문을 대 보게 한다
+                    if (!await bioAuth()) return;
+                    store.setBio(true);
+                  }
+                  if (mounted) setState(() {});
+                }),
+              );
+            },
+          ),
           if (!store.hasRecovery) ...[
             const SizedBox(height: 10),
             Text(ka(tr('복구 코드가 아직 없어요. 비밀번호를 잊으면 풀 수 없으니 「복구 코드 만들기」를 꼭 눌러 주세요.')), style: TextStyle(fontSize: 12, height: 1.4, color: kRed, fontWeight: FontWeight.w500)),

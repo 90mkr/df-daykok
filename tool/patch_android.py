@@ -92,6 +92,13 @@ for g in glob.glob("android/app/build.gradle*"):
             t += "\ndependencies {\n    " + dep + "\n}\n"
         open(g, "w", encoding="utf-8").write(t)
 
+# 지문 잠금(local_auth)은 안드로이드 6(23) 이상 — 대표님 12-06
+for g in glob.glob("android/app/build.gradle*"):
+    t = open(g, encoding="utf-8").read()
+    t2 = t.replace("minSdk = flutter.minSdkVersion", "minSdk = maxOf(23, flutter.minSdkVersion)").replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion Math.max(23, flutter.minSdkVersion)")
+    if t2 != t:
+        open(g, "w", encoding="utf-8").write(t2)
+
 # 출시용 만들 때 린트 검사 끄기 (부품의 린트 도구가 깨져 제작이 멈춤 — 멍냥캐슬과 같은 조치)
 for gp, line in (("android/app/build.gradle.kts", "    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"),
                  ("android/app/build.gradle", "    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n")):

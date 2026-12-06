@@ -10,11 +10,12 @@ import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// 지문 잠금(local_auth)은 FragmentActivity 가 있어야 해서 FlutterFragmentActivity (대표님 12-06)
+class MainActivity : FlutterFragmentActivity() {
     private val folder = "ImNote"
     private val pickCode = 7301
     private var pending: MethodChannel.Result? = null

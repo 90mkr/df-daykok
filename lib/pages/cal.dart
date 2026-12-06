@@ -1,11 +1,23 @@
 // 일정 — 달력은 뒤쪽 탭. 날짜를 누르고 아래 칸에 바로 적는다.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../core/att.dart';
 import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'diary.dart' show moodIcon, openDiary;
 import 'split.dart';
+
+/// 그날 붙인 사진들 (일기 · 메모 · 나의 관리 식사 사진) — 달력 칸에 비치고, 고른 날 아래에 줄로 (대표님 12-06: 달력이 재미있게)
+List<String> photosOn(String day) => [
+      ...?store.diaryOn(day)?.atts,
+      for (final m in store.memos)
+        if (ymd(m.time) == day) ...m.atts,
+      ...?store.cares[day]?.ph.values,
+    ];
 
 class CalPage extends StatefulWidget {
   const CalPage({super.key});
@@ -36,6 +48,30 @@ class _CalPageState extends State<CalPage> {
     });
   }
 
+  /// 그날 사진 모두 (+숫자를 눌렀을 때)
+  void _allPhotos(List<String> ps) => showDialog<void>(
+        context: context,
+        barrierColor: kInk.withValues(alpha: 0.16),
+        builder: (c) => Dialog(
+          backgroundColor: kPaper,
+          surfaceTintColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(18),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: kLineDark, width: 1)),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: GridView.count(
+              shrinkWrap: true,
+              crossAxisCount: 3,
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+              children: [
+                for (final p in ps) GestureDetector(onTap: () => viewAtt(c, p), child: ClipRRect(borderRadius: BorderRadius.circular(7), child: AttImage(p))),
+              ],
+            ),
+          ),
+        ),
+      );
+
   Future<void> _pickTime() async {
     final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), helpText: tr('몇 시 일정인가요?'));
     if (t == null || !mounted) return;
@@ -54,6 +90,13 @@ class _CalPageState extends State<CalPage> {
             count[p.day] = (count[p.day] ?? 0) + 1;
           }
           final memoDays = <String>{for (final m in store.memos) ymd(m.time)};
+          // 이 달 날짜마다 첫 사진 (칸에 비침)
+          final photoOf = <String, String>{};
+          for (var i = 1; i <= DateTime(_month.year, _month.month + 1, 0).day; i++) {
+            final k = ymd(DateTime(_month.year, _month.month, i));
+            final ps = photosOn(k);
+            if (ps.isNotEmpty) photoOf[k] = ps.first;
+          }
           final anns = store.annivsOn(_sel);
 
           // 달력 칸: 일요일부터
@@ -64,6 +107,8 @@ class _CalPageState extends State<CalPage> {
           final selKey = ymd(_sel);
           final plans = store.plansOn(selKey);
           final memos = store.memos.where((m) => ymd(m.time) == selKey).toList()..sort((a, b) => a.at.compareTo(b.at));
+          final diary = store.diaryOn(selKey);
+          final selPhotos = photosOn(selKey);
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
@@ -108,44 +153,62 @@ class _CalPageState extends State<CalPage> {
                         Expanded(
                           child: Builder(builder: (_) {
                             final n = r * 7 + c - lead + 1;
-                            if (n < 1 || n > days) return const SizedBox(height: 48);
+                            if (n < 1 || n > days) return const SizedBox(height: 54);
                             final d = DateTime(_month.year, _month.month, n);
                             final key = ymd(d);
                             final isSel = key == selKey;
                             final isToday = key == today;
                             final np = count[key] ?? 0; // 일정 수
                             final hasAnn = store.annivs.any((a) => a.on(d));
+                            final photo = photoOf[key];
+                            final mood = moodIcon(store.diaryOn(key)?.mood ?? 0);
                             return GestureDetector(
                               onTap: () => setState(() => _sel = d),
                               behavior: HitTestBehavior.opaque,
                               child: Container(
-                                height: 44,
+                                height: 50,
                                 margin: const EdgeInsets.all(2),
+                                clipBehavior: Clip.antiAlias,
                                 decoration: BoxDecoration(
                                   // 일정 있는 날은 칸에 옅은 파란 바탕, 기념일은 옅은 빨강
                                   color: isSel ? kInk : (np > 0 ? kBlue.withValues(alpha: 0.12) : (hasAnn ? kRed.withValues(alpha: 0.09) : Colors.transparent)),
                                   borderRadius: BorderRadius.circular(7),
                                   border: isToday && !isSel ? Border.all(color: kInk, width: 1) : null,
                                 ),
-                                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                  Text('$n',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 1.2,
-                                        fontWeight: isSel || isToday ? FontWeight.w700 : FontWeight.w400,
-                                        color: isSel ? kOnInk : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
-                                      )),
-                                  const SizedBox(height: 4),
-                                  // 일정: 파란 점(둘 이상이면 두 개) · 기념일: 빨간 점 · 메모만 있는 날: 옅은 점
-                                  SizedBox(
-                                    height: 5,
-                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                      if (np > 0) _Dot(isSel ? kOnInk : kBlue),
-                                      if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(isSel ? kOnInk : kBlue)),
-                                      if (hasAnn) Padding(padding: EdgeInsets.only(left: np > 0 ? 2.5 : 0), child: _Dot(kRed)),
-                                      if (np == 0 && !hasAnn && memoDays.contains(key)) _Dot(kLineDark),
-                                    ]),
-                                  ),
+                                child: Stack(fit: StackFit.expand, children: [
+                                  // 사진 있는 날: 그날 사진이 칸에 비침 (고른 날은 또렷하게)
+                                  if (photo != null) ...[
+                                    Opacity(opacity: isSel ? 0.9 : 0.55, child: AttImage(photo)),
+                                    DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
+                                          (isSel ? kInk : kField).withValues(alpha: isSel ? 0.35 : 0.55),
+                                          (isSel ? kInk : kField).withValues(alpha: isSel ? 0.1 : 0.15),
+                                        ]),
+                                      ),
+                                    ),
+                                  ],
+                                  Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    Text('$n',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          height: 1.2,
+                                          fontWeight: isSel || isToday || photo != null ? FontWeight.w700 : FontWeight.w400,
+                                          color: isSel ? kOnInk : (c == 0 ? kRed : (c == 6 ? kBlue : kInk)),
+                                        )),
+                                    const SizedBox(height: 3),
+                                    // 일기 기분 얼굴 · 기념일 케이크 · 일정 점(둘 이상이면 두 개) · 메모만 있는 날 옅은 점
+                                    SizedBox(
+                                      height: 12,
+                                      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                                        if (mood != null) Padding(padding: const EdgeInsets.only(right: 2), child: Icon(mood, size: 12, color: isSel ? kOnInk : kInk)),
+                                        if (hasAnn) Padding(padding: const EdgeInsets.only(right: 2), child: Icon(Icons.cake_outlined, size: 12, color: isSel ? kOnInk : kRed)),
+                                        if (np > 0) _Dot(isSel ? kOnInk : kBlue),
+                                        if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(isSel ? kOnInk : kBlue)),
+                                        if (np == 0 && !hasAnn && mood == null && photo == null && memoDays.contains(key)) _Dot(kLineDark),
+                                      ]),
+                                    ),
+                                  ]),
                                 ]),
                               ),
                             );
@@ -199,7 +262,58 @@ class _CalPageState extends State<CalPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              if (plans.isEmpty && memos.isEmpty && anns.isEmpty) Empty(tr('이 날은 비어 있어요.')),
+              // 그날 사진 줄 (네 장까지, 나머지는 +숫자 — 누르면 크게)
+              if (selPhotos.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                LayoutBuilder(builder: (context, box) {
+                  final w = (box.maxWidth - 3 * 6) / 4;
+                  return Row(children: [
+                    for (var i = 0; i < math.min(4, selPhotos.length); i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      GestureDetector(
+                        onTap: () => (i == 3 && selPhotos.length > 4) ? _allPhotos(selPhotos) : viewAtt(context, selPhotos[i]),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(7),
+                          child: SizedBox(
+                            width: w,
+                            height: w,
+                            child: Stack(fit: StackFit.expand, children: [
+                              AttImage(selPhotos[i]),
+                              if (i == 3 && selPhotos.length > 4)
+                                Container(
+                                  color: kInk.withValues(alpha: 0.45),
+                                  alignment: Alignment.center,
+                                  child: Text('+${selPhotos.length - 3}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kOnInk)),
+                                ),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]);
+                }),
+                const SizedBox(height: 10),
+              ],
+              // 그날 일기 (기분 + 첫 줄, 누르면 일기)
+              if (diary != null)
+                InkWell(
+                  onTap: () => openDiary(context, _sel),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(
+                        width: 43 * fz(context),
+                        child: Row(children: [
+                          Text(tr('일기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
+                          if (moodIcon(diary.mood) != null) Padding(padding: const EdgeInsets.only(left: 3), child: Icon(moodIcon(diary.mood), size: 14, color: kInk)),
+                        ]),
+                      ),
+                      Expanded(child: Text(ka(diary.text.trim().isEmpty ? tr('(사진 일기)') : diary.text.trim()), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.4, color: kInk, letterSpacing: -0.3))),
+                    ]),
+                  ),
+                ),
+              if (plans.isEmpty && memos.isEmpty && anns.isEmpty && diary == null && selPhotos.isEmpty) Empty(tr('이 날은 비어 있어요.')),
+
               for (final a in anns)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 11),
