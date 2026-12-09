@@ -8,7 +8,7 @@ import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
-import 'diary.dart' show moodIcon, openDiary;
+import 'diary.dart' show MoodFace, hasMood, openDiary;
 import 'split.dart';
 
 /// 그날 붙인 사진들 (일기 · 메모 · 나의 관리 식사 사진) — 달력 칸에 비치고, 고른 날 아래에 줄로 (대표님 12-06: 달력이 재미있게)
@@ -161,7 +161,8 @@ class _CalPageState extends State<CalPage> {
                             final np = count[key] ?? 0; // 일정 수
                             final hasAnn = store.annivs.any((a) => a.on(d));
                             final photo = photoOf[key];
-                            final mood = moodIcon(store.diaryOn(key)?.mood ?? 0);
+                            final moodN = store.diaryOn(key)?.mood ?? 0;
+                            final mood = hasMood(moodN) ? moodN : null;
                             return GestureDetector(
                               onTap: () => setState(() => _sel = d),
                               behavior: HitTestBehavior.opaque,
@@ -201,7 +202,7 @@ class _CalPageState extends State<CalPage> {
                                     SizedBox(
                                       height: 12,
                                       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
-                                        if (mood != null) Padding(padding: const EdgeInsets.only(right: 2), child: Icon(mood, size: 12, color: isSel ? kOnInk : kInk)),
+                                        if (mood != null) Padding(padding: const EdgeInsets.only(right: 2), child: MoodFace(mood, size: 14, lineColor: isSel ? kOnInk : kInk)),
                                         if (hasAnn) Padding(padding: const EdgeInsets.only(right: 2), child: Icon(Icons.cake_outlined, size: 12, color: isSel ? kOnInk : kRed)),
                                         if (np > 0) _Dot(isSel ? kOnInk : kBlue),
                                         if (np > 1) Padding(padding: const EdgeInsets.only(left: 2.5), child: _Dot(isSel ? kOnInk : kBlue)),
@@ -305,7 +306,7 @@ class _CalPageState extends State<CalPage> {
                         width: 43 * fz(context),
                         child: Row(children: [
                           Text(tr('일기'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.2)),
-                          if (moodIcon(diary.mood) != null) Padding(padding: const EdgeInsets.only(left: 3), child: Icon(moodIcon(diary.mood), size: 14, color: kInk)),
+                          if (hasMood(diary.mood)) Padding(padding: const EdgeInsets.only(left: 3), child: MoodFace(diary.mood, size: 16)),
                         ]),
                       ),
                       Expanded(child: Text(ka(diary.text.trim().isEmpty ? tr('(사진 일기)') : diary.text.trim()), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.4, color: kInk, letterSpacing: -0.3))),

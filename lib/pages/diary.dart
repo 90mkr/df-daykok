@@ -3,22 +3,49 @@
 import 'package:flutter/material.dart';
 
 import '../core/att.dart';
+import '../core/deco.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
 import 'draw.dart';
 import 'memo.dart' show pickPhoto;
 
-/// 기분 (1~5). 아이콘은 가는 선 얼굴.
-const kMoods = <(IconData, String)>[
-  (Icons.sentiment_very_satisfied_outlined, '아주 좋음'),
-  (Icons.sentiment_satisfied_outlined, '좋음'),
-  (Icons.sentiment_neutral_outlined, '보통'),
-  (Icons.sentiment_dissatisfied_outlined, '별로'),
-  (Icons.sentiment_very_dissatisfied_outlined, '힘듦'),
+/// 기분 — 저장 번호(1~8)는 그대로 두고 보이는 순서만 정한다 (옛 일기 1~5 는 뜻이 같음).
+/// 얼굴은 입체 그림(assets/art/mood_번호.webp, 힉스필드 — 대표님 12-09), 그림이 없으면 가는 선 얼굴.
+const kMoods = <(int, IconData, String)>[
+  (1, Icons.sentiment_very_satisfied_outlined, '아주 좋음'),
+  (2, Icons.sentiment_satisfied_outlined, '좋음'),
+  (6, Icons.favorite_border_rounded, '설렘'),
+  (3, Icons.sentiment_neutral_outlined, '보통'),
+  (7, Icons.bedtime_outlined, '피곤'),
+  (4, Icons.sentiment_dissatisfied_outlined, '별로'),
+  (5, Icons.sentiment_very_dissatisfied_outlined, '힘듦'),
+  (8, Icons.mood_bad_outlined, '화남'),
 ];
 
-IconData? moodIcon(int m) => (m >= 1 && m <= kMoods.length) ? kMoods[m - 1].$1 : null;
+(int, IconData, String)? _mood(int m) {
+  for (final k in kMoods) {
+    if (k.$1 == m) return k;
+  }
+  return null;
+}
+
+bool hasMood(int m) => _mood(m) != null;
+String moodName(int m) => _mood(m) == null ? '' : tr(_mood(m)!.$3);
+
+/// 기분 얼굴 (없으면 빈칸)
+class MoodFace extends StatelessWidget {
+  final int mood;
+  final double size;
+  final Color? lineColor; // 그림이 없을 때 선 얼굴 색
+  const MoodFace(this.mood, {super.key, this.size = 18, this.lineColor});
+  @override
+  Widget build(BuildContext context) {
+    final k = _mood(mood);
+    if (k == null) return SizedBox(width: size, height: size);
+    return Image.asset('assets/art/mood_${k.$1}.webp', width: size, height: size, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(k.$2, size: size, color: lineColor ?? kInk));
+  }
+}
 
 /// 그날 일기 열기 (없으면 새로)
 void openDiary(BuildContext context, DateTime day) => openSheet(context, DiarySheet(ymd(day)));
@@ -66,7 +93,7 @@ class _DiaryPageState extends State<DiaryPage> {
                       const SizedBox(width: 7),
                       Text('${now.month}.${now.day} ${wk(now)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: kSub)),
                       const Spacer(),
-                      if (moodIcon(today?.mood ?? 0) != null) Icon(moodIcon(today!.mood), size: 19, color: kInk),
+                      if (hasMood(today?.mood ?? 0)) MoodFace(today!.mood, size: 22),
                     ]),
                     const SizedBox(height: 9),
                     if (today == null)
@@ -76,7 +103,7 @@ class _DiaryPageState extends State<DiaryPage> {
                         Text(tr('오늘 일기 쓰기'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: kInk, letterSpacing: -0.4)),
                       ])
                     else ...[
-                      if (today.text.isNotEmpty) Text(ka(today.text), maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.5, color: kInk, letterSpacing: -0.3)),
+                      if (today.text.isNotEmpty) Text(ka(today.text), maxLines: 6, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 15, height: 1.5, color: kInk, letterSpacing: -0.3), today.font, today.ink)),
                       if (today.atts.isNotEmpty) Padding(padding: EdgeInsets.only(top: today.text.isEmpty ? 0 : 10), child: AttStrip(today.atts)),
                     ],
                   ]),
@@ -139,12 +166,12 @@ class _DiaryRow extends StatelessWidget {
               Text('${day.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, height: 1, letterSpacing: -1, color: red ? kRed : kInk)),
               const SizedBox(height: 4),
               Text(wk(day), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w300, color: kSub)),
-              if (moodIcon(d.mood) != null) Padding(padding: const EdgeInsets.only(top: 7), child: Icon(moodIcon(d.mood), size: 18, color: kSub)),
+              if (hasMood(d.mood)) Padding(padding: const EdgeInsets.only(top: 7), child: MoodFace(d.mood, size: 22, lineColor: kSub)),
             ]),
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (d.text.isNotEmpty) Text(ka(d.text), maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.5, color: kInk, letterSpacing: -0.3)),
+              if (d.text.isNotEmpty) Text(ka(d.text), maxLines: 4, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 15, height: 1.5, color: kInk, letterSpacing: -0.3), d.font, d.ink)),
               if (d.atts.isNotEmpty) Padding(padding: EdgeInsets.only(top: d.text.isEmpty ? 2 : 9), child: AttStrip(d.atts)),
             ]),
           ),
@@ -164,6 +191,7 @@ class DiarySheet extends StatefulWidget {
 class _DiarySheetState extends State<DiarySheet> {
   late final Diary d = store.diaryOn(widget.day) ?? Diary(id: store.newId(), day: widget.day, text: '', at: DateTime.now().millisecondsSinceEpoch);
   late final _c = TextEditingController(text: d.text);
+  late bool _deco = d.font.isNotEmpty || d.ink != 0; // 꾸미기 줄 펼침
 
   @override
   void dispose() {
@@ -220,26 +248,38 @@ class _DiarySheetState extends State<DiarySheet> {
       title: tr('일기'),
       thin: tr('{0}월 {1}일 {2}', [day.month, day.day, wkLong(day)]),
       children: [
-        // 기분: 하나만 (다시 누르면 지움)
-        Row(children: [
-          for (var i = 1; i <= kMoods.length; i++)
-            Expanded(
+        // 기분: 하나만 (다시 누르면 지움). 여덟 가지를 네 개씩 두 줄 — 고른 것만 또렷하게
+        Wrap(children: [
+          for (final k in kMoods)
+            FractionallySizedBox(
+              widthFactor: 0.25,
               child: GestureDetector(
-                onTap: () => setState(() => d.mood = d.mood == i ? 0 : i),
+                onTap: () => setState(() => d.mood = d.mood == k.$1 ? 0 : k.$1),
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Column(children: [
-                    Icon(kMoods[i - 1].$1, size: 27, color: d.mood == i ? kBlue : kMute),
-                    const SizedBox(height: 3),
-                    Text(tr(kMoods[i - 1].$2), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: d.mood == i ? FontWeight.w700 : FontWeight.w400, color: d.mood == i ? kBlue : kMute)),
+                    AnimatedScale(
+                      scale: d.mood == k.$1 ? 1.12 : 1,
+                      duration: const Duration(milliseconds: 160),
+                      child: AnimatedOpacity(opacity: d.mood == 0 || d.mood == k.$1 ? 1 : 0.4, duration: const Duration(milliseconds: 160), child: MoodFace(k.$1, size: 36, lineColor: d.mood == k.$1 ? kBlue : kMute)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(tr(k.$3), maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: d.mood == k.$1 ? FontWeight.w700 : FontWeight.w400, color: d.mood == k.$1 ? kBlue : kMute)),
                   ]),
                 ),
               ),
             ),
         ]),
         const SizedBox(height: 12),
-        Field(controller: _c, minLines: 7, maxLines: 14, hint: tr('오늘 하루는 어땠나요?'), autofocus: d.text.isEmpty && d.atts.isEmpty),
+        Field(controller: _c, minLines: 7, maxLines: 14, hint: tr('오늘 하루는 어땠나요?'), autofocus: d.text.isEmpty && d.atts.isEmpty, look: (t) => decoStyle(t, d.font, d.ink)),
+        if (_deco) ...[
+          const SizedBox(height: 10),
+          DecoBar(font: d.font, ink: d.ink, onChange: (f, i) => setState(() {
+                d.font = f;
+                d.ink = i;
+              })),
+        ],
         if (d.atts.isNotEmpty) ...[
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -277,6 +317,7 @@ class _DiarySheetState extends State<DiarySheet> {
         ],
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
+          Act(Icons.text_fields_rounded, tr('글꼴·색'), on: _deco, onTap: () => setState(() => _deco = !_deco)),
           Act(Icons.gesture_rounded, tr('필기'), onTap: () => _add(true)),
           Act(Icons.photo_camera_outlined, tr('사진'), onTap: () => _add(false)),
           if (_text.isNotEmpty) Act(Icons.copy_rounded, tr('복사'), onTap: () => copyText(context, _text)),

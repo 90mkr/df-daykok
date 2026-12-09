@@ -66,14 +66,22 @@ class Memo {
   int at; // 적은 때
   bool pin;
   List<String> atts; // 붙인 사진·필기 이름 (파일은 따로 보관)
-  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts}) : atts = atts ?? [];
+  String font; // 꾸미기: 글꼴 id ('' 기본, deco.dart)
+  int ink; // 꾸미기: 글자색 번호 (0 기본)
+  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts, this.font = '', this.ink = 0}) : atts = atts ?? [];
 
   /// 목록에 보일 첫 줄 (글이 없으면 붙인 것으로 알려 줌)
   String get title => firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? tr('필기 메모') : tr('사진 메모')));
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
-  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts};
-  static Memo from(Map<String, dynamic> j) =>
-      Memo(id: '${j['id']}', text: '${j['text'] ?? ''}', at: (j['at'] as num?)?.toInt() ?? 0, pin: j['pin'] == true, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink};
+  static Memo from(Map<String, dynamic> j) => Memo(
+      id: '${j['id']}',
+      text: '${j['text'] ?? ''}',
+      at: (j['at'] as num?)?.toInt() ?? 0,
+      pin: j['pin'] == true,
+      atts: [for (final a in (j['atts'] as List? ?? const [])) '$a'],
+      font: '${j['font'] ?? ''}',
+      ink: (j['ink'] as num?)?.toInt() ?? 0);
 }
 
 /// 일기: 하루에 한 편
@@ -81,13 +89,15 @@ class Diary {
   String id;
   String day; // 2026-11-29
   String text;
-  int mood; // 0 없음 · 1 아주 좋음 … 5 힘듦
+  int mood; // 0 없음 · 1 아주 좋음 … 5 힘듦 · 6 설렘 · 7 피곤 · 8 화남 (diary.dart kMoods)
   int at;
   List<String> atts;
-  Diary({required this.id, required this.day, required this.text, this.mood = 0, required this.at, List<String>? atts}) : atts = atts ?? [];
-  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'text': text, 'mood': mood, 'at': at, if (atts.isNotEmpty) 'atts': atts};
+  String font; // 꾸미기: 글꼴 id ('' 기본)
+  int ink; // 꾸미기: 글자색 번호 (0 기본)
+  Diary({required this.id, required this.day, required this.text, this.mood = 0, required this.at, List<String>? atts, this.font = '', this.ink = 0}) : atts = atts ?? [];
+  Map<String, dynamic> toJson() => {'id': id, 'day': day, 'text': text, 'mood': mood, 'at': at, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink};
   static Diary from(Map<String, dynamic> j) => Diary(
-      id: '${j['id']}', day: '${j['day'] ?? ''}', text: '${j['text'] ?? ''}', mood: (j['mood'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt() ?? 0, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a']);
+      id: '${j['id']}', day: '${j['day'] ?? ''}', text: '${j['text'] ?? ''}', mood: (j['mood'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt() ?? 0, atts: [for (final a in (j['atts'] as List? ?? const [])) '$a'], font: '${j['font'] ?? ''}', ink: (j['ink'] as num?)?.toInt() ?? 0);
 }
 
 /// 내 명함

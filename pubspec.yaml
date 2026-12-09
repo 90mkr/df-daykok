@@ -48,3 +48,16 @@ flutter:
           weight: 600
         - asset: assets/fonts/Pretendard-Bold.otf
           weight: 700
+    # 종이 안 꾸미기 글꼴 (대표님 12-09) — 구글 폰트 OFL, 자주 쓰는 한글 2,350자로 줄임
+    - family: NanumPen
+      fonts:
+        - asset: assets/fonts/NanumPenScript.ttf
+    - family: Gaegu
+      fonts:
+        - asset: assets/fonts/Gaegu.ttf
+    - family: Jua
+      fonts:
+        - asset: assets/fonts/Jua.ttf
+    - family: YeonSung
+      fonts:
+        - asset: assets/fonts/YeonSung.ttf

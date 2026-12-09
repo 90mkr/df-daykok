@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/att.dart';
+import '../core/deco.dart';
 import '../core/speak.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
@@ -271,7 +272,7 @@ class _Note extends StatelessWidget {
                   const SizedBox(height: 8),
                 ],
                 if (text.isNotEmpty)
-                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3))
+                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3), m.font, m.ink))
                 else if (!hasAtt)
                   Text(m.title, style: const TextStyle(fontSize: 13, color: _noteSub)),
                 const SizedBox(height: 7),
@@ -384,11 +385,11 @@ class _MemoRow extends StatelessWidget {
           ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (head.isNotEmpty) Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3)),
+              if (head.isNotEmpty) Text(ka(head), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 15, height: 1.4, color: kInk, fontWeight: FontWeight.w500, letterSpacing: -0.3), m.font, m.ink)),
               if (body.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2)),
+                  child: Text(ka(body), maxLines: 3, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 13, height: 1.4, color: kSub, letterSpacing: -0.2), m.font, 0)),
                 ),
               if (m.atts.isNotEmpty) Padding(padding: EdgeInsets.only(top: head.isEmpty ? 1 : 7), child: AttStrip(m.atts)),
             ]),
@@ -410,6 +411,7 @@ class MemoSheet extends StatefulWidget {
 
 class _MemoSheetState extends State<MemoSheet> {
   late final _c = TextEditingController(text: widget.m.text);
+  late bool _deco = widget.m.font.isNotEmpty || widget.m.ink != 0; // 꾸미기 줄 펼침
 
   @override
   void dispose() {
@@ -525,7 +527,17 @@ class _MemoSheetState extends State<MemoSheet> {
         title: tr('메모'),
         thin: '${dayLabel(m.time, DateTime.now())} ${hm(m.time)}',
         children: [
-          Field(controller: _c, minLines: m.atts.isEmpty ? 4 : 2, maxLines: 10, hint: tr('내용')),
+          Field(controller: _c, minLines: m.atts.isEmpty ? 4 : 2, maxLines: 10, hint: tr('내용'), look: (t) => decoStyle(t, m.font, m.ink)),
+          if (_deco) ...[
+            const SizedBox(height: 10),
+            DecoBar(font: m.font, ink: m.ink, onChange: (f, i) {
+              setState(() {
+                m.font = f;
+                m.ink = i;
+              });
+              if (store.memos.contains(m)) store.changed();
+            }),
+          ],
           if (m.atts.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -563,6 +575,7 @@ class _MemoSheetState extends State<MemoSheet> {
           ],
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
+            Act(Icons.text_fields_rounded, tr('글꼴·색'), on: _deco, onTap: () => setState(() => _deco = !_deco)),
             Act(Icons.gesture_rounded, tr('필기'), onTap: () => _add(true)),
             Act(Icons.photo_camera_outlined, tr('사진'), onTap: () => _add(false)),
             Act(m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? tr('고정됨') : tr('고정'), on: m.pin, onTap: () {

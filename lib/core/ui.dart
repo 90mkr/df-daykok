@@ -113,7 +113,8 @@ class Field extends StatefulWidget {
   final bool autofocus;
   final bool bold;
   final bool number; // 숫자 자판
-  const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false, this.number = false});
+  final TextStyle Function(TextStyle)? look; // 종이 안 꾸미기(글꼴·글자색)를 적는 칸에도 그대로 보여 줌
+  const Field({super.key, required this.controller, this.hint = '', this.minLines = 1, this.maxLines = 1, this.autofocus = false, this.bold = false, this.number = false, this.look});
   @override
   State<Field> createState() => _FieldState();
 }
@@ -167,7 +168,7 @@ class _FieldState extends State<Field> {
               minLines: widget.minLines,
               maxLines: widget.maxLines,
               keyboardType: widget.number ? const TextInputType.numberWithOptions(decimal: true) : (widget.maxLines == 1 ? TextInputType.text : TextInputType.multiline),
-              style: TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: widget.bold ? FontWeight.w700 : FontWeight.w400),
+              style: (widget.look ?? (t) => t)(TextStyle(fontSize: 15, height: 1.45, color: kInk, fontWeight: widget.bold ? FontWeight.w700 : FontWeight.w400)),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
