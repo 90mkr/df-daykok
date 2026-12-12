@@ -865,6 +865,7 @@ const _en = <String, String>{
   '다음 장': "Next page",
   '새 장': "New page",
   '노트 쓰기': "New note",
+  '{0}로 넣었어요': "Added for {0}",
   '달력': "Calendar",
   '날짜 없이 적어도 돼요': "Date is optional",
   '밀린 일 {0}': "Overdue {0}",

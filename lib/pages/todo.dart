@@ -75,6 +75,15 @@ class _TodoPageState extends State<TodoPage> {
               QuickInput(
                 hint: tr('할 일 적기'),
                 onSubmit: (t) {
+                  // 단추를 안 눌렀으면 글 앞의 날짜를 읽음: 「내일 은행」「15일 견적서」「12월 15일 …」「12/15 …」
+                  if (_day.isEmpty) {
+                    final r = readTodoDay(t, DateTime.now());
+                    if (r != null) {
+                      store.addTodo(r.$2, r.$1);
+                      toast(context, tr('{0}로 넣었어요', [todoDayLabel(r.$1, full: true)]));
+                      return;
+                    }
+                  }
                   store.addTodo(t, _day);
                   if (_day.isNotEmpty) setState(() => _day = '');
                 },
@@ -353,4 +362,39 @@ Future<String?> pickTodoDay(BuildContext context, String text) async {
   if (!context.mounted) return null;
   final d = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: tr('할 날 고르기'));
   return d == null ? null : ymd(d);
+}
+
+
+/// 할 일 글 맨 앞의 날짜 읽기 → (날짜, 나머지 글). 없으면 null.
+/// 오늘 · 내일 · 모레 · 15일 · 12월 15일 · 12/15 (지난 날이면 다음 달/해로)
+(String, String)? readTodoDay(String text, DateTime now) {
+  final t = text.trim();
+  final base = DateTime(now.year, now.month, now.day);
+  (String, String)? hit(DateTime d, int len) {
+    final rest = t.substring(len).trim();
+    if (rest.isEmpty) return null; // 날짜만 적은 것은 그냥 글로
+    return (ymd(d), rest);
+  }
+
+  for (final w in const [('오늘', 0), ('내일', 1), ('모레', 2)]) {
+    if (t.startsWith('${w.$1} ')) return hit(base.add(Duration(days: w.$2)), w.$1.length);
+  }
+  var m = RegExp(r'^(\d{1,2})월\s*(\d{1,2})일\s').firstMatch(t);
+  m ??= RegExp(r'^(\d{1,2})/(\d{1,2})\s').firstMatch(t);
+  if (m != null) {
+    final mo = int.parse(m.group(1)!), da = int.parse(m.group(2)!);
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return null;
+    var d = DateTime(now.year, mo, da);
+    if (d.isBefore(base)) d = DateTime(now.year + 1, mo, da);
+    return hit(d, m.group(0)!.length);
+  }
+  m = RegExp(r'^(\d{1,2})일\s').firstMatch(t);
+  if (m != null) {
+    final da = int.parse(m.group(1)!);
+    if (da < 1 || da > 31) return null;
+    var d = DateTime(now.year, now.month, da);
+    if (d.isBefore(base)) d = DateTime(now.year, now.month + 1, da);
+    return hit(d, m.group(0)!.length);
+  }
+  return null;
 }
