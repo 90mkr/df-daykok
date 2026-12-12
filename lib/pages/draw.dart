@@ -2223,6 +2223,9 @@ class _DrawPageState extends State<DrawPage> {
             child: OverflowBox(
               alignment: Alignment.topCenter,
               maxHeight: double.infinity,
+              // 글 칸은 커서 자리만큼 살짝 넓게 — 그림과 똑같은 곳에서 줄이 바뀌게
+              minWidth: b.width - it.pad * 2 + 4,
+              maxWidth: b.width - it.pad * 2 + 4,
               child: TextField(
                 controller: _tc,
                 focusNode: _tf,
