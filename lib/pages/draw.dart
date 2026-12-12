@@ -288,6 +288,33 @@ class _PaperPainter extends CustomPainter {
   bool shouldRepaint(_PaperPainter o) => o.kind != kind || o.color != color || o.scale != scale || o.pan != pan;
 }
 
+/// 직선·정원·정사각형: 누른 곳 a 에서 지금 b 까지
+List<_Pt> _formPts(int form, Offset a, Offset b) {
+  const p = 0.6;
+  if (form == 1) {
+    var d = b - a;
+    // 가로·세로·45도 가까이면 붙임
+    const step = math.pi / 4;
+    final ang = d.direction, near = (ang / step).roundToDouble() * step;
+    if ((ang - near).abs() < 0.07) d = Offset.fromDirection(near, d.distance);
+    return [for (var i = 0; i <= 24; i++) _Pt(a + d * (i / 24), p)];
+  }
+  final dx = b.dx - a.dx, dy = b.dy - a.dy;
+  final side = math.max(dx.abs(), dy.abs());
+  final sx = dx < 0 ? -1.0 : 1.0, sy = dy < 0 ? -1.0 : 1.0;
+  final c = a + Offset(sx * side / 2, sy * side / 2);
+  if (form == 2) {
+    final r = side / 2;
+    return [for (var i = 0; i <= 72; i++) _Pt(c + Offset.fromDirection(i / 72 * math.pi * 2 - math.pi / 2, r), p)];
+  }
+  final k = [a, Offset(a.dx + sx * side, a.dy), Offset(a.dx + sx * side, a.dy + sy * side), Offset(a.dx, a.dy + sy * side), a];
+  return [
+    for (var i = 0; i < 4; i++)
+      for (var j = 0; j < 10; j++) _Pt(Offset.lerp(k[i], k[i + 1], j / 10)!, p),
+    _Pt(a, p),
+  ];
+}
+
 void _dash(Canvas c, Path p, Paint paint, {double on = 5, double off = 4}) {
   for (final m in p.computeMetrics()) {
     var d = 0.0;
@@ -660,6 +687,8 @@ class _DrawPageState extends State<DrawPage> {
   Offset _lFrom = Offset.zero;
   double _ld0 = 1;
   bool _shapeOn = true; // 도형 바로잡기
+  int _form = 0; // 선 모양: 0 손으로 · 1 직선 · 2 정원 · 3 정사각형 (대표님 12-12 참고 앱)
+  Offset _formA = Offset.zero;
   Timer? _shapeT;
   bool _shaped = false;
   bool _eraseWhole = true;
@@ -756,6 +785,7 @@ class _DrawPageState extends State<DrawPage> {
         if (j['whole'] is bool) _eraseWhole = j['whole'] as bool;
         if (j['finger'] is bool) _finger = j['finger'] as bool;
         if (j['shape'] is bool) _shapeOn = j['shape'] as bool;
+        if (j['form'] is int) _form = (j['form'] as int).clamp(0, 3);
         if (j['penSeen'] is bool) _penSeen = j['penSeen'] as bool;
         _recent
           ..clear()
@@ -778,6 +808,7 @@ class _DrawPageState extends State<DrawPage> {
             'whole': _eraseWhole,
             'finger': _finger,
             'shape': _shapeOn,
+            'form': _form,
             'penSeen': _penSeen,
             'recent': _recent,
           }));
@@ -1239,6 +1270,7 @@ class _DrawPageState extends State<DrawPage> {
     _mode = 'ink';
     final s = erase ? _Stroke(null, const Color(0xFF000000), _eraseW) : _Stroke(_pen, _col[_pen]!, _wid[_pen]!);
     s.add(_Pt(q, _isPen(e) ? _press(e, 0.5, e.localPosition) : 0.7));
+    _formA = q;
     _live = s;
     setState(() => _tick++);
   }
@@ -1286,6 +1318,15 @@ class _DrawPageState extends State<DrawPage> {
     }
     final s = _live;
     if (s == null) return;
+    if (_form > 0 && !s.erase) {
+      final n = _Stroke(s.pen, s.c, s.w);
+      for (final t in _formPts(_form, _formA, q)) {
+        n.add(t);
+      }
+      _live = n;
+      setState(() => _tick++);
+      return;
+    }
     if ((q - s.pts.last.o).distance < 0.6 / _scale) return;
     final p = _press(e, s.pts.last.p, _lastScreen);
     _lastScreen = e.localPosition;
@@ -1744,7 +1785,30 @@ class _DrawPageState extends State<DrawPage> {
       ),
       const SizedBox(height: 4),
       _slider((w - lo) / (hi - lo), (t) => setState(() => _wid[pen] = lo + (hi - lo) * t)),
-      const SizedBox(height: 6),
+      // 선 모양: 손으로 · 직선 · 정원 · 정사각형
+      Row(children: [
+        for (final f in const [0, 1, 2, 3])
+          Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() => _form = f);
+                _save();
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                height: 36,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(color: _form == f ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(18)),
+                child: Center(
+                  child: f == 1
+                      ? Transform.rotate(angle: -0.8, child: Icon(Icons.remove_rounded, size: 24, color: _form == f ? const Color(0xFF2F6FDE) : _ink))
+                      : Icon(const [Icons.gesture_rounded, Icons.remove_rounded, Icons.circle_outlined, Icons.crop_square_rounded][f], size: 21, color: _form == f ? const Color(0xFF2F6FDE) : _ink),
+                ),
+              ),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 10),
       LayoutBuilder(builder: (c, box) {
         const gap = 7.0;
         final d = ((box.maxWidth - gap * 8) / 9 - 0.5).floorToDouble().clamp(20.0, 30.0).toDouble();
@@ -1824,7 +1888,7 @@ class _DrawPageState extends State<DrawPage> {
   /// 다 긋고 펜을 잠깐 멈추고 있으면 반듯한 모양으로
   void _armShape() {
     _shapeT?.cancel();
-    if (!_shapeOn || _live == null || _live!.erase || _live!.pen == Pen.brush) return;
+    if (!_shapeOn || _form > 0 || _live == null || _live!.erase || _live!.pen == Pen.brush) return;
     _shapeT = Timer(const Duration(milliseconds: 550), () {
       final s = _live;
       if (!mounted || s == null || _mode != 'ink') return;
