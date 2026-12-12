@@ -56,6 +56,8 @@ jobs:
           python -m playwright install --with-deps chromium > /dev/null
 
       - name: 화면 찍기
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
           (cd /tmp/site && python3 -m http.server 8765 > /dev/null 2>&1 &)
           sleep 2

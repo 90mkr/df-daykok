@@ -22,6 +22,7 @@ import '../core/blob.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'memo.dart' show pickPhoto;
 
 // 작성 화면은 테마와 상관없이 늘 밝은 종이 위 (글자·단추 색 고정)
 const _ink = Color(0xFF1B2437);
@@ -321,6 +322,139 @@ class _InkPainter extends CustomPainter {
   bool shouldRepaint(_InkPainter o) => true;
 }
 
+// ───────────────────────── 글상자 · 사진 ─────────────────────────
+
+class _Item {
+  final String kind; // text | photo
+  Offset c;
+  double s;
+  double r;
+  String text;
+  Color color;
+  double fs;
+  int box; // 0 없음 · 1 선 · 2 바탕
+  Color boxC;
+  String? b64; // 사진 원본 (다시 고칠 자료용)
+  ui.Image? img;
+  _Item(this.kind, this.c, {this.s = 1, this.r = 0, this.text = '', this.color = const Color(0xFF1B2437), this.fs = 22, this.box = 0, this.boxC = const Color(0xFFFFF1B8), this.b64, this.img});
+  _Item copy() => _Item(kind, c, s: s, r: r, text: text, color: color, fs: fs, box: box, boxC: boxC, b64: b64, img: img);
+
+  TextPainter? _tp;
+  String _tpKey = '';
+  TextPainter tp() {
+    final k = '$text|${color.toARGB32()}|$fs';
+    if (_tp == null || _tpKey != k) {
+      _tp = TextPainter(
+        text: TextSpan(text: text.isEmpty ? ' ' : text, style: TextStyle(fontFamily: 'Pretendard', fontSize: fs, height: 1.35, color: color, letterSpacing: -0.3)),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      )..layout(maxWidth: 280);
+      _tpKey = k;
+    }
+    return _tp!;
+  }
+
+  double get pad => box == 0 ? 4 : 12;
+
+  Size get base {
+    if (kind == 'photo') {
+      final im = img;
+      if (im == null) return const Size(200, 150);
+      const w = 220.0;
+      return Size(w, w * im.height / im.width);
+    }
+    final t = tp();
+    return Size(t.width + pad * 2, t.height + pad * 1.6);
+  }
+
+  /// 종이 좌표 q 가 이 글상자·사진 위인가
+  bool hit(Offset q) {
+    final d = q - c;
+    final cs = math.cos(-r), sn = math.sin(-r);
+    final x = (d.dx * cs - d.dy * sn) / s, y = (d.dx * sn + d.dy * cs) / s;
+    final b = base;
+    return x.abs() <= b.width / 2 + 8 && y.abs() <= b.height / 2 + 8;
+  }
+
+  /// 모서리 (sx, sy = ±1) 의 종이 좌표
+  Offset corner(double sx, double sy) {
+    final b = base;
+    final v = Offset(sx * (b.width / 2 + 7) * s, sy * (b.height / 2 + 7) * s);
+    final cs = math.cos(r), sn = math.sin(r);
+    return c + Offset(v.dx * cs - v.dy * sn, v.dx * sn + v.dy * cs);
+  }
+}
+
+void _paintItem(Canvas c, _Item it, {bool sel = false, double z = 1}) {
+  final b = it.base;
+  c.save();
+  c.translate(it.c.dx, it.c.dy);
+  c.rotate(it.r);
+  c.scale(it.s);
+  final rect = Rect.fromCenter(center: Offset.zero, width: b.width, height: b.height);
+  if (it.kind == 'photo') {
+    final rr = RRect.fromRectAndRadius(rect, const Radius.circular(6));
+    c.drawRRect(rr, Paint()
+      ..color = const Color(0x1F1B2437)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+    final im = it.img;
+    if (im != null) {
+      c.save();
+      c.clipRRect(rr);
+      c.drawImageRect(im, Offset.zero & Size(im.width.toDouble(), im.height.toDouble()), rect, Paint()..filterQuality = FilterQuality.medium);
+      c.restore();
+    } else {
+      c.drawRRect(rr, Paint()..color = const Color(0xFFEDEFF3));
+    }
+  } else {
+    final rr = RRect.fromRectAndRadius(rect, const Radius.circular(8));
+    if (it.box == 2) c.drawRRect(rr, Paint()..color = it.boxC);
+    if (it.box == 1) {
+      c.drawRRect(rr, Paint()
+        ..color = it.color.withValues(alpha: 0.6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2);
+    }
+    final t = it.tp();
+    t.paint(c, Offset(-t.width / 2, -t.height / 2));
+  }
+  if (sel) {
+    c.drawRect(rect.inflate(7), Paint()
+      ..color = const Color(0xCC2F6FDE)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1 / (it.s * z));
+  }
+  c.restore();
+}
+
+class _ItemsPainter extends CustomPainter {
+  final List<_Item> items;
+  final _Item? sel;
+  final double scale;
+  final Offset pan;
+  final int tick;
+  _ItemsPainter(this.items, this.sel, this.scale, this.pan, this.tick);
+  @override
+  void paint(Canvas c, Size size) {
+    c.save();
+    c.translate(pan.dx, pan.dy);
+    c.scale(scale);
+    for (final it in items) {
+      _paintItem(c, it, sel: identical(it, sel), z: scale);
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ItemsPainter o) => true;
+}
+
+class _Snap {
+  final List<_Stroke> s;
+  final List<_Item> i;
+  _Snap(this.s, this.i);
+}
+
 // ───────────────────────── 화면 ─────────────────────────
 
 /// 필기 화면의 결과: 보여 줄 그림(PNG) + 다시 열어 고칠 자료(획)
@@ -376,8 +510,18 @@ class DrawPage extends StatefulWidget {
 
 class _DrawPageState extends State<DrawPage> {
   final _strokes = <_Stroke>[];
-  final _undo = <List<_Stroke>>[];
-  final _redo = <List<_Stroke>>[];
+  final _items = <_Item>[]; // 글상자·사진
+  _Item? _sel; // 고른 글상자·사진
+  final _undo = <_Snap>[];
+  final _redo = <_Snap>[];
+  final _stackKey = GlobalKey();
+  Timer? _hold; // 길게 눌러 글상자·사진 고르기
+  Offset _moveFrom = Offset.zero;
+  _Snap? _moveSnap;
+  bool _moved = false;
+  bool _wasSel = false;
+  double _rs0 = 1, _rr0 = 0;
+  Offset _rv0 = Offset.zero;
 
   // 도구
   Pen _pen = Pen.fountain;
@@ -400,9 +544,10 @@ class _DrawPageState extends State<DrawPage> {
   String _mode = ''; // ink | wipe
   _Stroke? _live;
   Offset _lastScreen = Offset.zero;
+  Offset _lastScreenAtDown = Offset.zero;
   Offset? _lastCanvas;
   Offset? _ring;
-  List<_Stroke>? _wipeSnap;
+  _Snap? _wipeSnap;
   bool _wiped = false;
   final _swallow = <int>{}; // 무시하는 손가락(손바닥)
 
@@ -440,11 +585,13 @@ class _DrawPageState extends State<DrawPage> {
       _erasing = true;
       _panel = 'erase';
     }
+    if (d == 'add') _panel = 'add';
     if (d == 'paper') WidgetsBinding.instance.addPostFrameCallback((_) => _openPaper());
   }
 
   @override
   void dispose() {
+    _hold?.cancel();
     _pic?.dispose();
     super.dispose();
   }
@@ -514,6 +661,18 @@ class _DrawPageState extends State<DrawPage> {
             'p': [for (final t in s.pts) ...[n(t.o.dx), n(t.o.dy), t.p.toStringAsFixed(2)]].join(','),
           }
       ],
+      'i': [
+        for (final it in _items)
+          {
+            'k': it.kind,
+            'x': it.c.dx,
+            'y': it.c.dy,
+            's': it.s,
+            'r': it.r,
+            if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32()},
+            if (it.kind == 'photo') 'img': it.b64,
+          }
+      ],
     })));
   }
 
@@ -531,12 +690,44 @@ class _DrawPageState extends State<DrawPage> {
         }
         if (s.pts.isNotEmpty) _strokes.add(s);
       }
+      for (final m in (j['i'] as List? ?? const [])) {
+        final it = _Item(m['k'] as String, Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble()), s: (m['s'] as num).toDouble(), r: (m['r'] as num).toDouble());
+        if (it.kind == 'text') {
+          it.text = m['t'] as String? ?? '';
+          if (m['c'] is int) it.color = Color(m['c'] as int);
+          if (m['fs'] is num) it.fs = (m['fs'] as num).toDouble();
+          if (m['b'] is int) it.box = m['b'] as int;
+          if (m['bc'] is int) it.boxC = Color(m['bc'] as int);
+        } else {
+          it.b64 = m['img'] as String?;
+          if (it.b64 != null) {
+            ui.instantiateImageCodec(base64Decode(it.b64!)).then((cd) => cd.getNextFrame()).then((f) {
+              it.img = f.image;
+              if (mounted) setState(() => _tick++);
+            });
+          }
+        }
+        _items.add(it);
+      }
       _ver++;
     } catch (_) {}
   }
 
   // ── 되돌리기 ──
-  void _push(List<_Stroke> snap) {
+  _Snap _snap() => _Snap(List.of(_strokes), [for (final i in _items) i.copy()]);
+
+  void _restore(_Snap sn) {
+    _strokes
+      ..clear()
+      ..addAll(sn.s);
+    _items
+      ..clear()
+      ..addAll(sn.i);
+    _sel = null;
+    _ver++;
+  }
+
+  void _push(_Snap snap) {
     _undo.add(snap);
     if (_undo.length > 100) _undo.removeAt(0);
     _redo.clear();
@@ -544,29 +735,27 @@ class _DrawPageState extends State<DrawPage> {
 
   void _doUndo() {
     if (_undo.isEmpty) return;
-    _redo.add(List.of(_strokes));
-    _strokes
-      ..clear()
-      ..addAll(_undo.removeLast());
-    setState(() => _ver++);
+    _redo.add(_snap());
+    setState(() => _restore(_undo.removeLast()));
   }
 
   void _doRedo() {
     if (_redo.isEmpty) return;
-    _undo.add(List.of(_strokes));
-    _strokes
-      ..clear()
-      ..addAll(_redo.removeLast());
-    setState(() => _ver++);
+    _undo.add(_snap());
+    setState(() => _restore(_redo.removeLast()));
   }
 
   Future<void> _clearAll() async {
-    if (_strokes.isEmpty) return;
+    if (_empty) return;
     if (!await confirm(context, tr('이 장을 모두 지울까요?'), yes: tr('모두 지우기'))) return;
-    _push(List.of(_strokes));
+    _push(_snap());
     _strokes.clear();
+    _items.clear();
+    _sel = null;
     setState(() => _ver++);
   }
+
+  bool get _empty => _strokes.isEmpty && _items.isEmpty;
 
   // ── 좌표 ──
   Offset _toCanvas(Offset p) => (p - _pan) / _scale;
@@ -648,6 +837,24 @@ class _DrawPageState extends State<DrawPage> {
       _swallow.add(e.pointer);
       return;
     }
+    // 고른 글상자·사진: 위를 누르면 옮기기, 밖을 누르면 놓기
+    final sel = _sel;
+    if (sel != null && _ptr == null && _touch.isEmpty) {
+      final q = _toCanvas(e.localPosition);
+      if (sel.hit(q)) {
+        _ptr = e.pointer;
+        _ptrTouch = false;
+        _mode = 'move';
+        _moveFrom = q;
+        _moveSnap = _snap();
+        _moved = false;
+        _wasSel = true;
+        return;
+      }
+      setState(() => _sel = null);
+      _swallow.add(e.pointer);
+      return;
+    }
     if (_isPen(e) && !_penSeen) {
       _penSeen = true;
       if (_finger) {
@@ -685,12 +892,38 @@ class _DrawPageState extends State<DrawPage> {
     _ptrTouch = e.kind == ui.PointerDeviceKind.touch;
     _ptrAt = DateTime.now();
     _lastScreen = e.localPosition;
+    _lastScreenAtDown = e.localPosition;
     final q = _toCanvas(e.localPosition);
     _lastCanvas = q;
     if (erase) _ring = q;
+    // 글상자·사진 위를 길게 누르면 고르기
+    _Item? under;
+    for (final it in _items.reversed) {
+      if (it.hit(q)) {
+        under = it;
+        break;
+      }
+    }
+    if (under != null) {
+      final id = e.pointer, it = under;
+      _hold?.cancel();
+      _hold = Timer(const Duration(milliseconds: 420), () {
+        if (!mounted || _ptr != id) return;
+        if (_mode == 'wipe' && _wiped) _restore(_wipeSnap!);
+        _live = null;
+        _ring = null;
+        _mode = 'move';
+        _sel = it;
+        _moveFrom = _lastCanvas ?? q;
+        _moveSnap = _snap();
+        _moved = false;
+        _wasSel = false;
+        setState(() => _tick++);
+      });
+    }
     if (erase && _eraseWhole) {
       _mode = 'wipe';
-      _wipeSnap = List.of(_strokes);
+      _wipeSnap = _snap();
       _wiped = false;
       _wipeAt(q, q);
       setState(() {});
@@ -711,6 +944,20 @@ class _DrawPageState extends State<DrawPage> {
     }
     if (e.pointer != _ptr) return;
     final q = _toCanvas(e.localPosition);
+    if (_mode == 'move') {
+      final it = _sel;
+      if (it == null) return;
+      if (!_moved && (q - _moveFrom).distance * _scale < 4) return;
+      it.c += q - _moveFrom;
+      _moveFrom = q;
+      _moved = true;
+      setState(() => _tick++);
+      return;
+    }
+    if (_hold != null && (e.localPosition - _lastScreenAtDown).distance > 8) {
+      _hold?.cancel();
+      _hold = null;
+    }
     if (_ring != null) _ring = q;
     if (_mode == 'wipe') {
       _wipeAt(_lastCanvas ?? q, q);
@@ -735,10 +982,17 @@ class _DrawPageState extends State<DrawPage> {
       return;
     }
     if (e.pointer != _ptr) return;
-    if (_mode == 'wipe') {
+    if (_mode == 'move') {
+      if (_moved) {
+        _push(_moveSnap!);
+      } else if (_wasSel && _sel?.kind == 'text') {
+        final it = _sel!;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _editText(it));
+      }
+    } else if (_mode == 'wipe') {
       if (_wiped) _push(_wipeSnap!);
     } else if (_live != null) {
-      _push(List.of(_strokes));
+      _push(_snap());
       _strokes.add(_live!);
       _ver++;
     }
@@ -756,12 +1010,8 @@ class _DrawPageState extends State<DrawPage> {
 
   /// 긋던 것을 없던 일로 (두 번째 손가락이 닿았을 때)
   void _dropLive() {
-    if (_mode == 'wipe' && _wiped) {
-      _strokes
-        ..clear()
-        ..addAll(_wipeSnap!);
-      _ver++;
-    }
+    if (_mode == 'wipe' && _wiped) _restore(_wipeSnap!);
+    if (_mode == 'move' && _moved && _moveSnap != null) _push(_moveSnap!);
     final id = _ptr;
     final wasTouch = _ptrTouch;
     final at = _lastScreen;
@@ -770,6 +1020,9 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   void _endPtr() {
+    _hold?.cancel();
+    _hold = null;
+    _moveSnap = null;
     _live = null;
     _ptr = null;
     _mode = '';
@@ -819,7 +1072,7 @@ class _DrawPageState extends State<DrawPage> {
   // ── 저장 · 닫기 ──
   Future<void> _done() async {
     if (_busy) return;
-    if (_strokes.isEmpty || _size.isEmpty) {
+    if (_empty || _size.isEmpty) {
       Navigator.pop(context);
       return;
     }
@@ -831,6 +1084,9 @@ class _DrawPageState extends State<DrawPage> {
       final c = Canvas(rec);
       c.scale(k);
       _paintPaper(c, _size, _paper, _paperC, 1);
+      for (final it in _items) {
+        _paintItem(c, it);
+      }
       c.saveLayer(Offset.zero & _size, Paint());
       for (final s in _strokes) {
         _paintStroke(c, s);
@@ -845,7 +1101,7 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   Future<void> _close() async {
-    if (_strokes.isEmpty || _undo.isEmpty) {
+    if (_empty || _undo.isEmpty) {
       Navigator.pop(context);
       return;
     }
@@ -906,6 +1162,9 @@ class _DrawPageState extends State<DrawPage> {
       m.add(_Pt(Offset(x, 188 + math.sin(x / 60) * 3), 1));
     }
     _strokes.add(m);
+    final t = _Item('text', Offset(w * 0.62, 470), r: -0.08, text: '오늘 할 일\n천천히, 하나씩', fs: 20, box: 2);
+    _items.add(t);
+    if (widget.demo == 'sel') _sel = t;
     setState(() => _ver++);
   }
 
@@ -939,6 +1198,7 @@ class _DrawPageState extends State<DrawPage> {
                 _TopBtn(Icons.undo_rounded, tr('되돌리기'), _undo.isEmpty ? null : _doUndo),
                 _TopBtn(Icons.redo_rounded, tr('다시하기'), _redo.isEmpty ? null : _doRedo),
                 const Spacer(),
+                _TopBtn(Icons.add_circle_outline_rounded, tr('넣기'), () => setState(() => _panel = _panel == 'add' ? null : 'add')),
                 _TopBtn(Icons.tune_rounded, tr('종이'), _openPaper),
                 const SizedBox(width: 4),
                 GestureDetector(
@@ -964,8 +1224,9 @@ class _DrawPageState extends State<DrawPage> {
                 _clampPan();
               }
               if (widget.demo != null && !_demoDone) WidgetsBinding.instance.addPostFrameCallback((_) => _demo());
-              return Stack(children: [
+              return Stack(key: _stackKey, children: [
                 Positioned.fill(child: CustomPaint(painter: _PaperPainter(_paper, _paperC, _scale, _pan))),
+                Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ItemsPainter(_items, _sel, _scale, _pan, _tick)))),
                 Positioned.fill(
                   child: Listener(
                     behavior: HitTestBehavior.opaque,
@@ -976,7 +1237,8 @@ class _DrawPageState extends State<DrawPage> {
                     child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(_committed(), _live, _scale, _pan, _ring, _eraseW / 2, _tick), size: Size.infinite)),
                   ),
                 ),
-                if (_strokes.isEmpty && _live == null)
+                ..._handles(),
+                if (_empty && _live == null)
                   IgnorePointer(
                     child: Align(
                       alignment: const Alignment(0, -0.25),
@@ -1017,7 +1279,7 @@ class _DrawPageState extends State<DrawPage> {
                     left: 12,
                     right: 12,
                     bottom: 14 + pad.bottom + 66 + 10,
-                    child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: _panel == 'erase' ? _erasePanel() : _penPanel())),
+                    child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: _panel == 'erase' ? _erasePanel() : _panel == 'add' ? _addPanel() : _penPanel())),
                   ),
                 // 펜 꽂이
                 Positioned(
@@ -1192,6 +1454,260 @@ class _DrawPageState extends State<DrawPage> {
         SizedBox(width: 34, child: Center(child: Container(width: (_eraseW / 2).clamp(6.0, 30.0).toDouble(), height: (_eraseW / 2).clamp(6.0, 30.0).toDouble(), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x801B2437), width: 1))))),
       ]),
     ]);
+  }
+
+  // ── 글상자 · 사진 넣기 ──
+  Offset get _spot => _toCanvas(Offset(_size.width / 2, _size.height * 0.38));
+
+  Future<void> _addText() async {
+    setState(() => _panel = null);
+    final it = _Item('text', _spot, s: 1 / _scale);
+    if (!await _textSheet(it, isNew: true)) return;
+    _push(_snap());
+    setState(() {
+      _items.add(it);
+      _sel = it;
+    });
+  }
+
+  Future<void> _editText(_Item it) async {
+    final before = _snap();
+    final old = it.copy();
+    if (!await _textSheet(it)) {
+      setState(() {
+        it.text = old.text;
+        it.color = old.color;
+        it.fs = old.fs;
+        it.box = old.box;
+        it.boxC = old.boxC;
+      });
+      return;
+    }
+    _push(before);
+    setState(() => _tick++);
+  }
+
+  Future<void> _addPhoto() async {
+    setState(() => _panel = null);
+    final b = await pickPhoto(context);
+    if (b == null || !mounted) return;
+    try {
+      final f = await (await ui.instantiateImageCodec(b)).getNextFrame();
+      final it = _Item('photo', _spot, s: 1 / _scale, b64: base64Encode(b), img: f.image);
+      _push(_snap());
+      setState(() {
+        _items.add(it);
+        _sel = it;
+      });
+    } catch (_) {
+      if (mounted) toast(context, tr('사진을 열지 못했어요'));
+    }
+  }
+
+  void _dropSel() {
+    final it = _sel;
+    if (it == null) return;
+    _push(_snap());
+    setState(() {
+      _items.remove(it);
+      _sel = null;
+    });
+  }
+
+  void _toFront() {
+    final it = _sel;
+    if (it == null || _items.last == it) return;
+    _push(_snap());
+    setState(() {
+      _items
+        ..remove(it)
+        ..add(it);
+    });
+  }
+
+  Offset _local(Offset global) {
+    final box = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    return box?.globalToLocal(global) ?? global;
+  }
+
+  /// 글상자 쓰기 창 (확인 = true). 고르는 동안 종이에도 바로 보인다
+  Future<bool> _textSheet(_Item it, {bool isNew = false}) async {
+    final ctl = TextEditingController(text: it.text);
+    final ok = await openSheet<bool>(
+      context,
+      StatefulBuilder(builder: (c, set) {
+        void up(VoidCallback f) {
+          f();
+          set(() {});
+          setState(() => _tick++);
+        }
+
+        Widget boxOpt(int v, String name) {
+          final on = it.box == v;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => up(() => it.box = v),
+              child: Container(
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: v == 2 ? it.boxC : _surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: on ? _ink : const Color(0x261B2437), width: 1),
+                ),
+                child: Text(name, style: TextStyle(fontSize: 12.5, color: _ink, fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+              ),
+            ),
+          );
+        }
+
+        return SheetBody(title: tr('글상자'), children: [
+          TextField(
+            controller: ctl,
+            autofocus: isNew,
+            minLines: 2,
+            maxLines: 5,
+            onChanged: (v) => up(() => it.text = v),
+            style: TextStyle(fontSize: 15.5, color: kInk, height: 1.4),
+            decoration: InputDecoration(
+              hintText: tr('글을 적어 주세요'),
+              hintStyle: TextStyle(color: kMute),
+              filled: true,
+              fillColor: kField,
+              contentPadding: const EdgeInsets.all(12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLine)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLine)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLineDark)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(tr('글자색'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final v in _inks.take(13)) _Swatch(Color(v), 28, it.color.toARGB32() == v, () => up(() => it.color = Color(v))),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Text(tr('크기'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
+            Expanded(child: _slider((it.fs - 13) / 35, (t) => up(() => it.fs = 13 + 35 * t))),
+          ]),
+          const SizedBox(height: 6),
+          Text(tr('상자'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Row(children: [
+            boxOpt(0, tr('없음')),
+            const SizedBox(width: 8),
+            boxOpt(1, tr('테두리')),
+            const SizedBox(width: 8),
+            boxOpt(2, tr('바탕색')),
+          ]),
+          if (it.box == 2) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final v in const [0xFFFFF1B8, 0xFFFFDCE3, 0xFFDCEBFF, 0xFFDDF5E4, 0xFFEDE3FF, 0xFFFFE6CC, 0xFFF1F2F5]) _Swatch(Color(v), 28, it.boxC.toARGB32() == v, () => up(() => it.boxC = Color(v))),
+            ]),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              style: TextButton.styleFrom(backgroundColor: _ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              child: Text(tr('확인'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))),
+            ),
+          ),
+        ]);
+      }),
+    );
+    ctl.dispose();
+    return ok == true && it.text.trim().isNotEmpty;
+  }
+
+  Widget _addPanel() {
+    Widget tile(IconData i, String name, String sub, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+              decoration: BoxDecoration(color: const Color(0x081B2437), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x1F1B2437), width: 1)),
+              child: Row(children: [
+                Icon(i, size: 24, color: _ink),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _sub, fontWeight: FontWeight.w300)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        );
+    return _panelBox([
+      Text(tr('넣기'), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: _ink, letterSpacing: -0.4)),
+      const SizedBox(height: 10),
+      Row(children: [
+        tile(Icons.text_fields_rounded, tr('글상자'), tr('글자를 올려 놓기'), _addText),
+        const SizedBox(width: 8),
+        tile(Icons.add_photo_alternate_outlined, tr('사진'), tr('앨범·카메라'), _addPhoto),
+      ]),
+      const SizedBox(height: 8),
+      Text(tr('넣은 것은 길게 눌러 다시 고르고, 끌어서 옮겨요'), style: const TextStyle(fontSize: 11.5, color: _sub, fontWeight: FontWeight.w300)),
+    ]);
+  }
+
+  /// 고른 글상자·사진 둘레의 단추 (지우기 · 맨 앞으로 · 돌리고 키우기)
+  List<Widget> _handles() {
+    final it = _sel;
+    if (it == null) return const [];
+    Offset scr(Offset q) => q * _scale + _pan;
+    Widget knob(Offset at, IconData icon, {VoidCallback? onTap, GestureDragStartCallback? onStart, GestureDragUpdateCallback? onUpdate}) {
+      final p = scr(at);
+      return Positioned(
+        left: p.dx - 16,
+        top: p.dy - 16,
+        child: GestureDetector(
+          onTap: onTap,
+          onPanStart: onStart,
+          onPanUpdate: onUpdate,
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: _surface, shape: BoxShape.circle, border: Border.all(color: const Color(0x332F6FDE), width: 1), boxShadow: const [BoxShadow(color: Color(0x1A1B2437), blurRadius: 8)]),
+            child: Icon(icon, size: 16, color: const Color(0xFF2F6FDE)),
+          ),
+        ),
+      );
+    }
+
+    return [
+      knob(it.corner(-1, -1), Icons.close_rounded, onTap: _dropSel),
+      knob(it.corner(1, -1), it.kind == 'text' ? Icons.edit_outlined : Icons.flip_to_front_rounded, onTap: it.kind == 'text' ? () => _editText(it) : _toFront),
+      knob(
+        it.corner(1, 1),
+        Icons.open_in_full_rounded,
+        onStart: (d) {
+          _push(_snap());
+          _rs0 = it.s;
+          _rr0 = it.r;
+          _rv0 = _local(d.globalPosition) - scr(it.c);
+        },
+        onUpdate: (d) {
+          final v = _local(d.globalPosition) - scr(it.c);
+          if (_rv0.distance < 1) return;
+          setState(() {
+            it.s = (_rs0 * v.distance / _rv0.distance).clamp(0.2, 8.0).toDouble();
+            var nr = _rr0 + (v.direction - _rv0.direction);
+            // 반듯한 각도 가까이면 붙임
+            const snap = math.pi / 2;
+            final near = (nr / snap).roundToDouble() * snap;
+            if ((nr - near).abs() < 0.06) nr = near;
+            it.r = nr;
+          });
+        },
+      ),
+    ];
   }
 
   // ── 종이·쓰기 설정 ──

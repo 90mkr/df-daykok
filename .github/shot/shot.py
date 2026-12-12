@@ -37,6 +37,13 @@ with sync_playwright() as p:
     shot(b, "small_d_노트쓰기", 360, 640, "draw=demo")
     shot(b, "tablet_d_노트쓰기", 1180, 820, "draw=demo")
     shot(b, "phone_d_영어", 390, 844, "draw=pen&lang=en")
+    shot(b, "phone_d_넣기", 390, 844, "draw=add")
+    shot(b, "phone_d_글상자고름", 390, 844, "draw=sel")
+    shot(b, "w340_d_글상자고름", 340, 720, "draw=sel")
+    if "[노트만]" in os.environ.get("MSG", ""):  # 노트 쓰기 화면만 빨리 볼 때
+        b.close()
+        open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
+        sys.exit(0)
     for i, t in enumerate(TABS):
         shot(b, f"phone_{i + 1}_{t}", 390, 844, f"all=1&tab={t}")
     shot(b, "small_1_home", 360, 640, "all=1&tab=home")
