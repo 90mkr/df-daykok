@@ -291,9 +291,6 @@ class _PaperPainter extends CustomPainter {
     c.save();
     c.translate(pan.dx, pan.dy);
     c.scale(scale);
-    c.drawRect(_pageRect, Paint()
-      ..color = const Color(0x241B2437)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 / scale));
     c.clipRect(_pageRect);
     _paintPaper(c, _pageRect.size, kind, color, scale);
     c.restore();
@@ -2226,7 +2223,10 @@ class _DrawPageState extends State<DrawPage> {
               // 글 칸은 커서 자리만큼 살짝 넓게 — 그림과 똑같은 곳에서 줄이 바뀌게
               minWidth: b.width - it.pad * 2 + 4,
               maxWidth: b.width - it.pad * 2 + 4,
-              child: TextField(
+              // 앱 글자 크기 배율이 글 칸에만 붙지 않게 (그림과 같은 크기로)
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+                child: TextField(
                 controller: _tc,
                 focusNode: _tf,
                 maxLines: null,
@@ -2239,7 +2239,7 @@ class _DrawPageState extends State<DrawPage> {
                   _tick++;
                 }),
                 decoration: const InputDecoration.collapsed(hintText: ''),
-              ),
+              )),
             ),
           ),
         ),
