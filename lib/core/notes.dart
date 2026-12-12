@@ -32,7 +32,9 @@ String leadLabel(int min) => min >= 60 && min % 60 == 0 ? tr('{0}시간 전', [m
   }
   if (store.uses('todo')) {
     final n = store.todos.where((t) => !t.done).length;
-    if (n > 0) parts.add(tr('할 일 {0}건', [n]));
+    final late = store.todos.where((t) => !t.done && t.day.isNotEmpty && t.day.compareTo(ymd(d)) < 0).length;
+    if (late > 0) parts.add(tr('밀린 일 {0}건', [late]));
+    if (n - late > 0) parts.add(tr('할 일 {0}건', [n - late]));
   }
   if (store.uses('dday')) {
     final hide = store.lockedCfg('dday');

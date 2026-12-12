@@ -263,7 +263,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         Todo(id: 't4', text: '회의 자료 정리', at: 4, day: ymd(n.subtract(const Duration(days: 1)))),
         Todo(id: 't5', text: '책장 정리', at: 5),
       ]);
-      if (q['demo'] == 'tododay') WidgetsBinding.instance.addPostFrameCallback((_) => pickTodoDay(context, '거래처에 전화하기'));
+      if (q['demo'] == 'tododay') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, TodoSheet(store.todos.firstWhere((t) => t.id == 't2'))));
     }
     if (q['voice'] == '1') store.setVoice(on: true, brief: true);
     if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));

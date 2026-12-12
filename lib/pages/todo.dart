@@ -15,6 +15,41 @@ class TodoPage extends StatefulWidget {
 
 class _TodoPageState extends State<TodoPage> {
   bool _showDone = false;
+  String _day = ''; // 적는 칸 아래에서 고른 날 ('' = 날짜 없이 — 기본)
+
+  Future<void> _pickDay() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(context: context, initialDate: _day.isEmpty ? now : DateTime.parse(_day), firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: tr('할 날 고르기'));
+    if (d != null && mounted) setState(() => _day = ymd(d));
+  }
+
+  /// 적는 칸 아래 작은 단추: 오늘 · 내일 · 달력 (누르면 켜지고 한 번 더 누르면 꺼짐, 보내면 다시 꺼짐)
+  Widget _dayChips() {
+    final now = DateTime.now();
+    final today = ymd(now), tomorrow = ymd(now.add(const Duration(days: 1)));
+    final picked = _day.isNotEmpty && _day != today && _day != tomorrow;
+    Widget chip(String label, bool on, VoidCallback tap, {IconData? icon}) => GestureDetector(
+          onTap: tap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            height: 30,
+            margin: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: on ? kInk : kField, borderRadius: BorderRadius.circular(15), border: Border.all(color: on ? kInk : kLineDark, width: 1)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[Icon(icon, size: 14, color: on ? kOnInk : kSub), const SizedBox(width: 4)],
+              Text(label, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? kOnInk : kInk)),
+            ]),
+          ),
+        );
+    return Row(children: [
+      chip(tr('오늘'), _day == today, () => setState(() => _day = _day == today ? '' : today)),
+      chip(tr('내일'), _day == tomorrow, () => setState(() => _day = _day == tomorrow ? '' : tomorrow)),
+      chip(picked ? todoDayLabel(_day) : tr('달력'), picked, () => picked ? setState(() => _day = '') : _pickDay(), icon: Icons.calendar_today_outlined),
+      const Spacer(),
+      if (_day.isEmpty) Text(tr('날짜 없이 적어도 돼요'), style: TextStyle(fontSize: 11, color: kMute)),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -28,26 +63,40 @@ class _TodoPageState extends State<TodoPage> {
               if (b.day.isNotEmpty) return 1;
               return b.at.compareTo(a.at);
             });
+          final todayKey = ymd(DateTime.now());
+          final late = open.where((t) => t.day.isNotEmpty && t.day.compareTo(todayKey) < 0).toList();
           final done = store.todos.where((t) => t.done).toList()..sort((a, b) => b.doneAt.compareTo(a.doneAt));
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
               Head(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냈어요') : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),
-              // 대표님 12-13: 적고 보내면 「언제 할 일인지」 먼저 묻는다 (오늘·내일·날짜 고르기·날짜 없이) → 달력에도 나옴
+              // 대표님 12-13: 기본은 적고 보내면 끝(날짜 없음). 원하는 사람만 아래 단추로 날짜를 붙임 → 달력에도 나옴
               QuickInput(
                 hint: tr('할 일 적기'),
-                onSubmit: (_) {},
-                onTry: (t) async {
-                  final d = await pickTodoDay(context, t);
-                  if (d == null) return false; // 닫으면 적은 글은 칸에 그대로
-                  store.addTodo(t, d);
-                  return true;
+                onSubmit: (t) {
+                  store.addTodo(t, _day);
+                  if (_day.isNotEmpty) setState(() => _day = '');
                 },
               ),
-              const SizedBox(height: 14),
-              if (open.isEmpty && done.isEmpty) Empty(tr('할 일이 없어요.\n위 칸에 적으면 여기에 쌓입니다.')),
-              for (final t in open) _TodoRow(t),
+              const SizedBox(height: 8),
+              _dayChips(),
+              const SizedBox(height: 10),
+              // 밀린 일: 날짜가 지났는데 안 한 일 — 위에 빨갛게 따로
+              if (late.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 2),
+                  child: Row(children: [
+                    Text(tr('밀린 일 {0}', [late.length]), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kRed)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Divider(height: 1, thickness: 1, color: kRed.withValues(alpha: 0.25))),
+                  ]),
+                ),
+                for (final t in late) _TodoRow(t),
+                const SizedBox(height: 10),
+              ],
+              if (open.isEmpty && late.isEmpty && done.isEmpty) Empty(tr('할 일이 없어요.\n위 칸에 적으면 여기에 쌓입니다.')),
+              for (final t in open.where((t) => !late.contains(t))) _TodoRow(t),
               if (done.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 GestureDetector(
