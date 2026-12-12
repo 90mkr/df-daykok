@@ -2,8 +2,11 @@
 // 제목 + 내용(글) 위에 배경·스티커·목록(체크·점·번호)·사진·그리기·말로 적기를 얹는다.
 // 그리기(draw.dart)는 이 화면의 한 도구 — 누르면 오늘 만든 필기 화면이 열린다.
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -97,6 +100,18 @@ class _NotePageState extends State<NotePage> {
     super.initState();
     _prev = _body.text;
     _body.addListener(_listContinue);
+    if (widget.tool == 'more') WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tool = '';
+      _more();
+    });
+    if (widget.tool == 'share') WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tool = '';
+      _share();
+    });
+    if (widget.tool == 'plan') WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tool = '';
+      _toPlan();
+    });
     if (m.text.isEmpty && m.name.isEmpty && widget.tool.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _bodyFocus.requestFocus());
   }
 
@@ -270,27 +285,280 @@ class _NotePageState extends State<NotePage> {
     });
   }
 
-  void _share() {
-    final head = _title.text.trim();
-    final body = _body.text.trim();
-    final t = [if (head.isNotEmpty) head, if (body.isNotEmpty) body].join('\n\n');
-    if (t.isEmpty) {
-      toast(context, tr('보낼 글이 없어요. 글을 먼저 적어 주세요'));
-      return;
-    }
-    Share.share(t);
+  // ── 보내기 · 잇기 (대표님 12-12: 글이 기본, 보내기로 일정·할 일·일기·보관함에 이어 쓰기) ──
+  // 노트는 그대로 두고 그쪽에 한 벌 만든다 (옮기면 노트가 사라져 헷갈림)
+
+  final _shotKey = GlobalKey();
+
+  String get _head => _title.text.trim().isNotEmpty ? _title.text.trim() : firstLine(_body.text);
+  String get _all {
+    final head = _title.text.trim(), body = _body.text.trim();
+    return [if (head.isNotEmpty) head, if (body.isNotEmpty) body].join('\n\n');
   }
 
-  Future<void> _more() async {
-    _save();
-    if (!store.memos.contains(m)) store.memos.add(m);
-    await openSheet(context, MemoSheet(m, actionsOnly: true));
-    if (!mounted) return;
-    if (!store.memos.contains(m)) {
-      Navigator.pop(context); // 할 일·일정·보관함으로 보냈거나 지움
+  bool _hasText() {
+    if (_all.isNotEmpty) return true;
+    toast(context, tr('보낼 글이 없어요. 글을 먼저 적어 주세요'));
+    return false;
+  }
+
+  /// 노트 한 장을 그림으로 (글·스티커·배경까지)
+  Future<Uint8List?> _png() async {
+    setState(() => _selStk = null);
+    await Future.delayed(const Duration(milliseconds: 60));
+    final ro = _shotKey.currentContext?.findRenderObject();
+    if (ro is! RenderRepaintBoundary) return null;
+    final img = await ro.toImage(pixelRatio: 2.5);
+    final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+    return bd?.buffer.asUint8List();
+  }
+
+  Future<void> _share() async {
+    final how = await _pickSheet(tr('보내기'), [
+      (Icons.image_outlined, tr('그림으로'), tr('꾸민 모양 그대로 한 장'), 'img'),
+      (Icons.notes_rounded, tr('글로'), tr('글자만 — 카톡·문자에 붙여 넣기 좋게'), 'txt'),
+    ]);
+    if (how == null || !mounted) return;
+    if (how == 'txt') {
+      if (_hasText()) Share.share(_all);
       return;
     }
-    setState(() {});
+    final b = await _png();
+    if (b == null || !mounted) return;
+    final name = _head.isEmpty ? tr('노트') : _head.replaceAll(RegExp(r'[\\/:*?"<>|]'), '');
+    await Share.shareXFiles([XFile.fromData(b, mimeType: 'image/png', name: '$name.png')]);
+  }
+
+  /// 아래에서 올라오는 고르기 창 (그림·제목·설명 한 줄)
+  Future<String?> _pickSheet(String title, List<(IconData, String, String, String)> items) => showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: kPaper,
+        barrierColor: const Color(0x331B2437),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+        builder: (c) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kInk))),
+              for (final it in items)
+                InkWell(
+                  onTap: () => Navigator.pop(c, it.$4),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(children: [
+                      Icon(it.$1, size: 24, color: kInk),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(it.$2, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kInk)),
+                          if (it.$3.isNotEmpty) Text(it.$3, style: TextStyle(fontSize: 12.5, color: kSub, height: 1.4)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+
+  Future<void> _more() async {
+    final r = await showDialog<String>(
+      context: context,
+      barrierColor: const Color(0x141B2437),
+      builder: (c) => Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(c).top + 50, right: 12),
+          child: Material(
+            color: kPaper,
+            elevation: 0,
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: 264,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.14), blurRadius: 22)]),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(children: [
+                    for (final t in [
+                      (m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? tr('고정됨') : tr('고정'), 'pin'),
+                      (Icons.copy_rounded, tr('복사'), 'copy'),
+                      (Icons.delete_outline_rounded, tr('지우기'), 'del'),
+                    ])
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => Navigator.pop(c, t.$3),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Column(children: [
+                              Icon(t.$1, size: 23, color: t.$3 == 'del' ? kRed : (t.$3 == 'pin' && m.pin ? kBlue : kInk)),
+                              const SizedBox(height: 5),
+                              Text(t.$2, style: TextStyle(fontSize: 12.5, color: kInk)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+                Divider(height: 1, thickness: 1, color: kLine),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(children: [
+                    for (final t in [
+                      (Icons.event_outlined, tr('일정에 넣기'), 'plan'),
+                      (Icons.check_box_outlined, tr('할 일에 넣기'), 'todo'),
+                      if (store.uses('diary')) (Icons.menu_book_outlined, tr('오늘 일기에 붙이기'), 'diary'),
+                      (Icons.folder_outlined, tr('보관함에 넣기'), 'keep'),
+                      (Icons.image_outlined, tr('그림으로 내보내기'), 'img'),
+                    ])
+                      InkWell(
+                        onTap: () => Navigator.pop(c, t.$3),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          child: Row(children: [
+                            Icon(t.$1, size: 22, color: kInk),
+                            const SizedBox(width: 14),
+                            Text(t.$2, style: TextStyle(fontSize: 15, color: kInk)),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (r == null || !mounted) return;
+    switch (r) {
+      case 'pin':
+        setState(() => m.pin = !m.pin);
+        _save();
+      case 'copy':
+        if (_hasText()) copyText(context, _all);
+      case 'del':
+        if (!await confirm(context, tr('이 노트를 지울까요?')) || !mounted) return;
+        for (final a in m.atts) {
+          dropAtt(a);
+        }
+        store.removeMemo(m);
+        Navigator.pop(context);
+      case 'plan':
+        await _toPlan();
+      case 'todo':
+        _toTodo();
+      case 'diary':
+        _toDiary();
+      case 'keep':
+        await _toKeep();
+      case 'img':
+        final b = await _png();
+        if (b == null || !mounted) return;
+        await Share.shareXFiles([XFile.fromData(b, mimeType: 'image/png', name: '${_head.isEmpty ? tr('노트') : _head}.png')]);
+    }
+  }
+
+  /// 일정에 넣기: 제목·날짜·시각을 정하는 창
+  Future<void> _toPlan() async {
+    if (!_hasText()) return;
+    final t = TextEditingController(text: _head);
+    var day = DateTime.now();
+    TimeOfDay? at;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: kPaper,
+      barrierColor: const Color(0x331B2437),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => StatefulBuilder(builder: (c, set) {
+        Widget line(IconData i, String l, String v, VoidCallback tap) => InkWell(
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+                child: Row(children: [
+                  Icon(i, size: 22, color: kInk),
+                  const SizedBox(width: 12),
+                  Text(l, style: TextStyle(fontSize: 15, color: kInk)),
+                  const Spacer(),
+                  Text(v, style: TextStyle(fontSize: 15, color: kBlue, fontWeight: FontWeight.w600)),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: kMute),
+                ]),
+              ),
+            );
+        final now = DateTime.now();
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(c).bottom + MediaQuery.paddingOf(c).bottom + 14),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              IconButton(onPressed: () => Navigator.pop(c), icon: Icon(Icons.close_rounded, color: kInk)),
+              Expanded(child: Text(tr('일정에 넣기'), textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kInk))),
+              IconButton(onPressed: () => Navigator.pop(c, true), icon: Icon(Icons.check_rounded, color: kBlue)),
+            ]),
+            const SizedBox(height: 6),
+            Field(controller: t, maxLines: 1, hint: tr('제목')),
+            const SizedBox(height: 6),
+            line(Icons.calendar_today_outlined, tr('날짜'), '${dayLabel(day, now)} ${day.month}.${day.day}', () async {
+              final d = await showDatePicker(context: c, initialDate: day, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5));
+              if (d != null) set(() => day = d);
+            }),
+            Divider(height: 1, thickness: 1, color: kLine),
+            line(Icons.schedule_rounded, tr('시각'), at == null ? tr('없음') : '${two(at!.hour)}:${two(at!.minute)}', () async {
+              final x = await showTimePicker(context: c, initialTime: at ?? const TimeOfDay(hour: 9, minute: 0));
+              if (x != null) set(() => at = x);
+            }),
+            const SizedBox(height: 14),
+            InkBtn(tr('일정에 넣기'), onTap: () => Navigator.pop(c, true)),
+          ]),
+        );
+      }),
+    );
+    final title = t.text.trim();
+    t.dispose();
+    if (ok != true || !mounted) return;
+    store.addPlan(title.isEmpty ? _head : title, ymd(day), at == null ? '' : '${two(at!.hour)}:${two(at!.minute)}');
+    toast(context, tr('{0}월 {1}일 일정에 넣었어요', [day.month, day.day]));
+  }
+
+  /// 할 일에 넣기: 체크 목록(☐)이 있으면 한 줄씩 모두, 없으면 제목 한 줄
+  void _toTodo() {
+    if (!_hasText()) return;
+    final items = [
+      for (final l in _body.text.split('\n'))
+        if (l.startsWith('☐ ') && l.substring(2).trim().isNotEmpty) l.substring(2).trim(),
+    ];
+    if (items.isEmpty) items.add(_head);
+    for (final i in items) {
+      store.addTodo(i);
+    }
+    toast(context, items.length > 1 ? tr('할 일 {0}개를 넣었어요', [items.length]) : tr('할 일에 넣었어요'));
+  }
+
+  /// 오늘 일기에 붙이기 (오늘 일기가 있으면 아래에 이어서)
+  void _toDiary() {
+    if (!_hasText()) return;
+    final today = ymd(DateTime.now());
+    final d = store.diaryOn(today);
+    if (d == null) {
+      store.putDiary(Diary(id: store.newId(), day: today, text: _all, at: DateTime.now().millisecondsSinceEpoch));
+    } else {
+      d.text = d.text.trim().isEmpty ? _all : '${d.text.trimRight()}\n\n$_all';
+      store.putDiary(d);
+    }
+    toast(context, tr('오늘 일기에 붙였어요'));
+  }
+
+  Future<void> _toKeep() async {
+    if (!_hasText()) return;
+    if (store.shelves.isEmpty) store.addShelf(tr('자주 꺼내 보는 것'));
+    final id = await _pickSheet(tr('어느 분류에 보관할까요?'), [for (final s in store.shelves) (Icons.folder_outlined, s.name, '', s.id)]);
+    if (id == null || !mounted) return;
+    final s = store.shelves.firstWhere((e) => e.id == id);
+    final body = _title.text.trim().isNotEmpty ? _body.text.trim() : restLines(_body.text);
+    store.addKeep(s, _head, body);
+    toast(context, tr('「{0}」에 보관했어요', [s.name]));
   }
 
   void _pickTool(String t) {
@@ -329,6 +597,7 @@ class _NotePageState extends State<NotePage> {
                   ]),
                 ),
                 const Spacer(),
+                IconButton(onPressed: _toPlan, icon: Icon(Icons.event_outlined, size: 22, color: kInk), tooltip: tr('일정에 넣기')),
                 IconButton(onPressed: _share, icon: Icon(Icons.ios_share_rounded, size: 21, color: kInk), tooltip: tr('보내기')),
                 IconButton(onPressed: _more, icon: Icon(Icons.more_vert_rounded, size: 22, color: kInk)),
                 const SizedBox(width: 4),
@@ -346,7 +615,11 @@ class _NotePageState extends State<NotePage> {
                     child: SingleChildScrollView(
                       controller: _scroll,
                       padding: EdgeInsets.fromLTRB(kPad, 6, kPadR, 120),
-                      child: Stack(clipBehavior: Clip.none, children: [
+                      child: RepaintBoundary(
+                        key: _shotKey,
+                        child: Container(
+                        color: _bgColor,
+                        child: Stack(clipBehavior: Clip.none, children: [
                         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             Text('${dayLabel(m.time, now)} ${hm(m.time)}', style: TextStyle(fontSize: 13, color: kSub, fontWeight: FontWeight.w400)),
@@ -418,6 +691,8 @@ class _NotePageState extends State<NotePage> {
                         // 스티커 (글 위에 얹힘, 끌어서 옮기고 두 손가락으로 크기)
                         for (var i = 0; i < _stks.length; i++) _stickerView(i, w - kPad - kPadR),
                       ]),
+                        ),
+                      ),
                     ),
                   ),
                 ]);

@@ -37,6 +37,9 @@ with sync_playwright() as p:
     shot(b, "w340_n_글꼴", 340, 720, "note=text")
     shot(b, "w340_n_노트", 340, 720, "note=list")
     shot(b, "phone_n_영어", 390, 844, "note=sticker&lang=en")
+    shot(b, "phone_n_더보기", 390, 844, "note=more")
+    shot(b, "phone_n_보내기", 390, 844, "note=share")
+    shot(b, "phone_n_일정넣기", 390, 844, "note=plan")
     shot(b, "tablet_n_노트", 1180, 820, "note=bg")
     shot(b, "phone_n_목록화면", 390, 844, "all=1&tab=memo")
     if "[노트만]" in os.environ.get("MSG", ""):  # 글 노트만 빨리 볼 때
