@@ -360,17 +360,43 @@ class _Bar extends StatelessWidget {
             ]),
           ),
         );
-    return Container(
-      decoration: BoxDecoration(color: kPaper, border: Border(top: BorderSide(color: kLine, width: 1))),
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      height: 62 + MediaQuery.paddingOf(context).bottom,
-      child: Row(children: [
-        for (final id in store.tabs)
-          Builder(builder: (_) {
-            final f = featOf(id);
-            return item(id, f.icon, tr(f.name), cur == id, () => onGo(id));
-          }),
-        item('', Icons.menu_rounded, tr('메뉴'), false, onMenu),
+    // 대표님 12-13: 바탕은 흰색, 가운데에 둥근 「글쓰기」(＋) 단추 — 예전 myDF 모바일 막대처럼 막대 위로 살짝 솟음
+    final kids = <Widget>[
+      for (final id in store.tabs)
+        Builder(builder: (_) {
+          final f = featOf(id);
+          return item(id, f.icon, tr(f.name), cur == id, () => onGo(id));
+        }),
+      item('', Icons.menu_rounded, tr('메뉴'), false, onMenu),
+    ];
+    kids.insert(kids.length ~/ 2, const SizedBox(width: 68));
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return SizedBox(
+      height: 62 + bottom,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: Container(
+            decoration: BoxDecoration(color: kField, border: Border(top: BorderSide(color: kLine, width: 1))),
+            padding: EdgeInsets.only(bottom: bottom),
+            child: Row(children: kids),
+          ),
+        ),
+        Positioned(
+          top: -20,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: GestureDetector(
+              onTap: () => openNote(context, store.addMemo('')),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: kField, width: 1), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 14)]),
+                child: Icon(Icons.add_rounded, size: 32, color: kOnInk),
+              ),
+            ),
+          ),
+        ),
       ]),
     );
   }

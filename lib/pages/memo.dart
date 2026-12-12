@@ -141,7 +141,7 @@ class MemoPage extends StatelessWidget {
           // 노트 쓰기 단추가 늘 떠 있음 (대표님 12-12: 노트 쓰기가 중심 기능 — 작은 「필기로」 단추만으로는 못 찾음)
           return Stack(children: [
             Positioned.fill(child: ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 96),
+            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 40),
             children: [
               // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -201,23 +201,6 @@ class MemoPage extends StatelessWidget {
               ...rows,
             ],
           )),
-            Positioned(
-              right: kPadR,
-              bottom: 18,
-              child: GestureDetector(
-                onTap: () => openNote(context, store.addMemo('')),
-                child: Container(
-                  height: 46,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(23), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 16)]),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.edit_note_rounded, size: 22, color: kOnInk),
-                    const SizedBox(width: 7),
-                    Text(tr('노트 쓰기'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kOnInk, letterSpacing: -0.3)),
-                  ]),
-                ),
-              ),
-            ),
           ]);
         },
       );
