@@ -1399,7 +1399,7 @@ class Store extends ChangeNotifier {
     memos.addAll([
       Memo(id: newId(), text: tr('아임노트에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.'), at: t - 3 * 60000, pin: true),
       Memo(id: newId(), text: tr('메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.'), at: t - 2 * 60000),
-      Memo(id: newId(), text: tr('오른쪽 색인 탭으로 할 일, 일정, 보관함을 오갑니다.'), at: t - 60000),
+      Memo(id: newId(), text: tr('아래 막대와 「메뉴」로 다른 기능을 오갑니다.'), at: t - 60000),
     ]);
     todos.addAll([
       Todo(id: newId(), text: tr('첫 메모 적어 보기'), at: t - 3000),
