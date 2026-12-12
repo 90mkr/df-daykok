@@ -257,7 +257,8 @@ class QuickInput extends StatefulWidget {
   final ValueChanged<String> onSubmit;
   final Widget? extra; // 보내기 단추 왼쪽 (예: 시간 고르기)
   final bool voice; // 말로 적기 단추
-  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra, this.voice = true});
+  final bool bare; // 테두리 없이 (그림자만) — 메모 화면 (대표님 12-13)
+  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra, this.voice = true, this.bare = false});
   @override
   State<QuickInput> createState() => _QuickInputState();
 }
@@ -327,8 +328,8 @@ class _QuickInputState extends State<QuickInput> {
     return Container(
       decoration: BoxDecoration(
         color: kField,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : Color.lerp(kLineDark, kSub, 0.4)!), width: 1),
+        border: widget.bare && !_hear ? null : Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : Color.lerp(kLineDark, kSub, 0.4)!), width: 1),
+        borderRadius: BorderRadius.circular(widget.bare ? 14 : 9),
         boxShadow: kShadow,
       ),
       padding: EdgeInsets.fromLTRB(16, 4, 4 + low, 4),

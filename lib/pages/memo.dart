@@ -165,13 +165,22 @@ class MemoPage extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 22),
-              QuickInput(hint: tr('떠오른 것 적기'), multi: true, onSubmit: (t) => store.addMemo(t)),
+              // 대표님 12-13: 사진 단추는 적는 칸 안으로, 칸 테두리는 없앰
+              QuickInput(
+                hint: tr('떠오른 것 적기'),
+                multi: true,
+                bare: true,
+                onSubmit: (t) => store.addMemo(t),
+                extra: GestureDetector(
+                  onTap: () => newPhotoMemo(context),
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(width: 34, height: 34, child: Icon(Icons.photo_camera_outlined, size: 22, color: kSecInk)),
+                ),
+              ),
               // 글 말고: 손으로 쓰기 · 사진으로 남기기
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(children: [
-                  _Mini(Icons.photo_camera_outlined, tr('사진으로'), () => newPhotoMemo(context)),
-                  const SizedBox(width: 4),
                   // 보기 모양: 쪽지 ↔ 줄 (좁은 화면에서는 글자를 줄여 한 줄에 맞춘다)
                   Expanded(child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: GestureDetector(
                     onTap: () => store.setMemoGrid(!store.memoGrid),
@@ -288,56 +297,38 @@ class _Note extends StatelessWidget {
     return GestureDetector(
       onTap: () => openNote(context, m),
       behavior: HitTestBehavior.opaque,
-      child: Stack(clipBehavior: Clip.none, children: [
+      // 대표님 12-13: 무채색 상자 — 흰 바탕 + 옅은 선 1 + 옅은 그림자 (노란 쪽지·테이프는 뺌)
+      child: Stack(children: [
         Container(
           width: double.infinity,
-          // 높이는 글 길이를 따라 늘어난다 (아주 긴 글만 열두 줄에서 줄임)
           constraints: BoxConstraints(minHeight: 58 * fz(context)),
           decoration: BoxDecoration(
-            color: paper,
-            // 12-02 대표님: 메모지 개선 — 위는 밝고 아래로 살짝 따뜻하게 (종이 결 느낌)
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFBEA), Color(0xFFFFF4D2)]),
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: _noteLine, width: 1),
-            boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.13), blurRadius: 12, offset: Offset.zero)],
+            color: kField,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: kLine, width: 1),
+            boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.07), blurRadius: 10)],
           ),
-          child: CustomPaint(
-            painter: _Fold(_noteFold, kPaper),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 16, 22, 10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                if (hasAtt) ...[
-                  ClipRRect(borderRadius: BorderRadius.circular(3), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 120), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
-                  const SizedBox(height: 8),
-                ],
-                if (name.isNotEmpty) ...[
-                  Text(ka(name), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w700, color: _noteInk, letterSpacing: -0.4), m.font, m.ink)),
-                  if (text.isNotEmpty) const SizedBox(height: 4),
-                ],
-                if (text.isNotEmpty)
-                  Text(ka(text), maxLines: 8, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 13.5, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3), m.font, m.ink))
-                else if (!hasAtt && name.isEmpty)
-                  Text(m.title, style: const TextStyle(fontSize: 13, color: _noteSub)),
-                const SizedBox(height: 7),
-                Row(children: [
-                  Text(showDay ? (ymd(m.time) == ymd(DateTime.now()) ? hm(m.time) : '${m.time.month}.${m.time.day}') : hm(m.time), style: const TextStyle(fontSize: 10.5, color: _noteSub, letterSpacing: -0.2)),
-                  if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: const TextStyle(fontSize: 10.5, color: _noteSub)),
-                ]),
-              ]),
-            ),
-          ),
-        ),
-        // 위쪽: 붙인 테이프 (고정한 메모는 핀)
-        Positioned(
-          top: m.pin && gSkin.art3d ? -14 : -7,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: m.pin
-                ? (gSkin.art3d ? Image.asset(gSkin.artSet.isEmpty ? 'assets/art/a_pin.png' : 'assets/art/a_${gSkin.artSet}_pin.png', width: 30, height: 30, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Icon(Icons.push_pin_rounded, size: 15, color: kBlue)) : Icon(Icons.push_pin_rounded, size: 15, color: kBlue))
-                // 12-02: 반투명 종이테이프 — 살짝 비스듬히, 양 끝은 찢긴 듯 들쭉날쭉
-                : Transform.rotate(angle: (m.at % 7 - 3) * 0.012, child: CustomPaint(size: const Size(58, 16), painter: _Tape(!gSkin.art3d ? _noteTape : gSkin.artSet.isEmpty ? const Color(0x55A9B8F0) : gSkin.tabOn.withValues(alpha: 0.28)))),
-          ),
+          padding: const EdgeInsets.fromLTRB(13, 13, 24, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (hasAtt) ...[
+              ClipRRect(borderRadius: BorderRadius.circular(7), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 120), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
+              const SizedBox(height: 8),
+            ],
+            if (name.isNotEmpty) ...[
+              Text(ka(name), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4), m.font, m.ink)),
+              if (text.isNotEmpty) const SizedBox(height: 3),
+            ],
+            if (text.isNotEmpty)
+              Text(ka(text), maxLines: 8, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 13.5, height: 1.42, fontWeight: FontWeight.w400, color: kInk, letterSpacing: -0.3), m.font, m.ink))
+            else if (!hasAtt && name.isEmpty)
+              Text(m.title, style: TextStyle(fontSize: 13, color: kMute)),
+            const SizedBox(height: 8),
+            Row(children: [
+              if (m.pin) ...[Icon(Icons.push_pin_rounded, size: 11, color: kSub), const SizedBox(width: 3)],
+              Text(showDay ? (ymd(m.time) == ymd(DateTime.now()) ? hm(m.time) : '${m.time.month}.${m.time.day}') : hm(m.time), style: TextStyle(fontSize: 10.5, color: kMute, letterSpacing: -0.2)),
+              if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: TextStyle(fontSize: 10.5, color: kMute)),
+            ]),
+          ]),
         ),
         // 지우기 (작게 · 누르면 한 번 묻는다)
         Positioned(
@@ -346,7 +337,7 @@ class _Note extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _remove(context),
             behavior: HitTestBehavior.opaque,
-            child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 9, 12), child: Icon(Icons.close_rounded, size: 14, color: _noteSub.withValues(alpha: 0.7))),
+            child: Padding(padding: const EdgeInsets.fromLTRB(12, 9, 8, 12), child: Icon(Icons.close_rounded, size: 14, color: kMute)),
           ),
         ),
       ]),
