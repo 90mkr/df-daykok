@@ -37,6 +37,7 @@ Future<Uint8List?> getAtt(String id) async {
 Future<void> dropAtt(String id) async {
   _mem.remove(id);
   await deleteBlob(id);
+  if (id.startsWith('d')) await deleteBlob('${id}v'); // 필기를 다시 고칠 자료
 }
 
 /// 붙인 그림 한 장

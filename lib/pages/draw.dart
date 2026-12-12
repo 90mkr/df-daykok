@@ -17,6 +17,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/att.dart';
+import '../core/blob.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -321,13 +323,53 @@ class _InkPainter extends CustomPainter {
 
 // ───────────────────────── 화면 ─────────────────────────
 
-/// 필기 화면을 열고, 「완료」하면 그림(PNG)을 돌려준다.
-/// demo(화면 확인용): 'demo' 예시 획 · 'pen' 펜 설정 · 'erase' 지우개 · 'paper' 종이 창
-Future<Uint8List?> openDraw(BuildContext context, {String? demo}) => Navigator.of(context).push<Uint8List>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => DrawPage(demo: demo)));
+/// 필기 화면의 결과: 보여 줄 그림(PNG) + 다시 열어 고칠 자료(획)
+class DrawOut {
+  final Uint8List png;
+  final Uint8List data;
+  const DrawOut(this.png, this.data);
+}
+
+Future<DrawOut?> _openDraw(BuildContext context, {String? demo, Map<String, dynamic>? init}) =>
+    Navigator.of(context).push<DrawOut>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => DrawPage(demo: demo, init: init)));
+
+/// 화면 확인용 (?draw=demo 등)
+Future<void> openDraw(BuildContext context, {String? demo}) => _openDraw(context, demo: demo);
+
+/// 새 필기 → 붙임 이름 (취소·실패면 null). 다시 고칠 자료는 「이름+v」에 같이 둔다
+Future<String?> newDrawAtt(BuildContext context) async {
+  final r = await _openDraw(context);
+  if (r == null) return null;
+  final id = await putAtt(r.png, 'd');
+  if (id != null) await saveBlob('${id}v', r.data);
+  return id;
+}
+
+/// 붙인 필기를 다시 열어 이어 쓰기 → 바뀐 새 이름 (그대로면 null). 예전 필기(자료 없음)는 크게 보기만
+Future<String?> editDrawAtt(BuildContext context, String id) async {
+  Map<String, dynamic>? init;
+  try {
+    final b = await loadBlob('${id}v');
+    if (b != null) init = jsonDecode(utf8.decode(b)) as Map<String, dynamic>;
+  } catch (_) {}
+  if (!context.mounted) return null;
+  if (init == null) {
+    viewAtt(context, id);
+    return null;
+  }
+  final r = await _openDraw(context, init: init);
+  if (r == null) return null;
+  final nid = await putAtt(r.png, 'd');
+  if (nid == null) return null;
+  await saveBlob('${nid}v', r.data);
+  await dropAtt(id);
+  return nid;
+}
 
 class DrawPage extends StatefulWidget {
   final String? demo;
-  const DrawPage({super.key, this.demo});
+  final Map<String, dynamic>? init; // 다시 열 때 예전 획
+  const DrawPage({super.key, this.demo, this.init});
   @override
   State<DrawPage> createState() => _DrawPageState();
 }
@@ -382,6 +424,7 @@ class _DrawPageState extends State<DrawPage> {
   int _tick = 0;
   bool _busy = false;
   bool _demoDone = false;
+  bool _keepPaper = false; // 다시 연 노트는 그 노트의 종이 그대로
 
   @override
   void initState() {
@@ -390,6 +433,7 @@ class _DrawPageState extends State<DrawPage> {
       if (mounted) setState(() => _ver++);
     });
     _load();
+    if (widget.init != null) _fromData(widget.init!);
     final d = widget.demo;
     if (d == 'pen') _panel = 'pen';
     if (d == 'erase') {
@@ -422,8 +466,8 @@ class _DrawPageState extends State<DrawPage> {
           }
         }
         _pen = Pen.values.firstWhere((p) => p.name == j['pen'], orElse: () => _pen);
-        if (_papers.contains(j['paper'])) _paper = j['paper'] as String;
-        if (j['pc'] is int) _paperC = Color(j['pc'] as int);
+        if (!_keepPaper && _papers.contains(j['paper'])) _paper = j['paper'] as String;
+        if (!_keepPaper && j['pc'] is int) _paperC = Color(j['pc'] as int);
         if (j['ew'] is num) _eraseW = (j['ew'] as num).toDouble().clamp(8.0, 60.0).toDouble();
         if (j['whole'] is bool) _eraseWhole = j['whole'] as bool;
         if (j['finger'] is bool) _finger = j['finger'] as bool;
@@ -451,6 +495,43 @@ class _DrawPageState extends State<DrawPage> {
             'penSeen': _penSeen,
             'recent': _recent,
           }));
+    } catch (_) {}
+  }
+
+  // ── 다시 고칠 자료 ──
+  Uint8List _toData() {
+    String n(double v) => v.toStringAsFixed(1);
+    return Uint8List.fromList(utf8.encode(jsonEncode({
+      'v': 1,
+      'paper': _paper,
+      'pc': _paperC.toARGB32(),
+      's': [
+        for (final s in _strokes)
+          {
+            'k': s.pen?.index ?? -1,
+            'c': s.c.toARGB32(),
+            'w': s.w,
+            'p': [for (final t in s.pts) ...[n(t.o.dx), n(t.o.dy), t.p.toStringAsFixed(2)]].join(','),
+          }
+      ],
+    })));
+  }
+
+  void _fromData(Map<String, dynamic> j) {
+    try {
+      if (_papers.contains(j['paper'])) _paper = j['paper'] as String;
+      if (j['pc'] is int) _paperC = Color(j['pc'] as int);
+      _keepPaper = true;
+      for (final m in (j['s'] as List? ?? const [])) {
+        final k = (m['k'] as num).toInt();
+        final s = _Stroke(k < 0 || k >= Pen.values.length ? null : Pen.values[k], Color(m['c'] as int), (m['w'] as num).toDouble());
+        final v = (m['p'] as String).split(',').map(double.parse).toList();
+        for (var i = 0; i + 2 < v.length; i += 3) {
+          s.add(_Pt(Offset(v[i], v[i + 1]), v[i + 2]));
+        }
+        if (s.pts.isNotEmpty) _strokes.add(s);
+      }
+      _ver++;
     } catch (_) {}
   }
 
@@ -743,7 +824,7 @@ class _DrawPageState extends State<DrawPage> {
       return;
     }
     setState(() => _busy = true);
-    Uint8List? out;
+    DrawOut? out;
     try {
       final k = MediaQuery.devicePixelRatioOf(context).clamp(2.0, 3.0).toDouble();
       final rec = ui.PictureRecorder();
@@ -757,14 +838,14 @@ class _DrawPageState extends State<DrawPage> {
       c.restore();
       final img = await rec.endRecording().toImage((_size.width * k).round(), (_size.height * k).round());
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
-      out = bd?.buffer.asUint8List();
+      if (bd != null) out = DrawOut(bd.buffer.asUint8List(), _toData());
     } catch (_) {}
     if (!mounted) return;
     Navigator.pop(context, out);
   }
 
   Future<void> _close() async {
-    if (_strokes.isEmpty) {
+    if (_strokes.isEmpty || _undo.isEmpty) {
       Navigator.pop(context);
       return;
     }

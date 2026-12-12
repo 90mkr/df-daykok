@@ -54,14 +54,8 @@ Future<void> newPhotoMemo(BuildContext context) async {
 
 /// 필기로 새 메모
 Future<void> newDrawMemo(BuildContext context) async {
-  final b = await openDraw(context);
-  if (b == null) return;
-  final id = await putAtt(b, 'd');
-  if (!context.mounted) return;
-  if (id == null) {
-    toast(context, tr('필기를 저장하지 못했어요'));
-    return;
-  }
+  final id = await newDrawAtt(context);
+  if (!context.mounted || id == null) return;
   store.addMemo('', [id]);
   toast(context, tr('필기를 메모에 넣었어요'));
 }
@@ -439,20 +433,40 @@ class _MemoSheetState extends State<MemoSheet> {
     Navigator.pop(context);
   }
 
+  /// 필기는 다시 열어 이어 쓰고, 사진은 크게 보기
+  Future<void> _openAtt(String a) async {
+    if (!a.startsWith('d')) return viewAtt(context, a);
+    final n = await editDrawAtt(context, a);
+    if (n == null || !mounted) return;
+    setState(() {
+      final i = m.atts.indexOf(a);
+      if (i >= 0) m.atts[i] = n;
+    });
+    m.text = _text;
+    store.changed();
+  }
+
   Future<void> _add(bool draw) async {
     if (m.atts.length >= kMaxAtts) {
       toast(context, tr('메모 하나에 {0}장까지 붙일 수 있어요', [kMaxAtts]));
       return;
     }
-    final b = draw ? await openDraw(context) : await pickPhoto(context);
-    if (b == null) return;
-    final id = await putAtt(b, draw ? 'd' : 'p');
+    String? id;
+    if (draw) {
+      id = await newDrawAtt(context);
+      if (id == null) return;
+    } else {
+      final b = await pickPhoto(context);
+      if (b == null) return;
+      id = await putAtt(b, 'p');
+    }
     if (!mounted) return;
     if (id == null) {
       toast(context, tr('저장하지 못했어요'));
       return;
     }
-    setState(() => m.atts.add(id));
+    final nid = id;
+    setState(() => m.atts.add(nid));
     m.text = _text;
     store.changed();
   }
@@ -544,7 +558,7 @@ class _MemoSheetState extends State<MemoSheet> {
               for (final a in m.atts)
                 Stack(clipBehavior: Clip.none, children: [
                   GestureDetector(
-                    onTap: () => viewAtt(context, a),
+                    onTap: () => _openAtt(a),
                     child: Container(
                       width: 84,
                       height: 84,

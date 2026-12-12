@@ -212,21 +212,41 @@ class _DiarySheetState extends State<DiarySheet> {
     Navigator.pop(context);
   }
 
+  /// 필기는 다시 열어 이어 쓰고, 사진은 크게 보기
+  Future<void> _openAtt(String a) async {
+    if (!a.startsWith('d')) return viewAtt(context, a);
+    final n = await editDrawAtt(context, a);
+    if (n == null || !mounted) return;
+    setState(() {
+      final i = d.atts.indexOf(a);
+      if (i >= 0) d.atts[i] = n;
+    });
+    d.text = _text;
+    store.putDiary(d);
+  }
+
   Future<void> _add(bool draw) async {
     if (d.atts.length >= kMaxAtts) {
       toast(context, tr('일기 한 편에 {0}장까지 붙일 수 있어요', [kMaxAtts]));
       return;
     }
-    final b = draw ? await openDraw(context) : await pickPhoto(context);
-    if (b == null) return;
-    final id = await putAtt(b, draw ? 'd' : 'p');
+    String? id;
+    if (draw) {
+      id = await newDrawAtt(context);
+      if (id == null) return;
+    } else {
+      final b = await pickPhoto(context);
+      if (b == null) return;
+      id = await putAtt(b, 'p');
+    }
     if (!mounted) return;
     if (id == null) {
       toast(context, tr('저장하지 못했어요'));
       return;
     }
+    final nid = id;
     // 붙인 것은 바로 저장해 둔다 (창을 그냥 닫아도 사진이 떠돌지 않게)
-    setState(() => d.atts.add(id));
+    setState(() => d.atts.add(nid));
     d.text = _text;
     store.putDiary(d);
   }
@@ -286,7 +306,7 @@ class _DiarySheetState extends State<DiarySheet> {
             for (final a in d.atts)
               Stack(clipBehavior: Clip.none, children: [
                 GestureDetector(
-                  onTap: () => viewAtt(context, a),
+                  onTap: () => _openAtt(a),
                   child: Container(
                     width: 84,
                     height: 84,

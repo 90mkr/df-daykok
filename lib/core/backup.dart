@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'att.dart';
+import 'blob.dart';
 import 'files.dart';
 import 'store.dart';
 
@@ -46,6 +47,11 @@ Future<Uint8List> makeBackup({String? password}) async {
   for (final id in store.allAtts()) {
     final b = await getAtt(id);
     if (b != null) atts[id] = base64Encode(b);
+    // 필기는 다시 열어 고칠 자료(획)도 같이
+    if (id.startsWith('d')) {
+      final v = await loadBlob('${id}v');
+      if (v != null) atts['${id}v'] = base64Encode(v);
+    }
   }
   j['atts'] = atts;
   final at = DateTime.now().millisecondsSinceEpoch;
