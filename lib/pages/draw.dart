@@ -1029,6 +1029,27 @@ class _DrawPageState extends State<DrawPage> {
     });
   }
 
+  /// 위 띠 오른쪽: 넣기 도구 (글상자 · 사진 — 스티커·테이프는 그림 자료가 생기면 여기에)
+  Widget _insertBar() {
+    Widget b(IconData i, String tip, VoidCallback on) => Tooltip(
+          message: tip,
+          child: GestureDetector(
+            onTap: on,
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox(width: 42, height: 32, child: Icon(i, size: 21, color: _ink)),
+          ),
+        );
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: _rule, width: 1)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        b(Icons.text_fields_rounded, tr('글상자'), _addText),
+        b(Icons.add_photo_alternate_outlined, tr('사진'), _addPhoto),
+      ]),
+    );
+  }
+
   Widget _pagePill() {
     final n = _pages.length;
     final last = _pi == n - 1;
@@ -1047,7 +1068,6 @@ class _DrawPageState extends State<DrawPage> {
         color: _surface,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: _rule, width: 1),
-        boxShadow: const [BoxShadow(color: Color(0x121B2437), blurRadius: 10)],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         btn(Icons.chevron_left_rounded, _pi > 0 ? () => _goPage(_pi - 1) : null, tr('앞 장')),
@@ -1134,7 +1154,8 @@ class _DrawPageState extends State<DrawPage> {
   Rect _region() {
     final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 4;
     // 대표님 12-12: 좁고 답답하지 않게 — 위는 막대 바로 아래부터(장 표시는 종이 위에 뜸), 아래는 펜 꽂이 바로 위까지, 좌우 간격 없음
-    return Rect.fromLTRB(0, 0, _size.width, math.max(1, _size.height - b));
+    // 위 띠(52): 왼쪽 장 표시 · 오른쪽 넣기 도구 — 종이를 가리지 않게 남는 공간을 씀 (대표님 12-12 참고 앱)
+    return Rect.fromLTRB(0, 52, _size.width, math.max(53, _size.height - b));
   }
 
   void _fitPage() {
@@ -1685,7 +1706,6 @@ class _DrawPageState extends State<DrawPage> {
                 _TopBtn(Icons.undo_rounded, tr('되돌리기'), _undo.isEmpty ? null : _doUndo),
                 _TopBtn(Icons.redo_rounded, tr('다시하기'), _redo.isEmpty ? null : _doRedo),
                 const Spacer(),
-                _TopBtn(Icons.add_circle_outline_rounded, tr('넣기'), () => setState(() => _panel = _panel == 'add' ? null : 'add')),
                 _TopBtn(Icons.tune_rounded, tr('종이'), _openPaper),
                 const SizedBox(width: 4),
                 GestureDetector(
@@ -1740,10 +1760,11 @@ class _DrawPageState extends State<DrawPage> {
                       ]),
                     ),
                   ),
-                Positioned(top: 10, left: 0, right: 0, child: Center(child: _pagePill())),
+                Positioned(top: 9, left: 10, child: _pagePill()),
+                Positioned(top: 9, right: 10, child: _insertBar()),
                 if (_scale > _fit * 1.01)
                   Positioned(
-                    top: 52,
+                    top: 60,
                     left: 0,
                     right: 0,
                     child: Center(
