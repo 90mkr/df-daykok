@@ -1,0 +1,655 @@
+// 노트 쓰기 — 대표님 12-12: 그리기가 주가 아니라 「글로 쓰는 노트」가 주.
+// 제목 + 내용(글) 위에 배경·스티커·목록(체크·점·번호)·사진·그리기·말로 적기를 얹는다.
+// 그리기(draw.dart)는 이 화면의 한 도구 — 누르면 오늘 만든 필기 화면이 열린다.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../core/att.dart';
+import '../core/deco.dart';
+import '../core/l10n.dart';
+import '../core/store.dart';
+import '../core/theme.dart';
+import '../core/ui.dart';
+import '../core/voice.dart';
+import 'draw.dart';
+import 'memo.dart';
+
+/// 노트 열기 (새 노트 · 있던 메모 모두)
+Future<void> openNote(BuildContext context, Memo m, {String tool = ''}) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NotePage(m, tool: tool)));
+
+/// 화면 확인용 예시 노트 (?note=demo · bg · sticker · list · text) — 저장하지 않음
+void openNoteDemo(BuildContext context, String q) {
+  final ko = isKo;
+  final m = Memo(
+    id: 'demo',
+    at: DateTime.now().millisecondsSinceEpoch,
+    name: ko ? '주말 캠핑 준비' : 'Weekend camping',
+    text: ko ? '토요일 아침 9시 출발.\n\n☑ 텐트·침낭 챙기기\n☐ 장 보기 — 고기, 채소\n☐ 보조 배터리 충전\n\n• 비 오면 실내 캠핑장으로\n• 돌아오는 길에 세차' : 'Leave Saturday 9am.\n\n☑ Pack tent and sleeping bags\n☐ Groceries — meat, veggies\n☐ Charge power bank\n\n• If it rains, go indoor site\n• Car wash on the way back',
+    bg: q == 'demo' ? '' : 'lined|${0xFFFBF7EC}',
+    stk: [
+      {'e': '🌲', 'x': 0.82, 'y': 30.0, 's': 1.2},
+      {'e': '⛺', 'x': 0.7, 'y': 250.0, 's': 1.0},
+    ],
+  );
+  openNote(context, m, tool: q == 'demo' ? '' : q);
+}
+
+/// 스티커 묶음 — 그림 라이브러리가 생기기 전까지는 휴대폰 그림 글자(이모지)로. 어느 나라에서나 보임
+const _stickerSets = <(String, List<String>)>[
+  ('기분', ['😀', '🥰', '😎', '😴', '😭', '😡', '🤔', '🥳', '😋', '🤗', '😇', '🙌']),
+  ('자연', ['🌸', '🌷', '🌼', '🍀', '🌈', '☀️', '🌙', '⭐', '☁️', '❄️', '🌊', '🍂']),
+  ('음식', ['☕', '🍰', '🍓', '🍕', '🍜', '🍎', '🧁', '🍩', '🍔', '🍙', '🥗', '🍺']),
+  ('생활', ['📌', '📚', '✏️', '💡', '🎁', '🎈', '🛒', '💼', '🏠', '✈️', '🚗', '💰']),
+  ('하트', ['❤️', '🧡', '💛', '💚', '💙', '💜', '🤍', '💖', '💕', '💯', '✨', '🎉']),
+];
+
+// 배경: 무늬 + 색 (저장은 「무늬|색값」)
+const _bgKinds = ['plain', 'lined', 'wide', 'grid', 'dot'];
+const _bgColors = <int>[0xFFFFFFFF, 0xFFFBF7EC, 0xFFFFF6DA, 0xFFFDEFF2, 0xFFEEF8F1, 0xFFF0F5FC, 0xFFEFEAFB, 0xFFF4F5F7];
+
+class _Stk {
+  String e;
+  double x, y, s; // x 는 폭에 대한 비율(0~1), y 는 점
+  _Stk(this.e, this.x, this.y, [this.s = 1]);
+  Map<String, dynamic> toJson() => {'e': e, 'x': x, 'y': y, 's': s};
+  static _Stk from(Map j) => _Stk('${j['e']}', (j['x'] as num).toDouble(), (j['y'] as num).toDouble(), (j['s'] as num? ?? 1).toDouble());
+}
+
+class NotePage extends StatefulWidget {
+  final Memo m;
+  final String tool;
+  const NotePage(this.m, {super.key, this.tool = ''});
+  @override
+  State<NotePage> createState() => _NotePageState();
+}
+
+class _NotePageState extends State<NotePage> {
+  Memo get m => widget.m;
+  late final _title = TextEditingController(text: m.name);
+  late final _body = TextEditingController(text: m.text);
+  final _undo = UndoHistoryController();
+  final _bodyFocus = FocusNode();
+  final _scroll = ScrollController();
+  late final _stks = [for (final j in m.stk) _Stk.from(j)];
+  int? _selStk;
+  late String _tool = widget.tool; // text · bg · sticker · list
+  int _set = 0; // 스티커 묶음
+  bool _hear = false;
+  String _prev = '';
+
+  String get _kind => m.bg.contains('|') ? m.bg.split('|').first : 'plain';
+  Color get _bgColor {
+    if (!m.bg.contains('|')) return kPaper;
+    final v = int.tryParse(m.bg.split('|').last);
+    return v == null ? kPaper : Color(v);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _prev = _body.text;
+    _body.addListener(_listContinue);
+    if (m.text.isEmpty && m.name.isEmpty && widget.tool.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _bodyFocus.requestFocus());
+  }
+
+  @override
+  void dispose() {
+    if (_hear) Voice.stop();
+    _title.dispose();
+    _body.dispose();
+    _undo.dispose();
+    _bodyFocus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  // ── 저장 ──
+  bool get _blank => _title.text.trim().isEmpty && _body.text.trim().isEmpty && m.atts.isEmpty && _stks.isEmpty;
+
+  void _save() {
+    if (!store.memos.contains(m)) return; // 다른 곳으로 보냈거나 지움
+    if (_blank) {
+      store.removeMemo(m);
+      return;
+    }
+    m.name = _title.text.trim();
+    m.text = _body.text.trimRight();
+    m.stk = [for (final s in _stks) s.toJson()];
+    store.changed();
+  }
+
+  // ── 목록: 줄 앞 표시(☐ · • · 1.) — 줄을 바꾸면 이어서 붙고, 빈 표시에서 또 바꾸면 끝남 ──
+  static final _mark = RegExp(r'^(☐ |☑ |• |(\d+)\. )');
+
+  void _listContinue() {
+    final t = _body.text, old = _prev;
+    _prev = t;
+    final sel = _body.selection;
+    if (!sel.isCollapsed || t.length != old.length + 1 || sel.baseOffset < 1 || t[sel.baseOffset - 1] != '\n') return;
+    final at = sel.baseOffset - 1; // 방금 넣은 줄바꿈 자리
+    final ls = t.lastIndexOf('\n', at - 1) + 1;
+    final line = t.substring(ls, at);
+    final mk = _mark.firstMatch(line);
+    if (mk == null) return;
+    if (line.trim() == mk.group(0)!.trim()) {
+      // 표시만 있는 줄에서 줄바꿈 → 목록 끝내기
+      final nt = t.substring(0, ls) + t.substring(at + 1);
+      _setBody(nt, ls);
+      return;
+    }
+    var next = mk.group(0)!;
+    if (next == '☑ ') next = '☐ ';
+    final n = int.tryParse(mk.group(2) ?? '');
+    if (n != null) next = '${n + 1}. ';
+    final nt = t.substring(0, at + 1) + next + t.substring(at + 1);
+    _setBody(nt, at + 1 + next.length);
+  }
+
+  void _setBody(String t, int caret) {
+    _prev = t;
+    _body.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: caret));
+  }
+
+  /// 지금 줄 앞에 표시를 붙이거나 바꿈 (같은 표시면 뗌)
+  void _toggleMark(String kind) {
+    final t = _body.text;
+    var c = _body.selection.baseOffset;
+    if (c < 0) c = t.length;
+    final ls = c == 0 ? 0 : t.lastIndexOf('\n', c - 1) + 1;
+    final le = t.indexOf('\n', ls) < 0 ? t.length : t.indexOf('\n', ls);
+    final line = t.substring(ls, le);
+    final mk = _mark.firstMatch(line);
+    final cur = mk?.group(0) ?? '';
+    final rest = line.substring(cur.length);
+    String want = switch (kind) { 'check' => '☐ ', 'dot' => '• ', _ => '1. ' };
+    if (kind == 'num') {
+      // 바로 윗줄이 번호면 이어서
+      if (ls > 0) {
+        final ps = t.lastIndexOf('\n', ls - 2) + 1;
+        final pm = _mark.firstMatch(t.substring(ps, ls - 1));
+        final pn = int.tryParse(pm?.group(2) ?? '');
+        if (pn != null) want = '${pn + 1}. ';
+      }
+    }
+    final same = (kind == 'check' && (cur == '☐ ' || cur == '☑ ')) || (kind == 'dot' && cur == '• ') || (kind == 'num' && mk?.group(2) != null);
+    final nl = same ? rest : want + rest;
+    _setBody(t.substring(0, ls) + nl + t.substring(le), ls + nl.length);
+    _bodyFocus.requestFocus();
+  }
+
+  /// 체크 칸(☐)을 누르면 ☑ 로
+  void _tapBody() {
+    final t = _body.text;
+    final c = _body.selection.baseOffset;
+    if (c < 0 || t.isEmpty) return;
+    final ls = c == 0 ? 0 : t.lastIndexOf('\n', c - 1) + 1;
+    if (c - ls > 1) return; // 줄 맨 앞(칸)을 누른 때만
+    if (t.startsWith('☐ ', ls) || t.startsWith('☑ ', ls)) {
+      final on = t.startsWith('☐ ', ls);
+      final nt = t.substring(0, ls) + (on ? '☑ ' : '☐ ') + t.substring(ls + 2);
+      _setBody(nt, math.min(nt.length, ls + 2));
+    }
+  }
+
+  // ── 붙이기 ──
+  Future<void> _addPhoto() async {
+    if (m.atts.length >= kMaxAtts) {
+      toast(context, tr('메모 하나에 {0}장까지 붙일 수 있어요', [kMaxAtts]));
+      return;
+    }
+    final b = await pickPhoto(context);
+    if (b == null) return;
+    final id = await putAtt(b, 'p');
+    if (!mounted || id == null) return;
+    setState(() => m.atts.add(id));
+    _save();
+  }
+
+  Future<void> _addDraw() async {
+    if (m.atts.length >= kMaxAtts) {
+      toast(context, tr('메모 하나에 {0}장까지 붙일 수 있어요', [kMaxAtts]));
+      return;
+    }
+    final id = await newDrawAtt(context);
+    if (!mounted || id == null) return;
+    setState(() => m.atts.add(id));
+    _save();
+  }
+
+  Future<void> _openAtt(String a) async {
+    if (!a.startsWith('d')) return viewAtt(context, a);
+    final n = await editDrawAtt(context, a);
+    if (n == null || !mounted) return;
+    setState(() {
+      final i = m.atts.indexOf(a);
+      if (i >= 0) m.atts[i] = n;
+    });
+    _save();
+  }
+
+  Future<void> _mic() async {
+    if (_hear) {
+      await Voice.stop();
+      if (mounted) setState(() => _hear = false);
+      return;
+    }
+    final before = _body.text.trimRight();
+    setState(() => _hear = true);
+    final ok = await Voice.start(
+      onWords: (w) {
+        if (!mounted) return;
+        final t = before.isEmpty ? w : '$before $w';
+        _setBody(t, t.length);
+      },
+      onStop: () {
+        if (mounted && _hear) setState(() => _hear = false);
+      },
+    );
+    if (!ok && mounted) {
+      setState(() => _hear = false);
+      toast(context, tr('이 기기에서는 말로 적기를 쓸 수 없어요'));
+    }
+  }
+
+  void _addSticker(String e) {
+    final y = _scroll.hasClients ? _scroll.offset + 140 : 140.0;
+    setState(() {
+      _stks.add(_Stk(e, 0.55 + (_stks.length % 3) * 0.08, y + (_stks.length % 4) * 14));
+      _selStk = _stks.length - 1;
+    });
+  }
+
+  void _share() {
+    final head = _title.text.trim();
+    final body = _body.text.trim();
+    final t = [if (head.isNotEmpty) head, if (body.isNotEmpty) body].join('\n\n');
+    if (t.isEmpty) {
+      toast(context, tr('보낼 글이 없어요. 글을 먼저 적어 주세요'));
+      return;
+    }
+    Share.share(t);
+  }
+
+  Future<void> _more() async {
+    _save();
+    if (!store.memos.contains(m)) store.memos.add(m);
+    await openSheet(context, MemoSheet(m, actionsOnly: true));
+    if (!mounted) return;
+    if (!store.memos.contains(m)) {
+      Navigator.pop(context); // 할 일·일정·보관함으로 보냈거나 지움
+      return;
+    }
+    setState(() {});
+  }
+
+  void _pickTool(String t) {
+    setState(() {
+      _tool = _tool == t ? '' : t;
+      _selStk = null;
+    });
+    if (_tool == 'bg' || _tool == 'sticker' || _tool == 'text') FocusScope.of(context).unfocus();
+  }
+
+  // ── 그리기 ──
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final kb = MediaQuery.viewInsetsOf(context).bottom;
+    final base = TextStyle(fontSize: 16.5, height: 1.65, color: kInk, letterSpacing: -0.2);
+    return PopScope(
+      onPopInvokedWithResult: (_, __) => _save(),
+      child: Scaffold(
+        backgroundColor: _bgColor,
+        body: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            // 위 막대
+            SizedBox(
+              height: 54,
+              child: Row(children: [
+                IconButton(onPressed: () => Navigator.maybePop(context), icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: kInk)),
+                const Spacer(),
+                ValueListenableBuilder<UndoHistoryValue>(
+                  valueListenable: _undo,
+                  builder: (c, v, _) => Row(children: [
+                    IconButton(onPressed: v.canUndo ? _undo.undo : null, icon: Icon(Icons.undo_rounded, size: 22, color: v.canUndo ? kInk : kMute)),
+                    IconButton(onPressed: v.canRedo ? _undo.redo : null, icon: Icon(Icons.redo_rounded, size: 22, color: v.canRedo ? kInk : kMute)),
+                  ]),
+                ),
+                const Spacer(),
+                IconButton(onPressed: _share, icon: Icon(Icons.ios_share_rounded, size: 21, color: kInk), tooltip: tr('보내기')),
+                IconButton(onPressed: _more, icon: Icon(Icons.more_vert_rounded, size: 22, color: kInk)),
+                const SizedBox(width: 4),
+              ]),
+            ),
+            // 종이
+            Expanded(
+              child: LayoutBuilder(builder: (c, box) {
+                final w = box.maxWidth;
+                return Stack(children: [
+                  Positioned.fill(child: CustomPaint(painter: _BgPainter(_kind, _bgColor, _scroll))),
+                  GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => setState(() => _selStk = null),
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: EdgeInsets.fromLTRB(kPad, 6, kPadR, 120),
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Text('${dayLabel(m.time, now)} ${hm(m.time)}', style: TextStyle(fontSize: 13, color: kSub, fontWeight: FontWeight.w400)),
+                            const Spacer(),
+                            if (m.pin) Icon(Icons.push_pin, size: 16, color: kBlue),
+                          ]),
+                          TextField(
+                            controller: _title,
+                            maxLines: null,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) => _bodyFocus.requestFocus(),
+                            style: decoStyle(TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.6, height: 1.35), m.font, m.ink),
+                            decoration: InputDecoration(hintText: tr('제목'), hintStyle: TextStyle(color: kMute, fontWeight: FontWeight.w600), border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.only(top: 10, bottom: 6)),
+                          ),
+                          TextField(
+                            controller: _body,
+                            focusNode: _bodyFocus,
+                            undoController: _undo,
+                            maxLines: null,
+                            minLines: 8,
+                            keyboardType: TextInputType.multiline,
+                            onTap: _tapBody,
+                            style: decoStyle(base, m.font, m.ink),
+                            decoration: InputDecoration(hintText: tr('내용'), hintStyle: TextStyle(color: kMute), border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 4)),
+                          ),
+                          if (m.atts.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Wrap(spacing: 10, runSpacing: 10, children: [
+                              for (final a in m.atts)
+                                Stack(clipBehavior: Clip.none, children: [
+                                  GestureDetector(
+                                    onTap: () => _openAtt(a),
+                                    child: Container(
+                                      width: a.startsWith('d') ? w - kPad - kPadR : 120,
+                                      height: a.startsWith('d') ? (w - kPad - kPadR) * 1.0 : 120,
+                                      clipBehavior: Clip.antiAlias,
+                                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine, width: 1)),
+                                      child: AttImage(a, fit: a.startsWith('d') ? BoxFit.contain : BoxFit.cover),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: GestureDetector(
+                                      onTap: () async {
+                                        if (!await confirm(context, tr('이 그림을 뺄까요?'), yes: tr('빼기'))) return;
+                                        setState(() => m.atts.remove(a));
+                                        dropAtt(a);
+                                        _save();
+                                      },
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: const BoxDecoration(color: Color(0xB31B2437), shape: BoxShape.circle),
+                                        child: const Icon(Icons.close_rounded, size: 14, color: Color(0xFFFFFFFF)),
+                                      ),
+                                    ),
+                                  ),
+                                ]),
+                            ]),
+                          ],
+                        ]),
+                        // 스티커 (글 위에 얹힘, 끌어서 옮기고 두 손가락으로 크기)
+                        for (var i = 0; i < _stks.length; i++) _stickerView(i, w - kPad - kPadR),
+                      ]),
+                    ),
+                  ),
+                ]);
+              }),
+            ),
+            if (_tool.isNotEmpty && kb == 0) _toolPanel(),
+            if (_tool == 'list') _listRow(),
+            _toolbar(kb),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _stickerView(int i, double w) {
+    final s = _stks[i];
+    final on = _selStk == i;
+    final size = 54.0 * s.s;
+    double s0 = s.s;
+    return Positioned(
+      left: s.x * w - size / 2,
+      top: s.y - size / 2,
+      child: GestureDetector(
+        onTap: () => setState(() => _selStk = on ? null : i),
+        onScaleStart: (_) {
+          s0 = s.s;
+          setState(() => _selStk = i);
+        },
+        onScaleUpdate: (d) => setState(() {
+          s.x = ((s.x * w + d.focalPointDelta.dx) / w).clamp(0.0, 1.0).toDouble();
+          s.y = math.max(0, s.y + d.focalPointDelta.dy);
+          if (d.pointerCount > 1) s.s = (s0 * d.scale).clamp(0.4, 4.0).toDouble();
+        }),
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: on ? BoxDecoration(border: Border.all(color: const Color(0xCC2F6FDE), width: 1), borderRadius: BorderRadius.circular(8)) : null,
+            child: Text(s.e, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: size * 0.78, height: 1)),
+          ),
+          if (on) ...[
+            Positioned(
+              top: -12,
+              left: -12,
+              child: GestureDetector(
+                onTap: () => setState(() {
+                  _stks.removeAt(i);
+                  _selStk = null;
+                }),
+                child: _knob(Icons.close_rounded),
+              ),
+            ),
+            Positioned(
+              bottom: -12,
+              right: -12,
+              child: GestureDetector(
+                onPanUpdate: (d) => setState(() => s.s = (s.s + (d.delta.dx + d.delta.dy) / 80).clamp(0.4, 4.0).toDouble()),
+                child: _knob(Icons.open_in_full_rounded),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _knob(IconData i) => Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: const Color(0xFFFFFFFF), shape: BoxShape.circle, border: Border.all(color: const Color(0x332F6FDE), width: 1), boxShadow: const [BoxShadow(color: Color(0x1A1B2437), blurRadius: 6)]),
+        child: Icon(i, size: 14, color: const Color(0xFF2F6FDE)),
+      );
+
+  // ── 아래 도구 ──
+  Widget _toolbar(double kb) {
+    Widget b(IconData i, String tip, VoidCallback on, {bool active = false, Color? color}) => Expanded(
+          child: Tooltip(
+            message: tip,
+            child: GestureDetector(
+              onTap: on,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: active ? kBlue.withValues(alpha: 0.12) : null, borderRadius: BorderRadius.circular(12)),
+                child: Icon(i, size: 24, color: color ?? (active ? kBlue : kInk)),
+              ),
+            ),
+          ),
+        );
+    return Container(
+      margin: EdgeInsets.fromLTRB(10, 4, 10, (kb > 0 ? 6 : MediaQuery.paddingOf(context).bottom + 8)),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+      child: Row(children: [
+        b(Icons.text_fields_rounded, tr('글꼴·색'), () => _pickTool('text'), active: _tool == 'text'),
+        b(Icons.format_paint_outlined, tr('배경'), () => _pickTool('bg'), active: _tool == 'bg'),
+        b(Icons.emoji_emotions_outlined, tr('스티커'), () => _pickTool('sticker'), active: _tool == 'sticker'),
+        b(Icons.checklist_rounded, tr('목록'), () => _pickTool('list'), active: _tool == 'list'),
+        b(Icons.add_photo_alternate_outlined, tr('사진'), _addPhoto),
+        b(Icons.draw_outlined, tr('그리기'), _addDraw),
+        b(_hear ? Icons.mic_rounded : Icons.mic_none_rounded, tr('말로 적기'), _mic, active: _hear, color: _hear ? kRed : null),
+      ]),
+    );
+  }
+
+  Widget _listRow() {
+    Widget b(IconData i, String tip, String kind) => Expanded(
+          child: GestureDetector(
+            onTap: () => _toggleMark(kind),
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox(height: 42, child: Tooltip(message: tip, child: Icon(i, size: 23, color: kInk))),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1)),
+      child: Row(children: [
+        b(Icons.check_box_outlined, tr('체크 목록'), 'check'),
+        b(Icons.format_list_bulleted_rounded, tr('점 목록'), 'dot'),
+        b(Icons.format_list_numbered_rounded, tr('번호 목록'), 'num'),
+      ]),
+    );
+  }
+
+  Widget _toolPanel() {
+    Widget body;
+    switch (_tool) {
+      case 'text':
+        body = Padding(
+          padding: const EdgeInsets.all(14),
+          child: DecoBar(font: m.font, ink: m.ink, onChange: (f, i) {
+            setState(() {
+              m.font = f;
+              m.ink = i;
+            });
+            _save();
+          }),
+        );
+      case 'bg':
+        body = Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              height: 74,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final k in _bgKinds)
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => m.bg = '$k|${_bgColor.toARGB32()}');
+                      _save();
+                    },
+                    child: Container(
+                      width: 52,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: _kind == k ? kBlue : kLine, width: 1)),
+                      clipBehavior: Clip.antiAlias,
+                      child: CustomPaint(painter: _BgPainter(k, _bgColor, null, small: true)),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final v in _bgColors)
+                GestureDetector(
+                  onTap: () {
+                    setState(() => m.bg = '$_kind|$v');
+                    _save();
+                  },
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _bgColor.toARGB32() == v ? kInk : const Color(0x00000000), width: 1)),
+                    child: Container(decoration: BoxDecoration(color: Color(v), shape: BoxShape.circle, border: Border.all(color: const Color(0x261B2437), width: 1))),
+                  ),
+                ),
+            ]),
+          ]),
+        );
+      default: // sticker
+        final set = _stickerSets[_set];
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            height: 40,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
+              for (var i = 0; i < _stickerSets.length; i++)
+                GestureDetector(
+                  onTap: () => setState(() => _set = i),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 4, top: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: _set == i ? kBlue.withValues(alpha: 0.12) : null, borderRadius: BorderRadius.circular(14)),
+                    child: Text('${_stickerSets[i].$2.first} ${tr(_stickerSets[i].$1)}', style: TextStyle(fontSize: 13, color: _set == i ? kBlue : kSub, fontWeight: _set == i ? FontWeight.w700 : FontWeight.w400)),
+                  ),
+                ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+            child: LayoutBuilder(builder: (c, box) {
+              final d = box.maxWidth / 6;
+              return Wrap(children: [
+                for (final e in set.$2)
+                  GestureDetector(
+                    onTap: () => _addSticker(e),
+                    child: SizedBox(width: d, height: d * 0.9, child: Center(child: Text(e, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: d * 0.5)))),
+                  ),
+              ]);
+            }),
+          ),
+        ]);
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
+      child: body,
+    );
+  }
+}
+
+/// 노트 배경 무늬 (글과 함께 위아래로 흐름)
+class _BgPainter extends CustomPainter {
+  final String kind;
+  final Color color;
+  final ScrollController? scroll;
+  final bool small;
+  _BgPainter(this.kind, this.color, this.scroll, {this.small = false}) : super(repaint: scroll);
+  @override
+  void paint(Canvas c, Size size) {
+    if (small) {
+      c.scale(0.5);
+      paintNotePaper(c, size * 2, kind, color);
+      return;
+    }
+    final off = (scroll != null && scroll!.hasClients) ? scroll!.offset : 0.0;
+    c.save();
+    c.clipRect(Offset.zero & size);
+    // 줄 간격(30)만큼 돌아가며 그려 무늬가 글과 같이 움직이게
+    c.translate(0, -(off % 120));
+    paintNotePaper(c, Size(size.width, size.height + 120), kind, color);
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BgPainter o) => o.kind != kind || o.color != color;
+}

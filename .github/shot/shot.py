@@ -28,6 +28,19 @@ def shot(b, name, W, H, q, wait=8, after=None, locale="ko-KR", tz="Asia/Seoul"):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # 글로 쓰는 노트 — 대표님 12-12 (그리기는 그 안의 한 도구)
+    shot(b, "phone_n_노트", 390, 844, "note=demo")
+    shot(b, "phone_n_배경", 390, 844, "note=bg")
+    shot(b, "phone_n_스티커", 390, 844, "note=sticker")
+    shot(b, "phone_n_목록", 390, 844, "note=list")
+    shot(b, "phone_n_글꼴", 390, 844, "note=text")
+    shot(b, "w340_n_노트", 340, 720, "note=list")
+    shot(b, "phone_n_영어", 390, 844, "note=sticker&lang=en")
+    shot(b, "tablet_n_노트", 1180, 820, "note=bg")
+    shot(b, "phone_n_목록화면", 390, 844, "all=1&tab=memo")
+    if "[노트만]" in os.environ.get("MSG", ""):  # 글 노트만 빨리 볼 때
+        b.close()
+        raise SystemExit
     # 노트 쓰기(필기) 화면 — 대표님 12-12
     shot(b, "phone_d_노트쓰기", 390, 844, "draw=demo")
     shot(b, "phone_d_펜설정", 390, 844, "draw=pen")

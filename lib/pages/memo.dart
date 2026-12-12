@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../core/ui.dart';
 import 'split.dart';
 import 'draw.dart';
+import 'note.dart';
 
 /// 사진 한 장 고르기 (찍기 / 앨범). 설정의 「사진 저장 크기」대로 긴 변을 줄여 받는다 (원본이면 그대로, 작은 사진은 늘리지 않음).
 Future<Uint8List?> pickPhoto(BuildContext context) async {
@@ -49,7 +50,7 @@ Future<void> newPhotoMemo(BuildContext context) async {
     return;
   }
   final m = store.addMemo('', [id]);
-  openSheet(context, MemoSheet(m));
+  openNote(context, m);
 }
 
 /// 필기로 새 메모
@@ -170,13 +171,13 @@ class MemoPage extends StatelessWidget {
               left: kPad,
               bottom: 18,
               child: GestureDetector(
-                onTap: () => newDrawMemo(context),
+                onTap: () => openNote(context, store.addMemo('')),
                 child: Container(
                   height: 46,
                   padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
                   decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(23), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 16)]),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.draw_outlined, size: 20, color: kOnInk),
+                    Icon(Icons.edit_note_rounded, size: 22, color: kOnInk),
                     const SizedBox(width: 7),
                     Text(tr('노트 쓰기'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kOnInk, letterSpacing: -0.3)),
                   ]),
@@ -258,8 +259,9 @@ class _Note extends StatelessWidget {
     const paper = _notePaper;
     final hasAtt = m.atts.isNotEmpty;
     final text = m.text.trim();
+    final name = m.name.trim();
     return GestureDetector(
-      onTap: () => openSheet(context, MemoSheet(m)),
+      onTap: () => openNote(context, m),
       behavior: HitTestBehavior.opaque,
       child: Stack(clipBehavior: Clip.none, children: [
         Container(
@@ -283,9 +285,13 @@ class _Note extends StatelessWidget {
                   ClipRRect(borderRadius: BorderRadius.circular(3), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 150), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
                   const SizedBox(height: 8),
                 ],
+                if (name.isNotEmpty) ...[
+                  Text(ka(name), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w700, color: _noteInk, letterSpacing: -0.4), m.font, m.ink)),
+                  if (text.isNotEmpty) const SizedBox(height: 4),
+                ],
                 if (text.isNotEmpty)
                   Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3), m.font, m.ink))
-                else if (!hasAtt)
+                else if (!hasAtt && name.isEmpty)
                   Text(m.title, style: const TextStyle(fontSize: 13, color: _noteSub)),
                 const SizedBox(height: 7),
                 Row(children: [
@@ -381,10 +387,10 @@ class _MemoRow extends StatelessWidget {
   const _MemoRow(this.m, {this.showDay = false});
   @override
   Widget build(BuildContext context) {
-    final head = firstLine(m.text);
-    final body = restLines(m.text);
+    final head = m.name.isNotEmpty ? m.name : firstLine(m.text);
+    final body = m.name.isNotEmpty ? m.text.trim() : restLines(m.text);
     return InkWell(
-      onTap: () => openSheet(context, MemoSheet(m)),
+      onTap: () => openNote(context, m),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -416,7 +422,8 @@ class _MemoRow extends StatelessWidget {
 /// 메모 한 개: 고치기 · 사진·필기 붙이기 · 고정 · 다른 곳으로 보내기 · 지우기
 class MemoSheet extends StatefulWidget {
   final Memo m;
-  const MemoSheet(this.m, {super.key});
+  final bool actionsOnly; // 노트 화면의 「더 보기」: 글 칸 없이 보내기·고정·지우기만
+  const MemoSheet(this.m, {super.key, this.actionsOnly = false});
   @override
   State<MemoSheet> createState() => _MemoSheetState();
 }
@@ -555,7 +562,7 @@ class _MemoSheetState extends State<MemoSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SheetBody(
+  Widget build(BuildContext context) => widget.actionsOnly ? _actions() : SheetBody(
         title: tr('메모'),
         thin: '${dayLabel(m.time, DateTime.now())} ${hm(m.time)}',
         children: [
@@ -629,6 +636,27 @@ class _MemoSheetState extends State<MemoSheet> {
             const SizedBox(width: 10),
             Expanded(child: InkBtn(tr('저장'), onTap: _save)),
           ]),
+        ],
+      );
+
+  Widget _actions() => SheetBody(
+        title: m.name.isNotEmpty ? m.name : tr('노트'),
+        thin: '${dayLabel(m.time, DateTime.now())} ${hm(m.time)}',
+        children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            Act(m.pin ? Icons.push_pin : Icons.push_pin_outlined, m.pin ? tr('고정됨') : tr('고정'), on: m.pin, onTap: () {
+              setState(() => m.pin = !m.pin);
+              store.changed();
+            }),
+            Act(Icons.check_box_outlined, tr('할 일로'), onTap: _toTodo),
+            Act(Icons.calendar_today_outlined, tr('일정으로'), onTap: _toPlan),
+            if (store.uses('cal') && splitPlans(_text, DateTime.now()).length >= 2) Act(Icons.call_split_rounded, tr('일정으로 나누기'), on: true, onTap: () => openSheet(context, SplitSheet(text: _text))),
+            Act(Icons.folder_outlined, tr('보관함으로'), onTap: _toKeep),
+            if (_text.isNotEmpty) Act(Icons.copy_rounded, tr('복사'), onTap: () => copyText(context, _text)),
+            if (store.voice && _text.isNotEmpty && !store.lockedCfg('memo')) Act(Icons.volume_up_outlined, tr('듣기'), onTap: () => Speak.say(_text)),
+          ]),
+          const SizedBox(height: 18),
+          InkBtn(tr('이 노트 지우기'), line: true, color: kRed, onTap: _delete),
         ],
       );
 }

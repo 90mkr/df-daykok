@@ -3224,3 +3224,7 @@ class _HuePainter extends CustomPainter {
   @override
   bool shouldRepaint(_HuePainter o) => o.hue != hue;
 }
+
+
+/// 노트(note.dart) 배경 무늬 — 필기 종이와 같은 그림을 빌려 씀
+void paintNotePaper(Canvas c, Size size, String kind, Color color) => _paintPaper(c, size, kind, color, 1.6);
