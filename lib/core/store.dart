@@ -478,8 +478,8 @@ class Store extends ChangeNotifier {
   // 아래 막대(대표님 12-13: 오른쪽 색인 탭을 버리고 아래 막대 + 옆 메뉴로): 자주 쓰는 것만 골라 이 순서대로.
   // 다섯째 칸은 늘 「메뉴」 — 누르면 옆에서 모든 기능이 나온다. 이름(tabs)은 예전 그대로 둔다.
   static const maxTabs = 4;
-  static const defaultTabs = ['memo', 'cal', 'diary'];
-  static const defaultIcons = ['todo', 'keep', 'shop', 'money'];
+  static const defaultTabs = ['memo', 'cal', 'keep'];
+  static const defaultIcons = ['todo', 'diary', 'shop', 'money'];
   List<String> tabs = List.of(defaultTabs);
 
   // 날씨 볼 지역
