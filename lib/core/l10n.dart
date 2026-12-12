@@ -856,4 +856,7 @@ const _en = <String, String>{
   '테두리': "Outline",
   '바탕색': "Fill",
   '사진을 열지 못했어요': "Couldn't open the photo",
+  '올가미': "Lasso",
+  '도형 바로잡기': "Shape snap",
+  '선·동그라미·네모를 그린 뒤 펜을 잠깐 멈추고 있으면 반듯하게 바뀌어요.': "Draw a line, circle or box and hold still for a moment to straighten it.",
 };

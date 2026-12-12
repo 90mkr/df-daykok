@@ -288,6 +288,83 @@ class _PaperPainter extends CustomPainter {
   bool shouldRepaint(_PaperPainter o) => o.kind != kind || o.color != color || o.scale != scale || o.pan != pan;
 }
 
+void _dash(Canvas c, Path p, Paint paint, {double on = 5, double off = 4}) {
+  for (final m in p.computeMetrics()) {
+    var d = 0.0;
+    while (d < m.length) {
+      c.drawPath(m.extractPath(d, math.min(d + on, m.length)), paint);
+      d += on + off;
+    }
+  }
+}
+
+bool _inPoly(Offset p, List<Offset> poly) {
+  var inside = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    final a = poly[i], b = poly[j];
+    if ((a.dy > p.dy) != (b.dy > p.dy) && p.dx < (b.dx - a.dx) * (p.dy - a.dy) / (b.dy - a.dy) + a.dx) inside = !inside;
+  }
+  return inside;
+}
+
+/// 손으로 그린 선·동그라미·네모를 반듯하게 (못 알아보면 null)
+List<_Pt>? _shapeOf(List<_Pt> pts) {
+  if (pts.length < 8) return null;
+  final os = [for (final t in pts) t.o];
+  var box = Rect.fromPoints(os.first, os.first);
+  for (final o in os) {
+    box = box.expandToInclude(Rect.fromPoints(o, o));
+  }
+  final diag = math.max(1.0, math.sqrt(box.width * box.width + box.height * box.height));
+  if (diag < 24) return null;
+  const p = 0.6;
+  // 곧은 선
+  final a = os.first, b = os.last, ab = b - a;
+  final len = ab.distance;
+  if (len > diag * 0.8) {
+    var dev = 0.0;
+    for (final o in os) {
+      final v = o - a;
+      dev = math.max(dev, ((v.dx * ab.dy - v.dy * ab.dx) / len).abs());
+    }
+    if (dev < len * 0.07) {
+      return [for (var i = 0; i <= 24; i++) _Pt(Offset.lerp(a, b, i / 24)!, p)];
+    }
+    return null;
+  }
+  // 닫힌 모양: 처음과 끝이 가까워야
+  if ((os.first - os.last).distance > diag * 0.28) return null;
+  final cx = box.center.dx, cy = box.center.dy, rx = math.max(1.0, box.width / 2), ry = math.max(1.0, box.height / 2);
+  var err = 0.0;
+  for (final o in os) {
+    final e = math.sqrt(math.pow((o.dx - cx) / rx, 2) + math.pow((o.dy - cy) / ry, 2));
+    err += (e - 1).abs();
+  }
+  err /= os.length;
+  // 네모: 점이 대부분 가장자리 가까이 + 모서리 근처까지 감
+  final m = math.min(box.width, box.height) * 0.14;
+  var nearEdge = 0, corners = 0;
+  for (final o in os) {
+    final dl = (o.dx - box.left).abs(), dr = (o.dx - box.right).abs(), dt = (o.dy - box.top).abs(), db = (o.dy - box.bottom).abs();
+    if (math.min(math.min(dl, dr), math.min(dt, db)) < m) nearEdge++;
+  }
+  for (final k in [box.topLeft, box.topRight, box.bottomLeft, box.bottomRight]) {
+    if (os.any((o) => (o - k).distance < math.min(box.width, box.height) * 0.22)) corners++;
+  }
+  if (corners >= 3 && nearEdge / os.length > 0.85) {
+    final cs = [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft, box.topLeft];
+    return [
+      for (var i = 0; i < 4; i++)
+        for (var j = 0; j < 10; j++) _Pt(Offset.lerp(cs[i], cs[i + 1], j / 10)!, p),
+      _Pt(box.topLeft, p),
+    ];
+  }
+  if (err < 0.17) {
+    return [for (var i = 0; i <= 64; i++) _Pt(Offset(cx + rx * math.cos(i / 64 * math.pi * 2 - math.pi / 2), cy + ry * math.sin(i / 64 * math.pi * 2 - math.pi / 2)), p)];
+  }
+  return null;
+}
+
 class _InkPainter extends CustomPainter {
   final ui.Picture pic;
   final _Stroke? live;
@@ -296,15 +373,50 @@ class _InkPainter extends CustomPainter {
   final Offset? ring; // 지우개 자리 (종이 좌표)
   final double ringR;
   final int tick;
-  _InkPainter(this.pic, this.live, this.scale, this.pan, this.ring, this.ringR, this.tick);
+  final List<_Stroke> lsel; // 올가미로 고른 획 (옮기는 중이면 아래 값만큼 움직여 그림)
+  final Rect? lbox;
+  final Offset loff;
+  final double lk;
+  final List<Offset>? lasso; // 긋고 있는 올가미 줄
+  _InkPainter(this.pic, this.live, this.scale, this.pan, this.ring, this.ringR, this.tick, {this.lsel = const [], this.lbox, this.loff = Offset.zero, this.lk = 1, this.lasso});
   @override
   void paint(Canvas c, Size size) {
     c.saveLayer(Offset.zero & size, Paint());
     c.translate(pan.dx, pan.dy);
     c.scale(scale);
     c.drawPicture(pic);
+    final bx = lbox;
+    if (lsel.isNotEmpty && bx != null) {
+      c.save();
+      c.translate(bx.left + loff.dx, bx.top + loff.dy);
+      c.scale(lk);
+      c.translate(-bx.left, -bx.top);
+      for (final s in lsel) {
+        _paintStroke(c, s);
+      }
+      c.restore();
+    }
     if (live != null) _paintStroke(c, live!);
     c.restore();
+    final line = Paint()
+      ..color = const Color(0xCC2F6FDE)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final ls = lasso;
+    if (ls != null && ls.length > 1) {
+      final p = Path()..moveTo(ls.first.dx * scale + pan.dx, ls.first.dy * scale + pan.dy);
+      for (final o in ls.skip(1)) {
+        p.lineTo(o.dx * scale + pan.dx, o.dy * scale + pan.dy);
+      }
+      c.drawPath(p..close(), Paint()..color = const Color(0x0F2F6FDE));
+      _dash(c, p, line);
+    }
+    if (lsel.isNotEmpty && bx != null) {
+      final r = Rect.fromLTWH(bx.left + loff.dx, bx.top + loff.dy, bx.width * lk, bx.height * lk);
+      final sr = Rect.fromLTRB(r.left * scale + pan.dx, r.top * scale + pan.dy, r.right * scale + pan.dx, r.bottom * scale + pan.dy).inflate(8);
+      c.drawRect(sr, Paint()..color = const Color(0x0A2F6FDE));
+      _dash(c, Path()..addRect(sr), line);
+    }
     if (ring != null) {
       final o = ring! * scale + pan;
       c.drawCircle(o, ringR * scale, Paint()..color = const Color(0x141B2437));
@@ -526,6 +638,17 @@ class _DrawPageState extends State<DrawPage> {
   // 도구
   Pen _pen = Pen.fountain;
   bool _erasing = false;
+  bool _lasso = false; // 올가미 도구
+  final _lsel = <_Stroke>[];
+  Rect? _lbox;
+  Offset _loff = Offset.zero;
+  double _lk = 1, _lk0 = 1;
+  List<Offset>? _lpath;
+  Offset _lFrom = Offset.zero;
+  double _ld0 = 1;
+  bool _shapeOn = true; // 도형 바로잡기
+  Timer? _shapeT;
+  bool _shaped = false;
   bool _eraseWhole = true;
   double _eraseW = 24;
   final _col = <Pen, Color>{for (final p in Pen.values) p: Color(_defC[p]!)};
@@ -592,6 +715,7 @@ class _DrawPageState extends State<DrawPage> {
   @override
   void dispose() {
     _hold?.cancel();
+    _shapeT?.cancel();
     _pic?.dispose();
     super.dispose();
   }
@@ -618,6 +742,7 @@ class _DrawPageState extends State<DrawPage> {
         if (j['ew'] is num) _eraseW = (j['ew'] as num).toDouble().clamp(8.0, 60.0).toDouble();
         if (j['whole'] is bool) _eraseWhole = j['whole'] as bool;
         if (j['finger'] is bool) _finger = j['finger'] as bool;
+        if (j['shape'] is bool) _shapeOn = j['shape'] as bool;
         if (j['penSeen'] is bool) _penSeen = j['penSeen'] as bool;
         _recent
           ..clear()
@@ -639,6 +764,7 @@ class _DrawPageState extends State<DrawPage> {
             'ew': _eraseW,
             'whole': _eraseWhole,
             'finger': _finger,
+            'shape': _shapeOn,
             'penSeen': _penSeen,
             'recent': _recent,
           }));
@@ -724,6 +850,10 @@ class _DrawPageState extends State<DrawPage> {
       ..clear()
       ..addAll(sn.i);
     _sel = null;
+    _lsel.clear();
+    _lbox = null;
+    _loff = Offset.zero;
+    _lk = 1;
     _ver++;
   }
 
@@ -837,6 +967,22 @@ class _DrawPageState extends State<DrawPage> {
       _swallow.add(e.pointer);
       return;
     }
+    // 올가미로 고른 것: 상자 안을 누르면 옮기기, 밖이면 놓기
+    if (_lsel.isNotEmpty && _ptr == null && _touch.isEmpty) {
+      final q = _toCanvas(e.localPosition);
+      if (_lRect.inflate(10 / _scale).contains(q)) {
+        _ptr = e.pointer;
+        _ptrTouch = false;
+        _mode = 'lmove';
+        _lFrom = q;
+        return;
+      }
+      setState(_lClear);
+      if (!_lasso) {
+        _swallow.add(e.pointer);
+        return;
+      }
+    }
     // 고른 글상자·사진: 위를 누르면 옮기기, 밖을 누르면 놓기
     final sel = _sel;
     if (sel != null && _ptr == null && _touch.isEmpty) {
@@ -895,6 +1041,12 @@ class _DrawPageState extends State<DrawPage> {
     _lastScreenAtDown = e.localPosition;
     final q = _toCanvas(e.localPosition);
     _lastCanvas = q;
+    if (_lasso && !erase) {
+      _mode = 'lasso';
+      _lpath = [q];
+      setState(() => _tick++);
+      return;
+    }
     if (erase) _ring = q;
     // 글상자·사진 위를 길게 누르면 고르기
     _Item? under;
@@ -944,6 +1096,18 @@ class _DrawPageState extends State<DrawPage> {
     }
     if (e.pointer != _ptr) return;
     final q = _toCanvas(e.localPosition);
+    if (_mode == 'lasso') {
+      final lp = _lpath!;
+      if ((q - lp.last).distance * _scale > 3) lp.add(q);
+      setState(() => _tick++);
+      return;
+    }
+    if (_mode == 'lmove') {
+      _loff += q - _lFrom;
+      _lFrom = q;
+      setState(() => _tick++);
+      return;
+    }
     if (_mode == 'move') {
       final it = _sel;
       if (it == null) return;
@@ -971,7 +1135,9 @@ class _DrawPageState extends State<DrawPage> {
     final p = _press(e, s.pts.last.p, _lastScreen);
     _lastScreen = e.localPosition;
     _lastCanvas = q;
+    if (_shaped) return; // 반듯하게 바꾼 뒤에는 그대로
     s.add(_Pt(q, p));
+    _armShape();
     setState(() => _tick++);
   }
 
@@ -982,7 +1148,12 @@ class _DrawPageState extends State<DrawPage> {
       return;
     }
     if (e.pointer != _ptr) return;
-    if (_mode == 'move') {
+    if (_mode == 'lasso') {
+      _lassoPick(_lpath ?? const []);
+      _lpath = null;
+    } else if (_mode == 'lmove') {
+      _lBake();
+    } else if (_mode == 'move') {
       if (_moved) {
         _push(_moveSnap!);
       } else if (_wasSel && _sel?.kind == 'text') {
@@ -1020,6 +1191,10 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   void _endPtr() {
+    _shapeT?.cancel();
+    _shapeT = null;
+    _shaped = false;
+    _lpath = null;
     _hold?.cancel();
     _hold = null;
     _moveSnap = null;
@@ -1060,8 +1235,9 @@ class _DrawPageState extends State<DrawPage> {
     if (old != null && _picVer == _ver) return old;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
+    final hide = _lsel.toSet();
     for (final s in _strokes) {
-      _paintStroke(c, s);
+      if (!hide.contains(s)) _paintStroke(c, s);
     }
     old?.dispose();
     _pic = rec.endRecording();
@@ -1111,6 +1287,10 @@ class _DrawPageState extends State<DrawPage> {
   // ── 도구 고르기 ──
   void _tapPen(Pen p) {
     setState(() {
+      if (_lasso || _lsel.isNotEmpty) {
+        _lClear();
+        _lasso = false;
+      }
       if (_pen == p && !_erasing) {
         _panel = _panel == 'pen' ? null : 'pen';
       } else {
@@ -1124,6 +1304,10 @@ class _DrawPageState extends State<DrawPage> {
 
   void _tapEraser() {
     setState(() {
+      if (_lasso || _lsel.isNotEmpty) {
+        _lClear();
+        _lasso = false;
+      }
       if (_erasing) {
         _panel = _panel == 'erase' ? null : 'erase';
       } else {
@@ -1165,6 +1349,10 @@ class _DrawPageState extends State<DrawPage> {
     final t = _Item('text', Offset(w * 0.62, 470), r: -0.08, text: '오늘 할 일\n천천히, 하나씩', fs: 20, box: 2);
     _items.add(t);
     if (widget.demo == 'sel') _sel = t;
+    if (widget.demo == 'lasso') {
+      _lasso = true;
+      _lassoPick([const Offset(10, 70), Offset(w * 0.6, 70), Offset(w * 0.6, 240), const Offset(10, 240)]);
+    }
     setState(() => _ver++);
   }
 
@@ -1234,7 +1422,7 @@ class _DrawPageState extends State<DrawPage> {
                     onPointerMove: _move,
                     onPointerUp: _up,
                     onPointerCancel: _cancel,
-                    child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(_committed(), _live, _scale, _pan, _ring, _eraseW / 2, _tick), size: Size.infinite)),
+                    child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(_committed(), _live, _scale, _pan, _ring, _eraseW / 2, _tick, lsel: _lsel, lbox: _lbox, loff: _loff, lk: _lk, lasso: _lpath), size: Size.infinite)),
                   ),
                 ),
                 ..._handles(),
@@ -1307,12 +1495,17 @@ class _DrawPageState extends State<DrawPage> {
           boxShadow: const [BoxShadow(color: Color(0x161B2437), blurRadius: 18)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final p in Pen.values) _PenSlot(p, _col[p]!, !_erasing && _pen == p, () => _tapPen(p)),
+          for (final p in Pen.values) _PenSlot(p, _col[p]!, !_erasing && !_lasso && _pen == p, () => _tapPen(p)),
           _PenSlot(null, const Color(0xFFF2A7B5), _erasing, _tapEraser),
+          _LassoSlot(_lasso, _tapLasso),
           Container(width: 1, height: 30, margin: const EdgeInsets.fromLTRB(6, 0, 8, 0), color: _rule),
           GestureDetector(
             onTap: () => setState(() {
               _erasing = false;
+              if (_lasso || _lsel.isNotEmpty) {
+                _lClear();
+                _lasso = false;
+              }
               _panel = _panel == 'pen' ? null : 'pen';
             }),
             behavior: HitTestBehavior.opaque,
@@ -1454,6 +1647,154 @@ class _DrawPageState extends State<DrawPage> {
         SizedBox(width: 34, child: Center(child: Container(width: (_eraseW / 2).clamp(6.0, 30.0).toDouble(), height: (_eraseW / 2).clamp(6.0, 30.0).toDouble(), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x801B2437), width: 1))))),
       ]),
     ]);
+  }
+
+  /// 다 긋고 펜을 잠깐 멈추고 있으면 반듯한 모양으로
+  void _armShape() {
+    _shapeT?.cancel();
+    if (!_shapeOn || _live == null || _live!.erase || _live!.pen == Pen.brush) return;
+    _shapeT = Timer(const Duration(milliseconds: 550), () {
+      final s = _live;
+      if (!mounted || s == null || _mode != 'ink') return;
+      final sh = _shapeOf(s.pts);
+      if (sh == null) return;
+      final n = _Stroke(s.pen, s.c, s.w);
+      for (final t in sh) {
+        n.add(t);
+      }
+      _shaped = true;
+      setState(() {
+        _live = n;
+        _tick++;
+      });
+    });
+  }
+
+  // ── 올가미 ──
+  Rect get _lRect {
+    final b = _lbox!;
+    return Rect.fromLTWH(b.left + _loff.dx, b.top + _loff.dy, b.width * _lk, b.height * _lk);
+  }
+
+  void _lassoPick(List<Offset> poly) {
+    _lsel.clear();
+    _lbox = null;
+    if (poly.length < 3) return;
+    for (final s in _strokes) {
+      if (s.erase || s.pts.isEmpty) continue;
+      var n = 0;
+      for (final t in s.pts) {
+        if (_inPoly(t.o, poly)) n++;
+      }
+      if (n / s.pts.length >= 0.5) {
+        _lsel.add(s);
+        final b = s.box.inflate(s.w / 2);
+        _lbox = _lbox == null ? b : _lbox!.expandToInclude(b);
+      }
+    }
+    _loff = Offset.zero;
+    _lk = 1;
+    _ver++;
+  }
+
+  /// 옮기거나 키운 것을 획에 그대로 굳힘
+  void _lBake() {
+    final b = _lbox;
+    if (b == null || (_loff == Offset.zero && _lk == 1)) return;
+    _push(_snap());
+    final out = <_Stroke>[];
+    for (final s in _lsel) {
+      final n = _Stroke(s.pen, s.c, s.w * _lk);
+      for (final t in s.pts) {
+        n.add(_Pt(Offset(b.left + _loff.dx + (t.o.dx - b.left) * _lk, b.top + _loff.dy + (t.o.dy - b.top) * _lk), t.p));
+      }
+      final i = _strokes.indexOf(s);
+      if (i >= 0) _strokes[i] = n;
+      out.add(n);
+    }
+    _lsel
+      ..clear()
+      ..addAll(out);
+    _lbox = _lRect;
+    _loff = Offset.zero;
+    _lk = 1;
+    _ver++;
+  }
+
+  void _lClear() {
+    _lBake();
+    _lsel.clear();
+    _lbox = null;
+    _ver++;
+  }
+
+  void _lDelete() {
+    if (_lsel.isEmpty) return;
+    _lBake();
+    _push(_snap());
+    final gone = _lsel.toSet();
+    _strokes.removeWhere(gone.contains);
+    setState(() {
+      _lsel.clear();
+      _lbox = null;
+      _ver++;
+    });
+  }
+
+  void _lCopy() {
+    if (_lsel.isEmpty) return;
+    _lBake();
+    _push(_snap());
+    const d = Offset(24, 24);
+    final out = <_Stroke>[];
+    for (final s in _lsel) {
+      final n = _Stroke(s.pen, s.c, s.w);
+      for (final t in s.pts) {
+        n.add(_Pt(t.o + d, t.p));
+      }
+      _strokes.add(n);
+      out.add(n);
+    }
+    setState(() {
+      _lsel
+        ..clear()
+        ..addAll(out);
+      _lbox = _lbox!.shift(d);
+      _ver++;
+    });
+  }
+
+  /// 고른 획을 지금 펜 색으로
+  void _lPaint() {
+    if (_lsel.isEmpty) return;
+    _lBake();
+    _push(_snap());
+    final c = _col[_pen]!;
+    final out = <_Stroke>[];
+    for (final s in _lsel) {
+      final n = _Stroke(s.pen, s.pen == Pen.marker ? s.c : c, s.w);
+      for (final t in s.pts) {
+        n.add(t);
+      }
+      final i = _strokes.indexOf(s);
+      if (i >= 0) _strokes[i] = n;
+      out.add(n);
+    }
+    setState(() {
+      _lsel
+        ..clear()
+        ..addAll(out);
+      _ver++;
+    });
+  }
+
+  void _tapLasso() {
+    setState(() {
+      _lasso = true;
+      _erasing = false;
+      _panel = null;
+      _sel = null;
+    });
   }
 
   // ── 글상자 · 사진 넣기 ──
@@ -1659,9 +2000,51 @@ class _DrawPageState extends State<DrawPage> {
 
   /// 고른 글상자·사진 둘레의 단추 (지우기 · 맨 앞으로 · 돌리고 키우기)
   List<Widget> _handles() {
+    Offset scr(Offset q) => q * _scale + _pan;
+    if (_lsel.isNotEmpty && _lbox != null && _mode != 'lmove') {
+      final r = _lRect;
+      final pad = 8 / _scale;
+      Widget k(Offset at, IconData icon, {VoidCallback? onTap, GestureDragStartCallback? onStart, GestureDragUpdateCallback? onUpdate, GestureDragEndCallback? onEnd}) {
+        final p = scr(at);
+        return Positioned(
+          left: p.dx - 16,
+          top: p.dy - 16,
+          child: GestureDetector(
+            onTap: onTap,
+            onPanStart: onStart,
+            onPanUpdate: onUpdate,
+            onPanEnd: onEnd,
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(color: _surface, shape: BoxShape.circle, border: Border.all(color: const Color(0x332F6FDE), width: 1), boxShadow: const [BoxShadow(color: Color(0x1A1B2437), blurRadius: 8)]),
+              child: Icon(icon, size: 16, color: const Color(0xFF2F6FDE)),
+            ),
+          ),
+        );
+      }
+
+      return [
+        k(r.topLeft - Offset(pad, pad), Icons.close_rounded, onTap: _lDelete),
+        k(Offset(r.center.dx - 20 / _scale, r.top - pad), Icons.content_copy_rounded, onTap: _lCopy),
+        k(Offset(r.center.dx + 20 / _scale, r.top - pad), Icons.format_color_fill_rounded, onTap: _lPaint),
+        k(
+          r.bottomRight + Offset(pad, pad),
+          Icons.open_in_full_rounded,
+          onStart: (d) {
+            _lk0 = _lk;
+            _ld0 = math.max(1.0, (_local(d.globalPosition) - scr(r.topLeft)).distance);
+          },
+          onUpdate: (d) {
+            final v = (_local(d.globalPosition) - scr(_lRect.topLeft)).distance;
+            setState(() => _lk = (_lk0 * v / _ld0).clamp(0.2, 6.0).toDouble());
+          },
+          onEnd: (_) => setState(_lBake),
+        ),
+      ];
+    }
     final it = _sel;
     if (it == null) return const [];
-    Offset scr(Offset q) => q * _scale + _pan;
     Widget knob(Offset at, IconData icon, {VoidCallback? onTap, GestureDragStartCallback? onStart, GestureDragUpdateCallback? onUpdate}) {
       final p = scr(at);
       return Positioned(
@@ -1778,6 +2161,25 @@ class _DrawPageState extends State<DrawPage> {
           ),
           Container(height: 1, color: kLine),
           GestureDetector(
+            onTap: () => up(() => _shapeOn = !_shapeOn),
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('도형 바로잡기'), style: TextStyle(fontSize: 14.5, color: kInk, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
+                    Text(tr('선·동그라미·네모를 그린 뒤 펜을 잠깐 멈추고 있으면 반듯하게 바뀌어요.'), style: TextStyle(fontSize: 12, color: kSub, height: 1.4)),
+                  ]),
+                ),
+                const SizedBox(width: 12),
+                _Toggle(_shapeOn),
+              ]),
+            ),
+          ),
+          Container(height: 1, color: kLine),
+          GestureDetector(
             onTap: () async {
               Navigator.pop(c);
               await _clearAll();
@@ -1864,6 +2266,54 @@ class _Swatch extends StatelessWidget {
       );
 }
 
+/// 올가미 도구 (점선 고리)
+class _LassoSlot extends StatelessWidget {
+  final bool on;
+  final VoidCallback onTap;
+  const _LassoSlot(this.on, this.onTap);
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tr('올가미'),
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            width: 38,
+            height: 66,
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 170),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.only(bottom: on ? 10 : 0),
+              child: Center(child: CustomPaint(size: const Size(28, 28), painter: _LassoPic(on))),
+            ),
+          ),
+        ),
+      );
+}
+
+class _LassoPic extends CustomPainter {
+  final bool on;
+  _LassoPic(this.on);
+  @override
+  void paint(Canvas c, Size s) {
+    final col = on ? const Color(0xFF2F6FDE) : _ink;
+    final p = Paint()
+      ..color = col
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    final loop = Path()..addOval(Rect.fromLTWH(2, 3, s.width - 4, s.height * 0.6));
+    _dash(c, loop, p, on: 3.2, off: 2.6);
+    final tail = Path()
+      ..moveTo(s.width * 0.3, s.height * 0.62)
+      ..quadraticBezierTo(s.width * 0.18, s.height * 0.86, s.width * 0.36, s.height * 0.96);
+    c.drawPath(tail, p);
+  }
+
+  @override
+  bool shouldRepaint(_LassoPic o) => o.on != on;
+}
+
 /// 펜 꽂이의 펜 한 자루 (고른 펜은 위로 쑥)
 class _PenSlot extends StatelessWidget {
   final Pen? pen; // null = 지우개
@@ -1878,13 +2328,13 @@ class _PenSlot extends StatelessWidget {
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
-            width: 38,
+            width: 34,
             height: 66,
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 170),
                 curve: Curves.easeOutCubic,
-                left: 8,
+                left: 6,
                 width: 22,
                 top: on ? 5 : 17,
                 height: 72,

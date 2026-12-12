@@ -40,6 +40,8 @@ with sync_playwright() as p:
     shot(b, "phone_d_넣기", 390, 844, "draw=add")
     shot(b, "phone_d_글상자고름", 390, 844, "draw=sel")
     shot(b, "w340_d_글상자고름", 340, 720, "draw=sel")
+    shot(b, "phone_d_올가미", 390, 844, "draw=lasso")
+    shot(b, "w340_d_올가미", 340, 720, "draw=lasso")
     if "[노트만]" in os.environ.get("MSG", ""):  # 노트 쓰기 화면만 빨리 볼 때
         b.close()
         open(f"{OUT}/log.txt", "w", encoding="utf-8").write("\n".join(log))
