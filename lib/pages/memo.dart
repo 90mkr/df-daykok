@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // 메모 — 데이콕의 첫 화면. 떠오르는 대로 탁 적고, 분류는 나중에.
 import 'dart:typed_data';
 
@@ -72,45 +73,69 @@ class MemoPage extends StatelessWidget {
           final pins = store.memos.where((m) => m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
           final rest = store.memos.where((m) => !m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
 
-          // 쪽지 모양이면 두 칸씩, 줄 모양이면 한 줄씩
+          // 쪽지 모양: 휴대폰에서도 두 줄(대표님 12-13), 넓은 화면은 세 줄 — 길이가 다른 쪽지가 빈틈없이 쌓이게 줄마다 따로 쌓음
+          // 줄 모양: 예전처럼 날짜별 한 줄씩
           final grid = store.memoGrid;
-          final cols = MediaQuery.sizeOf(ctx).width >= 600 ? 2 : 1;
+          final cols = MediaQuery.sizeOf(ctx).width >= 700 ? 3 : 2;
           final rows = <Widget>[];
-          void put(List<Memo> list, {bool showDay = false}) {
-            if (!grid) {
-              for (final m in list) {
-                rows.add(_MemoRow(m, showDay: showDay));
-              }
-              return;
-            }
-            // 휴대폰은 한 줄에 하나, 넓은 화면(태블릿·펼친 폰)은 둘씩 (대표님 11-30)
-            for (var i = 0; i < list.length; i += cols) {
-              rows.add(Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: cols == 1
-                    ? _Note(list[i], showDay: showDay)
-                    : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(child: _Note(list[i], showDay: showDay)),
-                        const SizedBox(width: 14),
-                        Expanded(child: i + 1 < list.length ? _Note(list[i + 1], showDay: showDay) : const SizedBox.shrink()),
-                      ]),
-              ));
-            }
+          double guess(Memo m) {
+            // 쪽지 높이 짐작 (어느 줄이 짧은지 고르는 데만 씀)
+            var h = 60.0;
+            if (m.atts.isNotEmpty) h += 120;
+            if (m.name.trim().isNotEmpty) h += 24;
+            final t = m.text.trim();
+            if (t.isNotEmpty) h += 20.0 * math.min(8, t.split('\n').fold<int>(0, (a, l) => a + 1 + l.length ~/ 12));
+            return h;
           }
 
-          if (pins.isNotEmpty) {
-            rows.add(_Group(tr('고정'), ''));
-            put(pins, showDay: true);
+          void stack(List<Memo> list) {
+            final colsKids = List.generate(cols, (_) => <Widget>[]);
+            final heights = List.filled(cols, 0.0);
+            for (final m in list) {
+              var k = 0;
+              for (var j = 1; j < cols; j++) {
+                if (heights[j] < heights[k] - 1) k = j;
+              }
+              colsKids[k].add(Padding(padding: const EdgeInsets.only(bottom: 12), child: _Note(m, showDay: true)));
+              heights[k] += guess(m) + 12;
+            }
+            rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var j = 0; j < cols; j++) ...[
+                if (j > 0) const SizedBox(width: 12),
+                Expanded(child: Column(children: colsKids[j])),
+              ],
+            ]));
           }
-          final days = <String, List<Memo>>{};
-          for (final m in rest) {
-            days.putIfAbsent(ymd(m.time), () => []).add(m);
-          }
-          for (final list in days.values) {
-            final t = list.first.time;
-            final near = dayOnly(t).difference(dayOnly(now)).inDays.abs() <= 1;
-            rows.add(_Group(dayLabel(t, now), near ? '${t.month}.${t.day} ${wk(t)}' : wkLong(t)));
-            put(list);
+
+          if (grid) {
+            if (pins.isNotEmpty) {
+              rows.add(_Group(tr('고정'), ''));
+              stack(pins);
+            }
+            if (rest.isNotEmpty) {
+              if (pins.isNotEmpty) rows.add(_Group(tr('메모'), ''));
+              if (pins.isEmpty) rows.add(const SizedBox(height: 14));
+              stack(rest);
+            }
+          } else {
+            if (pins.isNotEmpty) {
+              rows.add(_Group(tr('고정'), ''));
+              for (final m in pins) {
+                rows.add(_MemoRow(m, showDay: true));
+              }
+            }
+            final days = <String, List<Memo>>{};
+            for (final m in rest) {
+              days.putIfAbsent(ymd(m.time), () => []).add(m);
+            }
+            for (final list in days.values) {
+              final t = list.first.time;
+              final near = dayOnly(t).difference(dayOnly(now)).inDays.abs() <= 1;
+              rows.add(_Group(dayLabel(t, now), near ? '${t.month}.${t.day} ${wk(t)}' : wkLong(t)));
+              for (final m in list) {
+                rows.add(_MemoRow(m));
+              }
+            }
           }
 
           // 노트 쓰기 단추가 늘 떠 있음 (대표님 12-12: 노트 쓰기가 중심 기능 — 작은 「필기로」 단추만으로는 못 찾음)
@@ -279,10 +304,10 @@ class _Note extends StatelessWidget {
           child: CustomPaint(
             painter: _Fold(_noteFold, kPaper),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 16, 30, 10),
+              padding: const EdgeInsets.fromLTRB(12, 16, 22, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (hasAtt) ...[
-                  ClipRRect(borderRadius: BorderRadius.circular(3), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 150), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
+                  ClipRRect(borderRadius: BorderRadius.circular(3), child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 120), child: SizedBox(width: double.infinity, child: AttImage(m.atts.first)))),
                   const SizedBox(height: 8),
                 ],
                 if (name.isNotEmpty) ...[
@@ -290,12 +315,12 @@ class _Note extends StatelessWidget {
                   if (text.isNotEmpty) const SizedBox(height: 4),
                 ],
                 if (text.isNotEmpty)
-                  Text(ka(text), maxLines: 12, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 14, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3), m.font, m.ink))
+                  Text(ka(text), maxLines: 8, overflow: TextOverflow.ellipsis, style: decoStyle(const TextStyle(fontSize: 13.5, height: 1.42, fontWeight: FontWeight.w500, color: _noteInk, letterSpacing: -0.3), m.font, m.ink))
                 else if (!hasAtt && name.isEmpty)
                   Text(m.title, style: const TextStyle(fontSize: 13, color: _noteSub)),
                 const SizedBox(height: 7),
                 Row(children: [
-                  Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: const TextStyle(fontSize: 10.5, color: _noteSub, letterSpacing: -0.2)),
+                  Text(showDay ? (ymd(m.time) == ymd(DateTime.now()) ? hm(m.time) : '${m.time.month}.${m.time.day}') : hm(m.time), style: const TextStyle(fontSize: 10.5, color: _noteSub, letterSpacing: -0.2)),
                   if (m.atts.length > 1) Text('   +${m.atts.length - 1}', style: const TextStyle(fontSize: 10.5, color: _noteSub)),
                 ]),
               ]),
@@ -398,7 +423,7 @@ class _MemoRow extends StatelessWidget {
             width: 38 * fz(context),
             child: Padding(
               padding: const EdgeInsets.only(top: 2.5),
-              child: Text(showDay ? '${m.time.month}.${m.time.day}' : hm(m.time), style: TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),
+              child: Text(showDay ? (ymd(m.time) == ymd(DateTime.now()) ? hm(m.time) : '${m.time.month}.${m.time.day}') : hm(m.time), style: TextStyle(fontSize: 11.5, color: kMute, fontWeight: FontWeight.w400, letterSpacing: -0.2)),
             ),
           ),
           Expanded(

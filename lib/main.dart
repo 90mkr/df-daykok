@@ -241,6 +241,18 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         Recipe(id: 'r2', title: '닭가슴살 양배추 쌈', body: '닭가슴살 100g, 양배추, 쌈장 조금', at: 2),
       ]);
     }
+    // 화면 확인용: ?demo=memos (길이가 다른 메모 여러 장 — 두 줄 쪽지 배치 보기)
+    if (q['demo'] == 'memos') {
+      final t = DateTime.now().millisecondsSinceEpoch;
+      store.memos.addAll([
+        Memo(id: 'm1', text: '우유, 달걀, 식빵', at: t - 1000, name: '장 볼 것'),
+        Memo(id: 'm2', text: '☐ 견적서 보내기\n☐ 세금계산서 발행\n☑ 회의 자료 정리\n☐ 사진 고르기', at: t - 2000, name: '오늘 할 일'),
+        Memo(id: 'm3', text: '와이파이 비밀번호 maple2026!', at: t - 3000),
+        Memo(id: 'm4', text: '다음 주에 부모님 댁 가기 전에 선물 챙기기. 아버지는 등산화, 어머니는 스카프가 좋겠다고 하셨음. 백화점은 토요일 오전이 한가함.', at: t - 4000, name: '선물 생각'),
+        Memo(id: 'm5', text: '책 제목: 작은 것들의 신', at: t - 90000000),
+        Memo(id: 'm6', text: '주차 B2 – 34번 기둥', at: t - 95000000, pin: true),
+      ]);
+    }
     if (q['voice'] == '1') store.setVoice(on: true, brief: true);
     if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));
     if (q['demo'] == 'split') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, const SplitSheet(text: '12월.일정표에 넣으시요.\n15일.아침.7시반에 출발.\nㅡ1시도착(일광신도시)\n유치원샘들만남.\n16일.이성자.나부경.선유림\n만남.(차검사감)\n17일.연수네부부.점심.\n18일.회장님.박부위원장님.\n미희언니.오빠만나.\n진하해수욕장.횟집\n저녁\n밤늦게ㅡ올라옴.')));
