@@ -494,35 +494,46 @@ class _Item {
   String font; // 글꼴 id (kPens, '' = 기본)
   bool bold, italic, under;
   int align; // 0 왼쪽 · 1 가운데 · 2 오른쪽
-  _Item(this.kind, this.c, {this.s = 1, this.r = 0, this.text = '', this.color = const Color(0xFF1B2437), this.fs = 22, this.box = 0, this.boxC = const Color(0xFFFFF1B8), this.b64, this.img, this.font = '', this.bold = false, this.italic = false, this.under = false, this.align = 1});
-  _Item copy() => _Item(kind, c, s: s, r: r, text: text, color: color, fs: fs, box: box, boxC: boxC, b64: b64, img: img, font: font, bold: bold, italic: italic, under: under, align: align);
+  double? bw; // 글상자 폭 (null = 글 길이만큼, 280 까지) — 대표님 12-12: 원하는 폭으로 딱 잡히게
+  _Item(this.kind, this.c, {this.s = 1, this.r = 0, this.text = '', this.color = const Color(0xFF1B2437), this.fs = 22, this.box = 0, this.boxC = const Color(0xFFFFF1B8), this.b64, this.img, this.font = '', this.bold = false, this.italic = false, this.under = false, this.align = 1, this.bw});
+  _Item copy() => _Item(kind, c, s: s, r: r, text: text, color: color, fs: fs, box: box, boxC: boxC, b64: b64, img: img, font: font, bold: bold, italic: italic, under: under, align: align, bw: bw);
 
   TextPainter? _tp;
   String _tpKey = '';
   TextPainter tp() {
-    final k = '$text|${color.toARGB32()}|$fs|$font|$bold|$italic|$under|$align';
+    final k = '$text|${color.toARGB32()}|$fs|$font|$bold|$italic|$under|$align|$bw';
     if (_tp == null || _tpKey != k) {
-      final f = kPens.firstWhere((e) => e.$1 == font, orElse: () => kPens.first);
       _tp = TextPainter(
-        text: TextSpan(
-            text: text.isEmpty ? ' ' : text,
-            style: TextStyle(
-              fontFamily: f.$3 ?? 'Pretendard',
-              fontSize: fs * f.$4,
-              height: 1.35,
-              color: color,
-              letterSpacing: f.$3 == null ? -0.3 : 0,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-              fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-              decoration: under ? TextDecoration.underline : TextDecoration.none,
-              decorationColor: color,
-            )),
+        text: TextSpan(text: text.isEmpty ? ' ' : text, style: style()),
         textDirection: TextDirection.ltr,
-        textAlign: const [TextAlign.left, TextAlign.center, TextAlign.right][align.clamp(0, 2)],
-      )..layout(maxWidth: 280);
+        textAlign: talign,
+      );
+      final w = bw;
+      if (w != null) {
+        _tp!.layout(minWidth: w, maxWidth: w);
+      } else {
+        _tp!.layout(maxWidth: 280);
+      }
       _tpKey = k;
     }
     return _tp!;
+  }
+
+  TextAlign get talign => const [TextAlign.left, TextAlign.center, TextAlign.right][align.clamp(0, 2)];
+
+  TextStyle style() {
+    final f = kPens.firstWhere((e) => e.$1 == font, orElse: () => kPens.first);
+    return TextStyle(
+      fontFamily: f.$3 ?? 'Pretendard',
+      fontSize: fs * f.$4,
+      height: 1.35,
+      color: color,
+      letterSpacing: f.$3 == null ? -0.3 : 0,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+      decoration: under ? TextDecoration.underline : TextDecoration.none,
+      decorationColor: color,
+    );
   }
 
   double get pad => box == 0 ? 4 : 12;
@@ -556,7 +567,7 @@ class _Item {
   }
 }
 
-void _paintItem(Canvas c, _Item it, {bool sel = false, double z = 1}) {
+void _paintItem(Canvas c, _Item it, {bool sel = false, double z = 1, bool hideText = false}) {
   final b = it.base;
   c.save();
   c.translate(it.c.dx, it.c.dy);
@@ -587,7 +598,7 @@ void _paintItem(Canvas c, _Item it, {bool sel = false, double z = 1}) {
         ..strokeWidth = 1.2);
     }
     final t = it.tp();
-    t.paint(c, Offset(-t.width / 2, -t.height / 2));
+    if (!hideText) t.paint(c, Offset(-t.width / 2, -t.height / 2));
   }
   if (sel) {
     c.drawRect(rect.inflate(7), Paint()
@@ -604,7 +615,8 @@ class _ItemsPainter extends CustomPainter {
   final double scale;
   final Offset pan;
   final int tick;
-  _ItemsPainter(this.items, this.sel, this.scale, this.pan, this.tick);
+  final _Item? editing;
+  _ItemsPainter(this.items, this.sel, this.scale, this.pan, this.tick, [this.editing]);
   @override
   void paint(Canvas c, Size size) {
     c.save();
@@ -612,7 +624,7 @@ class _ItemsPainter extends CustomPainter {
     c.scale(scale);
     c.clipRect(_pageRect);
     for (final it in items) {
-      _paintItem(c, it, sel: identical(it, sel), z: scale);
+      _paintItem(c, it, sel: identical(it, sel), z: scale, hideText: identical(it, editing));
     }
     c.restore();
   }
@@ -873,7 +885,7 @@ class _DrawPageState extends State<DrawPage> {
             'y': it.c.dy,
             's': it.s,
             'r': it.r,
-            if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32(), 'f': it.font, 'st': '${it.bold ? 'b' : ''}${it.italic ? 'i' : ''}${it.under ? 'u' : ''}', 'al': it.align},
+            if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32(), 'f': it.font, if (it.bw != null) 'bw': it.bw, 'st': '${it.bold ? 'b' : ''}${it.italic ? 'i' : ''}${it.under ? 'u' : ''}', 'al': it.align},
             if (it.kind == 'photo') 'img': it.b64,
           }
       ];
@@ -903,6 +915,7 @@ class _DrawPageState extends State<DrawPage> {
         if (m['b'] is int) it.box = m['b'] as int;
         if (m['bc'] is int) it.boxC = Color(m['bc'] as int);
         it.font = m['f'] as String? ?? '';
+        if (m['bw'] is num) it.bw = (m['bw'] as num).toDouble();
         final st = m['st'] as String? ?? '';
         it.bold = st.contains('b');
         it.italic = st.contains('i');
@@ -1706,7 +1719,7 @@ class _DrawPageState extends State<DrawPage> {
               if (widget.demo != null && !_demoDone) WidgetsBinding.instance.addPostFrameCallback((_) => _demo());
               return Stack(key: _stackKey, children: [
                 Positioned.fill(child: CustomPaint(painter: _PaperPainter(_paper, _paperC, _scale, _pan, page: true))),
-                Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ItemsPainter(_items, _sel, _scale, _pan, _tick)))),
+                Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ItemsPainter(_items, _sel, _scale, _pan, _tick, _editing)))),
                 Positioned.fill(
                   child: Listener(
                     behavior: HitTestBehavior.opaque,
@@ -1717,7 +1730,8 @@ class _DrawPageState extends State<DrawPage> {
                     child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(_committed(), _live, _scale, _pan, _ring, _eraseW / 2, _tick, lsel: _lsel, lbox: _lbox, loff: _loff, lk: _lk, lasso: _lpath), size: Size.infinite)),
                   ),
                 ),
-                if (_editing == null) ..._handles(),
+                if (_editing != null) _inPlace(),
+                ..._handles(),
                 if (_empty && _live == null)
                   IgnorePointer(
                     child: Align(
@@ -2134,7 +2148,7 @@ class _DrawPageState extends State<DrawPage> {
 
   void _addText() {
     final before = _snap();
-    final it = _Item('text', _spot, s: 1 / _scale);
+    final it = _Item('text', _spot, s: 1 / _scale, bw: 200, align: 0);
     setState(() {
       _panel = null;
       _items.add(it);
@@ -2188,6 +2202,46 @@ class _DrawPageState extends State<DrawPage> {
     final bottom = (it.c.dy + it.base.height / 2 * it.s) * _scale + base.dy;
     final limit = _size.height - kb - 210;
     _pan = Offset(base.dx, base.dy + math.min(0.0, limit - bottom));
+  }
+
+  /// 글상자 자리에서 바로 쓰는 칸 (돌림·크기 그대로)
+  Widget _inPlace() {
+    final it = _editing!;
+    final b = it.base;
+    final sc = it.c * _scale + _pan;
+    return Positioned(
+      left: sc.dx - b.width / 2,
+      top: sc.dy - b.height / 2,
+      width: b.width,
+      height: b.height,
+      child: Transform.rotate(
+        angle: it.r,
+        child: Transform.scale(
+          scale: it.s * _scale,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: it.pad, vertical: it.pad * 0.8),
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              maxHeight: double.infinity,
+              child: TextField(
+                controller: _tc,
+                focusNode: _tf,
+                maxLines: null,
+                textAlign: it.talign,
+                style: it.style(),
+                cursorColor: const Color(0xFF2F6FDE),
+                cursorWidth: 1.5,
+                onChanged: (v) => setState(() {
+                  it.text = v;
+                  _tick++;
+                }),
+                decoration: const InputDecoration.collapsed(hintText: ''),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _textBar(double kb) {
@@ -2269,34 +2323,9 @@ class _DrawPageState extends State<DrawPage> {
             child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Center(child: sub)),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 8, 0),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(
-              child: TextField(
-                controller: _tc,
-                focusNode: _tf,
-                minLines: 1,
-                maxLines: 3,
-                onChanged: (v) => up(() => it.text = v),
-                style: const TextStyle(fontSize: 15.5, color: _ink, height: 1.35),
-                decoration: InputDecoration(hintText: tr('글을 적어 주세요'), hintStyle: const TextStyle(color: Color(0xFFA4AAB5)), border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 10)),
-              ),
-            ),
-            GestureDetector(
-              onTap: _endEdit,
-              child: Container(
-                width: 38,
-                height: 38,
-                margin: const EdgeInsets.only(bottom: 2),
-                decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, size: 21, color: Color(0xFFFFFFFF)),
-              ),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-          child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+          child: Row(children: [
+            Expanded(child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
               tog(it.bold, Icon(Icons.format_bold_rounded, size: 22, color: tint(it.bold)), () => up(() => it.bold = !it.bold)),
@@ -2323,7 +2352,18 @@ class _DrawPageState extends State<DrawPage> {
                 ),
               ),
             ]),
-          ),
+          )),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: _endEdit,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
+                child: const Icon(Icons.check_rounded, size: 21, color: Color(0xFFFFFFFF)),
+              ),
+            ),
+          ]),
         ),
       ]),
     );
@@ -2349,6 +2389,19 @@ class _DrawPageState extends State<DrawPage> {
   void _dropSel() {
     final it = _sel;
     if (it == null) return;
+    if (identical(_editing, it)) {
+      _tf.unfocus();
+      _editing = null;
+      if (_panSaved != null) _pan = _panSaved!;
+      _panSaved = null;
+      if (_editNew) {
+        setState(() {
+          _items.remove(it);
+          _sel = null;
+        });
+        return;
+      }
+    }
     _push(_snap());
     setState(() {
       _items.remove(it);
@@ -2475,7 +2528,25 @@ class _DrawPageState extends State<DrawPage> {
 
     return [
       knob(it.corner(-1, -1), Icons.close_rounded, onTap: _dropSel),
-      knob(it.corner(1, -1), it.kind == 'text' ? Icons.edit_outlined : Icons.flip_to_front_rounded, onTap: it.kind == 'text' ? () => _editText(it) : _toFront),
+      if (_editing == null) knob(it.corner(1, -1), it.kind == 'text' ? Icons.edit_outlined : Icons.flip_to_front_rounded, onTap: it.kind == 'text' ? () => _editText(it) : _toFront),
+      if (it.kind == 'text')
+        knob(
+          it.corner(1, 0),
+          Icons.swap_horiz_rounded,
+          onStart: (_) {
+            if (_editing == null) _push(_snap());
+          },
+          onUpdate: (d) {
+            // 손가락 자리를 글상자 가로축으로 돌려 재서 폭을 정함 (가운데 기준)
+            final q = _toCanvas(_local(d.globalPosition)) - it.c;
+            final cs = math.cos(-it.r), sn = math.sin(-it.r);
+            final lx = (q.dx * cs - q.dy * sn) / it.s;
+            setState(() {
+              it.bw = math.max(40.0, lx * 2 - it.pad * 2 - 14);
+              _tick++;
+            });
+          },
+        ),
       knob(
         it.corner(1, 1),
         Icons.open_in_full_rounded,
