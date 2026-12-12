@@ -407,7 +407,7 @@ class _NotePageState extends State<NotePage> {
                 ]);
               }),
             ),
-            if (_tool.isNotEmpty && kb == 0) _toolPanel(),
+            if (_tool != '' && _tool != 'list' && kb == 0) _toolPanel(),
             if (_tool == 'list') _listRow(),
             _toolbar(kb),
           ]),
