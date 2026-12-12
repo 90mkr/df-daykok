@@ -1135,9 +1135,9 @@ class _DrawPageState extends State<DrawPage> {
   bool get _phone => _size.width < 600;
 
   Rect _region() {
-    final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 12;
-    final side = _phone ? 0.0 : 12.0; // 휴대폰: 좌우 간격 없이 꽉
-    return Rect.fromLTRB(side, 54, math.max(side + 1, _size.width - side), math.max(55, _size.height - b));
+    final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 4;
+    // 대표님 12-12: 좁고 답답하지 않게 — 위는 막대 바로 아래부터(장 표시는 종이 위에 뜸), 아래는 펜 꽂이 바로 위까지, 좌우 간격 없음
+    return Rect.fromLTRB(0, 0, _size.width, math.max(1, _size.height - b));
   }
 
   void _fitPage() {
