@@ -859,4 +859,9 @@ const _en = <String, String>{
   '올가미': "Lasso",
   '도형 바로잡기': "Shape snap",
   '선·동그라미·네모를 그린 뒤 펜을 잠깐 멈추고 있으면 반듯하게 바뀌어요.': "Draw a line, circle or box and hold still for a moment to straighten it.",
+  '이 장을 통째로 지울까요?': "Delete this whole page?",
+  '장 지우기': "Delete page",
+  '앞 장': "Previous page",
+  '다음 장': "Next page",
+  '새 장': "New page",
 };

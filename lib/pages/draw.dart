@@ -561,6 +561,16 @@ class _ItemsPainter extends CustomPainter {
   bool shouldRepaint(_ItemsPainter o) => true;
 }
 
+class _Page {
+  final List<_Stroke> s;
+  final List<_Item> i;
+  final List<_Snap> undo;
+  final List<_Snap> redo;
+  _Page(this.s, this.i, this.undo, this.redo);
+  _Page.empty() : this([], [], [], []);
+  bool get empty => s.isEmpty && i.isEmpty;
+}
+
 class _Snap {
   final List<_Stroke> s;
   final List<_Item> i;
@@ -623,6 +633,9 @@ class DrawPage extends StatefulWidget {
 class _DrawPageState extends State<DrawPage> {
   final _strokes = <_Stroke>[];
   final _items = <_Item>[]; // 글상자·사진
+  final _pages = <_Page>[_Page.empty()]; // 여러 장 — 지금 장은 _strokes·_items 에 펼쳐 두고 넘길 때 담아 둠
+  int _pi = 0;
+  bool _dirty = false;
   _Item? _sel; // 고른 글상자·사진
   final _undo = <_Snap>[];
   final _redo = <_Snap>[];
@@ -772,23 +785,20 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   // ── 다시 고칠 자료 ──
-  Uint8List _toData() {
-    String n(double v) => v.toStringAsFixed(1);
-    return Uint8List.fromList(utf8.encode(jsonEncode({
-      'v': 1,
-      'paper': _paper,
-      'pc': _paperC.toARGB32(),
-      's': [
-        for (final s in _strokes)
+  static String _n(double v) => v.toStringAsFixed(1);
+
+  List<Map<String, Object?>> _encS(List<_Stroke> ss) => [
+        for (final s in ss)
           {
             'k': s.pen?.index ?? -1,
             'c': s.c.toARGB32(),
             'w': s.w,
-            'p': [for (final t in s.pts) ...[n(t.o.dx), n(t.o.dy), t.p.toStringAsFixed(2)]].join(','),
+            'p': [for (final t in s.pts) ...[_n(t.o.dx), _n(t.o.dy), t.p.toStringAsFixed(2)]].join(','),
           }
-      ],
-      'i': [
-        for (final it in _items)
+      ];
+
+  List<Map<String, Object?>> _encI(List<_Item> its) => [
+        for (final it in its)
           {
             'k': it.kind,
             'x': it.c.dx,
@@ -798,6 +808,54 @@ class _DrawPageState extends State<DrawPage> {
             if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32()},
             if (it.kind == 'photo') 'img': it.b64,
           }
+      ];
+
+  List<_Stroke> _decS(List? l) {
+    final out = <_Stroke>[];
+    for (final m in (l ?? const [])) {
+      final k = (m['k'] as num).toInt();
+      final s = _Stroke(k < 0 || k >= Pen.values.length ? null : Pen.values[k], Color(m['c'] as int), (m['w'] as num).toDouble());
+      final v = (m['p'] as String).split(',').map(double.parse).toList();
+      for (var i = 0; i + 2 < v.length; i += 3) {
+        s.add(_Pt(Offset(v[i], v[i + 1]), v[i + 2]));
+      }
+      if (s.pts.isNotEmpty) out.add(s);
+    }
+    return out;
+  }
+
+  List<_Item> _decI(List? l) {
+    final out = <_Item>[];
+    for (final m in (l ?? const [])) {
+      final it = _Item(m['k'] as String, Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble()), s: (m['s'] as num).toDouble(), r: (m['r'] as num).toDouble());
+      if (it.kind == 'text') {
+        it.text = m['t'] as String? ?? '';
+        if (m['c'] is int) it.color = Color(m['c'] as int);
+        if (m['fs'] is num) it.fs = (m['fs'] as num).toDouble();
+        if (m['b'] is int) it.box = m['b'] as int;
+        if (m['bc'] is int) it.boxC = Color(m['bc'] as int);
+      } else {
+        it.b64 = m['img'] as String?;
+        if (it.b64 != null) {
+          ui.instantiateImageCodec(base64Decode(it.b64!)).then((cd) => cd.getNextFrame()).then((f) {
+            it.img = f.image;
+            if (mounted) setState(() => _tick++);
+          });
+        }
+      }
+      out.add(it);
+    }
+    return out;
+  }
+
+  Uint8List _toData() {
+    _stash();
+    return Uint8List.fromList(utf8.encode(jsonEncode({
+      'v': 2,
+      'paper': _paper,
+      'pc': _paperC.toARGB32(),
+      'pages': [
+        for (final pg in _pages) {'s': _encS(pg.s), 'i': _encI(pg.i)}
       ],
     })));
   }
@@ -807,36 +865,126 @@ class _DrawPageState extends State<DrawPage> {
       if (_papers.contains(j['paper'])) _paper = j['paper'] as String;
       if (j['pc'] is int) _paperC = Color(j['pc'] as int);
       _keepPaper = true;
-      for (final m in (j['s'] as List? ?? const [])) {
-        final k = (m['k'] as num).toInt();
-        final s = _Stroke(k < 0 || k >= Pen.values.length ? null : Pen.values[k], Color(m['c'] as int), (m['w'] as num).toDouble());
-        final v = (m['p'] as String).split(',').map(double.parse).toList();
-        for (var i = 0; i + 2 < v.length; i += 3) {
-          s.add(_Pt(Offset(v[i], v[i + 1]), v[i + 2]));
+      final ps = j['pages'];
+      _pages.clear();
+      if (ps is List && ps.isNotEmpty) {
+        for (final m in ps) {
+          _pages.add(_Page(_decS(m['s'] as List?), _decI(m['i'] as List?), [], []));
         }
-        if (s.pts.isNotEmpty) _strokes.add(s);
+      } else {
+        _pages.add(_Page(_decS(j['s'] as List?), _decI(j['i'] as List?), [], []));
       }
-      for (final m in (j['i'] as List? ?? const [])) {
-        final it = _Item(m['k'] as String, Offset((m['x'] as num).toDouble(), (m['y'] as num).toDouble()), s: (m['s'] as num).toDouble(), r: (m['r'] as num).toDouble());
-        if (it.kind == 'text') {
-          it.text = m['t'] as String? ?? '';
-          if (m['c'] is int) it.color = Color(m['c'] as int);
-          if (m['fs'] is num) it.fs = (m['fs'] as num).toDouble();
-          if (m['b'] is int) it.box = m['b'] as int;
-          if (m['bc'] is int) it.boxC = Color(m['bc'] as int);
-        } else {
-          it.b64 = m['img'] as String?;
-          if (it.b64 != null) {
-            ui.instantiateImageCodec(base64Decode(it.b64!)).then((cd) => cd.getNextFrame()).then((f) {
-              it.img = f.image;
-              if (mounted) setState(() => _tick++);
-            });
-          }
-        }
-        _items.add(it);
-      }
-      _ver++;
-    } catch (_) {}
+      _pi = 0;
+      _unstash();
+    } catch (_) {
+      if (_pages.isEmpty) _pages.add(_Page.empty());
+    }
+  }
+
+  // ── 여러 장 ──
+  /// 지금 장을 목록에 담아 둠
+  void _stash() {
+    _pages[_pi] = _Page(List.of(_strokes), List.of(_items), List.of(_undo), List.of(_redo));
+  }
+
+  /// 목록의 _pi 장을 펼침
+  void _unstash() {
+    final pg = _pages[_pi];
+    _strokes
+      ..clear()
+      ..addAll(pg.s);
+    _items
+      ..clear()
+      ..addAll(pg.i);
+    _undo
+      ..clear()
+      ..addAll(pg.undo);
+    _redo
+      ..clear()
+      ..addAll(pg.redo);
+    _sel = null;
+    _lsel.clear();
+    _lbox = null;
+    _scale = 1;
+    _pan = Offset.zero;
+    _ver++;
+  }
+
+  void _goPage(int i) {
+    if (i < 0 || i >= _pages.length || i == _pi) return;
+    _lClear();
+    _stash();
+    setState(() {
+      _pi = i;
+      _unstash();
+    });
+  }
+
+  void _addPage() {
+    _lClear();
+    _stash();
+    setState(() {
+      _pages.insert(_pi + 1, _Page.empty());
+      _pi++;
+      _unstash();
+      _dirty = true;
+    });
+  }
+
+  Future<void> _delPage() async {
+    if (_pages.length < 2) {
+      await _clearAll();
+      return;
+    }
+    final emptyNow = _strokes.isEmpty && _items.isEmpty;
+    if (!emptyNow && !await confirm(context, tr('이 장을 통째로 지울까요?'), yes: tr('장 지우기'))) return;
+    setState(() {
+      _pages.removeAt(_pi);
+      _pi = math.max(0, _pi - 1);
+      _unstash();
+      _dirty = true;
+    });
+  }
+
+  Widget _pagePill() {
+    final n = _pages.length;
+    final last = _pi == n - 1;
+    Widget btn(IconData i, VoidCallback? on, String tip) => Tooltip(
+          message: tip,
+          child: GestureDetector(
+            onTap: on,
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox(width: 34, height: 32, child: Icon(i, size: 19, color: on == null ? const Color(0x401B2437) : _ink)),
+          ),
+        );
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _rule, width: 1),
+        boxShadow: const [BoxShadow(color: Color(0x121B2437), blurRadius: 10)],
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        btn(Icons.chevron_left_rounded, _pi > 0 ? () => _goPage(_pi - 1) : null, tr('앞 장')),
+        GestureDetector(
+          onLongPress: _delPage,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${_pi + 1}', style: const TextStyle(fontWeight: FontWeight.w700, color: _ink)),
+                TextSpan(text: '  /  $n', style: const TextStyle(fontWeight: FontWeight.w300, color: _sub)),
+              ]),
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+        ),
+        last ? btn(Icons.add_rounded, _addPage, tr('새 장')) : btn(Icons.chevron_right_rounded, () => _goPage(_pi + 1), tr('다음 장')),
+      ]),
+    );
   }
 
   // ── 되돌리기 ──
@@ -858,6 +1006,7 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   void _push(_Snap snap) {
+    _dirty = true;
     _undo.add(snap);
     if (_undo.length > 100) _undo.removeAt(0);
     _redo.clear();
@@ -885,7 +1034,13 @@ class _DrawPageState extends State<DrawPage> {
     setState(() => _ver++);
   }
 
-  bool get _empty => _strokes.isEmpty && _items.isEmpty;
+  bool get _empty {
+    if (_strokes.isNotEmpty || _items.isNotEmpty) return false;
+    for (var i = 0; i < _pages.length; i++) {
+      if (i != _pi && !_pages[i].empty) return false;
+    }
+    return true;
+  }
 
   // ── 좌표 ──
   Offset _toCanvas(Offset p) => (p - _pan) / _scale;
@@ -1259,25 +1414,34 @@ class _DrawPageState extends State<DrawPage> {
       final rec = ui.PictureRecorder();
       final c = Canvas(rec);
       c.scale(k);
+      // 보여 줄 그림은 첫 장 (여러 장이면 오른쪽 아래에 장 수) — 전체는 다시 열면 넘겨 봄
+      final data = _toData();
+      final first = _pages.first;
       _paintPaper(c, _size, _paper, _paperC, 1);
-      for (final it in _items) {
+      for (final it in first.i) {
         _paintItem(c, it);
       }
       c.saveLayer(Offset.zero & _size, Paint());
-      for (final s in _strokes) {
+      for (final s in first.s) {
         _paintStroke(c, s);
       }
       c.restore();
+      if (_pages.length > 1) {
+        final tp = TextPainter(text: TextSpan(text: '1 / ${_pages.length}', style: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))), textDirection: TextDirection.ltr)..layout();
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(_size.width - tp.width - 40, _size.height - 46, tp.width + 24, 30), const Radius.circular(15));
+        c.drawRRect(r, Paint()..color = const Color(0xD91B2437));
+        tp.paint(c, Offset(r.left + 12, r.top + (30 - tp.height) / 2));
+      }
       final img = await rec.endRecording().toImage((_size.width * k).round(), (_size.height * k).round());
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
-      if (bd != null) out = DrawOut(bd.buffer.asUint8List(), _toData());
+      if (bd != null) out = DrawOut(bd.buffer.asUint8List(), data);
     } catch (_) {}
     if (!mounted) return;
     Navigator.pop(context, out);
   }
 
   Future<void> _close() async {
-    if (_empty || _undo.isEmpty) {
+    if (_empty || !_dirty) {
       Navigator.pop(context);
       return;
     }
@@ -1349,6 +1513,13 @@ class _DrawPageState extends State<DrawPage> {
     final t = _Item('text', Offset(w * 0.62, 470), r: -0.08, text: '오늘 할 일\n천천히, 하나씩', fs: 20, box: 2);
     _items.add(t);
     if (widget.demo == 'sel') _sel = t;
+    if (widget.demo == 'pages') {
+      _stash();
+      _pages.add(_Page.empty());
+      _pages.add(_Page.empty());
+      _pi = 1;
+      _unstash();
+    }
     if (widget.demo == 'lasso') {
       _lasso = true;
       _lassoPick([const Offset(10, 70), Offset(w * 0.6, 70), Offset(w * 0.6, 240), const Offset(10, 240)]);
@@ -1437,9 +1608,10 @@ class _DrawPageState extends State<DrawPage> {
                       ]),
                     ),
                   ),
+                Positioned(top: 10, left: 0, right: 0, child: Center(child: _pagePill())),
                 if (_scale > 1.01)
                   Positioned(
-                    top: 10,
+                    top: 52,
                     left: 0,
                     right: 0,
                     child: Center(
