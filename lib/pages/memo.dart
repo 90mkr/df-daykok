@@ -193,7 +193,7 @@ class MemoPage extends StatelessWidget {
             ],
           )),
             Positioned(
-              left: kPad,
+              right: kPadR,
               bottom: 18,
               child: GestureDetector(
                 onTap: () => openNote(context, store.addMemo('')),

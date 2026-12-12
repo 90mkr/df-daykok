@@ -127,6 +127,18 @@ class _NotePageState extends State<NotePage> {
   }
 
   // ── 저장 ──
+  /// 적은 날짜·시각 바꾸기 (달력 → 시각)
+  Future<void> _editTime() async {
+    final t = m.time;
+    final d = await showDatePicker(context: context, initialDate: t, firstDate: DateTime(2000), lastDate: DateTime(2100), helpText: tr('날짜 바꾸기'));
+    if (d == null || !mounted) return;
+    final h = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(t), helpText: tr('시각 바꾸기'));
+    if (!mounted) return;
+    final n = DateTime(d.year, d.month, d.day, h?.hour ?? t.hour, h?.minute ?? t.minute);
+    setState(() => m.at = n.millisecondsSinceEpoch);
+    _save();
+  }
+
   bool get _blank => _title.text.trim().isEmpty && _body.text.trim().isEmpty && m.atts.isEmpty && _stks.isEmpty;
 
   void _save() {
@@ -622,7 +634,19 @@ class _NotePageState extends State<NotePage> {
                         child: Stack(clipBehavior: Clip.none, children: [
                         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            Text('${dayLabel(m.time, now)} ${hm(m.time)}', style: TextStyle(fontSize: 13, color: kSub, fontWeight: FontWeight.w400)),
+                            // 날짜·시각 — 연필을 누르면 바꿈 (대표님 12-13)
+                            GestureDetector(
+                              onTap: _editTime,
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Text('${dayLabel(m.time, now)} ${m.time.month}.${m.time.day} ${hm(m.time)}', style: TextStyle(fontSize: 13, color: kSub, fontWeight: FontWeight.w400)),
+                                  const SizedBox(width: 5),
+                                  Icon(Icons.edit_outlined, size: 14, color: kSub),
+                                ]),
+                              ),
+                            ),
                             const Spacer(),
                             if (m.pin) Icon(Icons.push_pin, size: 16, color: kBlue),
                           ]),
