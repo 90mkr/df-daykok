@@ -791,6 +791,8 @@ class _DrawPageState extends State<DrawPage> {
 
   @override
   void dispose() {
+    _tc.dispose();
+    _tf.dispose();
     _hold?.cancel();
     _shapeT?.cancel();
     _pic?.dispose();
@@ -1203,6 +1205,11 @@ class _DrawPageState extends State<DrawPage> {
 
   // ── 긋기 ──
   void _down(PointerDownEvent e) {
+    if (_editing != null) {
+      _endEdit();
+      _swallow.add(e.pointer);
+      return;
+    }
     if (_panel != null) {
       setState(() => _panel = null);
       _swallow.add(e.pointer);
@@ -1609,7 +1616,12 @@ class _DrawPageState extends State<DrawPage> {
     final t = _Item('text', Offset(w * 0.62, 470), r: -0.08, text: '오늘 할 일\n천천히, 하나씩', fs: 20, box: 2);
     _items.add(t);
     if (widget.demo == 'sel') _sel = t;
-    if (widget.demo == 'text') WidgetsBinding.instance.addPostFrameCallback((_) => _editText(t));
+    if (widget.demo == 'text') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _editText(t);
+        setState(() => _bar = 'font');
+      });
+    }
     if (widget.demo == 'pages') {
       _stash();
       _pages.add(_Page.empty());
@@ -1632,6 +1644,10 @@ class _DrawPageState extends State<DrawPage> {
       canPop: false,
       onPopInvokedWithResult: (did, _) {
         if (did) return;
+        if (_editing != null) {
+          _endEdit();
+          return;
+        }
         if (_panel != null) {
           setState(() => _panel = null);
           return;
@@ -1639,6 +1655,7 @@ class _DrawPageState extends State<DrawPage> {
         _close();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: _desk,
         body: Column(children: [
           // 위 막대
@@ -1680,6 +1697,8 @@ class _DrawPageState extends State<DrawPage> {
                 _fitPage();
                 _needFit = false;
               }
+              final kb = MediaQuery.viewInsetsOf(context).bottom;
+              if (_editing != null) _liftForEdit(kb);
               if (widget.demo != null && !_demoDone) WidgetsBinding.instance.addPostFrameCallback((_) => _demo());
               return Stack(key: _stackKey, children: [
                 Positioned.fill(child: CustomPaint(painter: _PaperPainter(_paper, _paperC, _scale, _pan, page: true))),
@@ -1694,7 +1713,7 @@ class _DrawPageState extends State<DrawPage> {
                     child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(_committed(), _live, _scale, _pan, _ring, _eraseW / 2, _tick, lsel: _lsel, lbox: _lbox, loff: _loff, lk: _lk, lasso: _lpath), size: Size.infinite)),
                   ),
                 ),
-                ..._handles(),
+                if (_editing == null) ..._handles(),
                 if (_empty && _live == null)
                   IgnorePointer(
                     child: Align(
@@ -1743,8 +1762,15 @@ class _DrawPageState extends State<DrawPage> {
                   left: 12,
                   right: 12,
                   bottom: 14 + pad.bottom,
-                  child: Center(child: _dock()),
+                  child: Center(child: _editing == null ? _dock() : const SizedBox.shrink()),
                 ),
+                if (_editing != null)
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    bottom: math.max(kb, pad.bottom) + 10,
+                    child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: _textBar(kb))),
+                  ),
               ]);
             }),
           ),
@@ -2092,37 +2118,211 @@ class _DrawPageState extends State<DrawPage> {
   // ── 글상자 · 사진 넣기 ──
   Offset get _spot => _toCanvas(_region().center).translate(0, -40);
 
-  Future<void> _addText() async {
-    setState(() => _panel = null);
+  // ── 글상자: 종이 위에서 바로 쓰기 (대표님 12-12 — 창이 종이를 가리지 않게, 꾸미기 줄은 펜 꽂이 자리에) ──
+  _Item? _editing;
+  bool _editNew = false;
+  _Snap? _editBefore;
+  String _editOld = '';
+  Offset? _panSaved;
+  String _bar = ''; // 펼친 줄: color · font · size · box · align
+  final _tc = TextEditingController();
+  final _tf = FocusNode();
+
+  void _addText() {
+    final before = _snap();
     final it = _Item('text', _spot, s: 1 / _scale);
-    if (!await _textSheet(it, isNew: true)) return;
-    _push(_snap());
     setState(() {
+      _panel = null;
       _items.add(it);
+    });
+    _beginEdit(it, isNew: true, before: before);
+  }
+
+  void _editText(_Item it) => _beginEdit(it);
+
+  void _beginEdit(_Item it, {bool isNew = false, _Snap? before}) {
+    if (_editing != null) _endEdit();
+    _editBefore = before ?? _snap();
+    _editOld = '${it.text}|${it.color.toARGB32()}|${it.fs}|${it.font}|${it.bold}${it.italic}${it.under}|${it.align}|${it.box}|${it.boxC.toARGB32()}';
+    _tc.text = it.text;
+    setState(() {
+      _editing = it;
+      _editNew = isNew;
       _sel = it;
+      _panel = null;
+      _bar = '';
+      _panSaved = _pan;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tf.requestFocus());
+  }
+
+  void _endEdit() {
+    final it = _editing;
+    if (it == null) return;
+    _tf.unfocus();
+    final now = '${it.text}|${it.color.toARGB32()}|${it.fs}|${it.font}|${it.bold}${it.italic}${it.under}|${it.align}|${it.box}|${it.boxC.toARGB32()}';
+    setState(() {
+      if (it.text.trim().isEmpty) {
+        _items.remove(it);
+        _sel = null;
+        if (!_editNew) _push(_editBefore!);
+      } else if (_editNew || now != _editOld) {
+        _push(_editBefore!);
+      }
+      _editing = null;
+      if (_panSaved != null) _pan = _panSaved!;
+      _panSaved = null;
+      _bar = '';
+      _ver++;
     });
   }
 
-  Future<void> _editText(_Item it) async {
-    final before = _snap();
-    final old = it.copy();
-    if (!await _textSheet(it)) {
-      setState(() {
-        it.text = old.text;
-        it.color = old.color;
-        it.fs = old.fs;
-        it.box = old.box;
-        it.boxC = old.boxC;
-        it.font = old.font;
-        it.bold = old.bold;
-        it.italic = old.italic;
-        it.under = old.under;
-        it.align = old.align;
-      });
-      return;
+  /// 글을 쓰는 동안 글상자가 자판·꾸미기 줄에 가리지 않게 종이를 살짝 올림
+  void _liftForEdit(double kb) {
+    final it = _editing, base = _panSaved;
+    if (it == null || base == null) return;
+    final bottom = (it.c.dy + it.base.height / 2 * it.s) * _scale + base.dy;
+    final limit = _size.height - kb - 210;
+    _pan = Offset(base.dx, base.dy + math.min(0.0, limit - bottom));
+  }
+
+  Widget _textBar(double kb) {
+    final it = _editing!;
+    Widget tog(bool on, Widget child, VoidCallback onTap) => GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: on ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(9)),
+            child: child,
+          ),
+        );
+    Color tint(bool on) => on ? const Color(0xFF2F6FDE) : _ink;
+    void up(VoidCallback f) => setState(() {
+          f();
+          _tick++;
+        });
+    void bar(String b) => setState(() => _bar = _bar == b ? '' : b);
+
+    Widget? sub;
+    switch (_bar) {
+      case 'color':
+        sub = Row(children: [for (final v in _inks.take(17)) Padding(padding: const EdgeInsets.only(right: 6), child: _Swatch(Color(v), 30, it.color.toARGB32() == v, () => up(() => it.color = Color(v))))]);
+      case 'font':
+        sub = Row(children: [
+          for (final f in kPens)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: GestureDetector(
+                onTap: () => up(() => it.font = f.$1),
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: it.font == f.$1 ? const Color(0x1A2F6FDE) : _surface, borderRadius: BorderRadius.circular(9), border: Border.all(color: it.font == f.$1 ? const Color(0xFF2F6FDE) : const Color(0x261B2437), width: 1)),
+                  child: Text(tr(f.$2), style: TextStyle(fontFamily: f.$3 ?? 'Pretendard', fontSize: 14 * f.$4, color: _ink)),
+                ),
+              ),
+            ),
+        ]);
+      case 'size':
+        sub = Row(children: [
+          for (final z in const [14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 32.0, 40.0, 48.0])
+            tog(it.fs.round() == z.round(), Text('${z.round()}', style: TextStyle(fontSize: 14, color: tint(it.fs.round() == z.round()), fontWeight: it.fs.round() == z.round() ? FontWeight.w700 : FontWeight.w400)), () => up(() => it.fs = z)),
+        ]);
+      case 'box':
+        sub = Row(children: [
+          tog(it.box == 0, Icon(Icons.format_color_reset_outlined, size: 20, color: tint(it.box == 0)), () => up(() => it.box = 0)),
+          tog(it.box == 1, Icon(Icons.crop_din_rounded, size: 21, color: tint(it.box == 1)), () => up(() => it.box = 1)),
+          Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 6), color: _rule),
+          for (final v in const [0xFFFFF1B8, 0xFFFFDCE3, 0xFFDCEBFF, 0xFFDDF5E4, 0xFFEDE3FF, 0xFFFFE6CC, 0xFFF1F2F5])
+            Padding(padding: const EdgeInsets.only(right: 6), child: _Swatch(Color(v), 30, it.box == 2 && it.boxC.toARGB32() == v, () => up(() {
+                  it.box = 2;
+                  it.boxC = Color(v);
+                }))),
+        ]);
+      case 'align':
+        sub = Row(children: [
+          for (final a in const [0, 1, 2]) tog(it.align == a, Icon(const [Icons.format_align_left_rounded, Icons.format_align_center_rounded, Icons.format_align_right_rounded][a], size: 21, color: tint(it.align == a)), () => up(() => it.align = a)),
+        ]);
     }
-    _push(before);
-    setState(() => _tick++);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _rule, width: 1),
+        boxShadow: const [BoxShadow(color: Color(0x1A1B2437), blurRadius: 20)],
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (sub != null)
+          Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _rule, width: 1))),
+            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Center(child: sub)),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 8, 0),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: TextField(
+                controller: _tc,
+                focusNode: _tf,
+                minLines: 1,
+                maxLines: 3,
+                onChanged: (v) => up(() => it.text = v),
+                style: const TextStyle(fontSize: 15.5, color: _ink, height: 1.35),
+                decoration: InputDecoration(hintText: tr('글을 적어 주세요'), hintStyle: const TextStyle(color: Color(0xFFA4AAB5)), border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 10)),
+              ),
+            ),
+            GestureDetector(
+              onTap: _endEdit,
+              child: Container(
+                width: 38,
+                height: 38,
+                margin: const EdgeInsets.only(bottom: 2),
+                decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
+                child: const Icon(Icons.check_rounded, size: 21, color: Color(0xFFFFFFFF)),
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              tog(it.bold, Icon(Icons.format_bold_rounded, size: 22, color: tint(it.bold)), () => up(() => it.bold = !it.bold)),
+              tog(it.italic, Icon(Icons.format_italic_rounded, size: 22, color: tint(it.italic)), () => up(() => it.italic = !it.italic)),
+              tog(it.under, Icon(Icons.format_underlined_rounded, size: 22, color: tint(it.under)), () => up(() => it.under = !it.under)),
+              tog(_bar == 'color', Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('A', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: tint(_bar == 'color'), height: 1)),
+                Container(width: 18, height: 3, margin: const EdgeInsets.only(top: 2), color: it.color),
+              ]), () => bar('color')),
+              tog(_bar == 'font', Text('F', style: TextStyle(fontSize: 18, color: tint(_bar == 'font'))), () => bar('font')),
+              tog(_bar == 'box', Icon(Icons.text_fields_rounded, size: 21, color: tint(_bar == 'box')), () => bar('box')),
+              tog(_bar == 'align', Icon(const [Icons.format_align_left_rounded, Icons.format_align_center_rounded, Icons.format_align_right_rounded][it.align.clamp(0, 2)], size: 21, color: tint(_bar == 'align')), () => bar('align')),
+              GestureDetector(
+                onTap: () => bar('size'),
+                child: Container(
+                  height: 34,
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: _bar == 'size' ? const Color(0x1A2F6FDE) : const Color(0x0D1B2437), borderRadius: BorderRadius.circular(17)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('${it.fs.round()}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: tint(_bar == 'size'))),
+                    Icon(_bar == 'size' ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, size: 20, color: tint(_bar == 'size')),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 
   Future<void> _addPhoto() async {
@@ -2166,166 +2366,6 @@ class _DrawPageState extends State<DrawPage> {
   Offset _local(Offset global) {
     final box = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     return box?.globalToLocal(global) ?? global;
-  }
-
-  /// 글상자 쓰기 창 (확인 = true). 고르는 동안 종이에도 바로 보인다
-  Future<bool> _textSheet(_Item it, {bool isNew = false}) async {
-    final ctl = TextEditingController(text: it.text);
-    final ok = await openSheet<bool>(
-      context,
-      StatefulBuilder(builder: (c, set) {
-        void up(VoidCallback f) {
-          f();
-          set(() {});
-          setState(() => _tick++);
-        }
-
-        Widget tog(bool on, IconData ic, VoidCallback onTap) => GestureDetector(
-              onTap: onTap,
-              child: Container(
-                width: 38,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: on ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(8)),
-                child: Icon(ic, size: 21, color: on ? const Color(0xFF2F6FDE) : _ink),
-              ),
-            );
-
-        Widget boxOpt(int v, String name) {
-          final on = it.box == v;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => up(() => it.box = v),
-              child: Container(
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: v == 2 ? it.boxC : _surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: on ? _ink : const Color(0x261B2437), width: 1),
-                ),
-                child: Text(name, style: TextStyle(fontSize: 12.5, color: _ink, fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
-              ),
-            ),
-          );
-        }
-
-        return SheetBody(title: tr('글상자'), children: [
-          TextField(
-            controller: ctl,
-            autofocus: isNew,
-            minLines: 2,
-            maxLines: 5,
-            onChanged: (v) => up(() => it.text = v),
-            style: TextStyle(fontSize: 15.5, color: kInk, height: 1.4),
-            decoration: InputDecoration(
-              hintText: tr('글을 적어 주세요'),
-              hintStyle: TextStyle(color: kMute),
-              filled: true,
-              fillColor: kField,
-              contentPadding: const EdgeInsets.all(12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLine)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLine)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: kLineDark)),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(tr('글자색'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final v in _inks.take(17)) Padding(padding: const EdgeInsets.only(right: 6), child: _Swatch(Color(v), 30, it.color.toARGB32() == v, () => up(() => it.color = Color(v)))),
-            ]),
-          ),
-          const SizedBox(height: 10),
-          // 굵게 · 기울임 · 밑줄 · 줄 맞춤
-          Row(children: [
-            for (final (on, ic, f) in [
-              (it.bold, Icons.format_bold_rounded, () => it.bold = !it.bold),
-              (it.italic, Icons.format_italic_rounded, () => it.italic = !it.italic),
-              (it.under, Icons.format_underlined_rounded, () => it.under = !it.under),
-            ])
-              Padding(padding: const EdgeInsets.only(right: 6), child: tog(on, ic, () => up(f))),
-            const SizedBox(width: 6),
-            for (final a in const [0, 1, 2])
-              Padding(padding: const EdgeInsets.only(right: 6), child: tog(it.align == a, const [Icons.format_align_left_rounded, Icons.format_align_center_rounded, Icons.format_align_right_rounded][a], () => up(() => it.align = a))),
-          ]),
-          const SizedBox(height: 12),
-          Text(tr('글꼴'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final f in kPens)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: GestureDetector(
-                    onTap: () => up(() => it.font = f.$1),
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: it.font == f.$1 ? const Color(0x1A2F6FDE) : _surface, borderRadius: BorderRadius.circular(9), border: Border.all(color: it.font == f.$1 ? const Color(0xFF2F6FDE) : const Color(0x261B2437), width: 1)),
-                      child: Text(tr(f.$2), style: TextStyle(fontFamily: f.$3 ?? 'Pretendard', fontSize: 14 * f.$4, color: _ink)),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('크기'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final z in const [14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 32.0, 40.0, 48.0])
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: GestureDetector(
-                    onTap: () => up(() => it.fs = z),
-                    child: Container(
-                      width: 40,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: it.fs.round() == z.round() ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(8)),
-                      child: Text('${z.round()}', style: TextStyle(fontSize: 14, color: it.fs.round() == z.round() ? const Color(0xFF2F6FDE) : _ink, fontWeight: it.fs.round() == z.round() ? FontWeight.w700 : FontWeight.w400)),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 10),
-          Text(tr('상자'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          Row(children: [
-            boxOpt(0, tr('없음')),
-            const SizedBox(width: 8),
-            boxOpt(1, tr('테두리')),
-            const SizedBox(width: 8),
-            boxOpt(2, tr('바탕색')),
-          ]),
-          if (it.box == 2) ...[
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final v in const [0xFFFFF1B8, 0xFFFFDCE3, 0xFFDCEBFF, 0xFFDDF5E4, 0xFFEDE3FF, 0xFFFFE6CC, 0xFFF1F2F5]) _Swatch(Color(v), 28, it.boxC.toARGB32() == v, () => up(() => it.boxC = Color(v))),
-            ]),
-          ],
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: TextButton(
-              onPressed: () => Navigator.pop(c, true),
-              style: TextButton.styleFrom(backgroundColor: _ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-              child: Text(tr('확인'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))),
-            ),
-          ),
-        ]);
-      }),
-    );
-    ctl.dispose();
-    return ok == true && it.text.trim().isNotEmpty;
   }
 
   Widget _addPanel() {
