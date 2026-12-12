@@ -253,6 +253,18 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         Memo(id: 'm6', text: '주차 B2 – 34번 기둥', at: t - 95000000, pin: true),
       ]);
     }
+    // 화면 확인용: ?demo=tododay (할 일 날짜 묻기 창) · todos (날짜 있는 할 일 예시)
+    if (q['demo'] == 'todos' || q['demo'] == 'tododay') {
+      final n = DateTime.now();
+      store.todos.addAll([
+        Todo(id: 't1', text: '견적서 보내기', at: 1, day: ymd(n)),
+        Todo(id: 't2', text: '세금계산서 발행', at: 2, day: ymd(n.add(const Duration(days: 1)))),
+        Todo(id: 't3', text: '사진 고르기', at: 3, day: ymd(n.add(const Duration(days: 5)))),
+        Todo(id: 't4', text: '회의 자료 정리', at: 4, day: ymd(n.subtract(const Duration(days: 1)))),
+        Todo(id: 't5', text: '책장 정리', at: 5),
+      ]);
+      if (q['demo'] == 'tododay') WidgetsBinding.instance.addPostFrameCallback((_) => pickTodoDay(context, '거래처에 전화하기'));
+    }
     if (q['voice'] == '1') store.setVoice(on: true, brief: true);
     if (q['demo'] == 'voice') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, SheetBody(title: tr('음성 안내'), children: const [VoiceSettings()])));
     if (q['demo'] == 'split') WidgetsBinding.instance.addPostFrameCallback((_) => openSheet(context, const SplitSheet(text: '12월.일정표에 넣으시요.\n15일.아침.7시반에 출발.\nㅡ1시도착(일광신도시)\n유치원샘들만남.\n16일.이성자.나부경.선유림\n만남.(차검사감)\n17일.연수네부부.점심.\n18일.회장님.박부위원장님.\n미희언니.오빠만나.\n진하해수욕장.횟집\n저녁\n밤늦게ㅡ올라옴.')));

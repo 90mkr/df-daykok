@@ -29,6 +29,9 @@ def shot(b, name, W, H, q, wait=8, after=None, locale="ko-KR", tz="Asia/Seoul"):
 with sync_playwright() as p:
     b = p.chromium.launch()
     # 아래 막대 + 옆 메뉴 — 대표님 12-13 (오른쪽 색인 탭을 버림)
+    shot(b, "phone_t_할일날짜", 390, 844, "all=1&tab=todo&demo=todos")
+    shot(b, "phone_t_날짜묻기", 390, 844, "all=1&tab=todo&demo=tododay")
+    shot(b, "phone_t_달력할일", 390, 844, "all=1&tab=cal&demo=todos")
     shot(b, "phone_m_메모목록", 390, 844, "all=1&tab=memo&demo=memos")
     shot(b, "w340_m_메모목록", 340, 720, "all=1&tab=memo&demo=memos")
     shot(b, "phone_b_기본", 390, 844, "")

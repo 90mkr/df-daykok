@@ -258,7 +258,8 @@ class QuickInput extends StatefulWidget {
   final Widget? extra; // 보내기 단추 왼쪽 (예: 시간 고르기)
   final bool voice; // 말로 적기 단추
   final bool bare; // 테두리 없이 (그림자만) — 메모 화면 (대표님 12-13)
-  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra, this.voice = true, this.bare = false});
+  final Future<bool> Function(String)? onTry; // 있으면 이것을 부르고, true 일 때만 칸을 비움 (할 일: 날짜를 묻고 닫으면 글이 남게)
+  const QuickInput({super.key, required this.hint, required this.onSubmit, this.multi = false, this.extra, this.voice = true, this.bare = false, this.onTry});
   @override
   State<QuickInput> createState() => _QuickInputState();
 }
@@ -314,6 +315,12 @@ class _QuickInputState extends State<QuickInput> {
     if (_hear) {
       Voice.stop();
       _hear = false;
+    }
+    if (widget.onTry != null) {
+      widget.onTry!(t).then((ok) {
+        if (ok && mounted) _c.clear();
+      });
+      return;
     }
     widget.onSubmit(t);
     _c.clear();

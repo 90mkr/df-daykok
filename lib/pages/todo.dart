@@ -20,14 +20,31 @@ class _TodoPageState extends State<TodoPage> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([store, todoPending]),
         builder: (ctx, _) {
-          final open = store.todos.where((t) => !t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
+          // 날짜 있는 일 먼저(가까운 날부터), 날짜 없는 일은 뒤에 적은 순
+          final open = store.todos.where((t) => !t.done).toList()
+            ..sort((a, b) {
+              if (a.day.isNotEmpty && b.day.isNotEmpty) return a.day == b.day ? b.at.compareTo(a.at) : a.day.compareTo(b.day);
+              if (a.day.isNotEmpty) return -1;
+              if (b.day.isNotEmpty) return 1;
+              return b.at.compareTo(a.at);
+            });
           final done = store.todos.where((t) => t.done).toList()..sort((a, b) => b.doneAt.compareTo(a.doneAt));
           return ListView(
             padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
             children: [
               Head(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냈어요') : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),
-              QuickInput(hint: tr('할 일 적기'), onSubmit: (t) => store.addTodo(t)),
+              // 대표님 12-13: 적고 보내면 「언제 할 일인지」 먼저 묻는다 (오늘·내일·날짜 고르기·날짜 없이) → 달력에도 나옴
+              QuickInput(
+                hint: tr('할 일 적기'),
+                onSubmit: (_) {},
+                onTry: (t) async {
+                  final d = await pickTodoDay(context, t);
+                  if (d == null) return false; // 닫으면 적은 글은 칸에 그대로
+                  store.addTodo(t, d);
+                  return true;
+                },
+              ),
               const SizedBox(height: 14),
               if (open.isEmpty && done.isEmpty) Empty(tr('할 일이 없어요.\n위 칸에 적으면 여기에 쌓입니다.')),
               for (final t in open) _TodoRow(t),
@@ -134,8 +151,11 @@ class _TodoRow extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                ka(t.text),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: ka(t.text)),
+                  if (t.day.isNotEmpty) TextSpan(text: '  ${todoDayLabel(t.day)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, decoration: TextDecoration.none, color: !on && t.day.compareTo(ymd(DateTime.now())) < 0 ? kRed : kBlue)),
+                ]),
                 style: TextStyle(
                   fontSize: 15,
                   height: 1.4,
@@ -174,7 +194,27 @@ class _TodoSheetState extends State<TodoSheet> {
     final t = widget.t;
     return SheetBody(title: tr('할 일'), thin: t.done ? tr('끝낸 일') : null, children: [
       Field(controller: _c, minLines: 1, maxLines: 4, hint: tr('할 일')),
-      const SizedBox(height: 18),
+      const SizedBox(height: 6),
+      InkWell(
+        onTap: () async {
+          final d = await pickTodoDay(context, _c.text.trim());
+          if (d == null) return;
+          setState(() => t.day = d);
+          store.changed();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+          child: Row(children: [
+            Icon(Icons.calendar_today_outlined, size: 19, color: kInk),
+            const SizedBox(width: 10),
+            Text(tr('할 날'), style: TextStyle(fontSize: 14.5, color: kInk)),
+            const Spacer(),
+            Text(t.day.isEmpty ? tr('날짜 없음') : todoDayLabel(t.day, full: true), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kBlue)),
+            Icon(Icons.chevron_right_rounded, size: 20, color: kMute),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 12),
       Row(children: [
         InkBtn(tr('지우기'), line: true, color: kRed, onTap: () {
           store.removeTodo(t);
@@ -196,4 +236,72 @@ class _TodoSheetState extends State<TodoSheet> {
       ]),
     ]);
   }
+}
+
+
+/// 할 날 꼬리표: 오늘 · 내일 · 어제 · 12.20 (full 이면 요일까지)
+String todoDayLabel(String day, {bool full = false}) {
+  final d = DateTime.tryParse(day);
+  if (d == null) return '';
+  final now = DateTime.now();
+  final diff = DateTime(d.year, d.month, d.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  final base = diff == 0 ? tr('오늘') : diff == 1 ? tr('내일') : diff == -1 ? tr('어제') : '${d.month}.${d.day}';
+  if (!full) return base;
+  return diff.abs() <= 1 ? '$base ${d.month}.${d.day} ${wk(d)}' : '${d.month}.${d.day} ${wk(d)}';
+}
+
+/// 언제 할 일인지 고르기 — 오늘 · 내일 · 날짜 고르기 · 날짜 없이. 닫으면 null(넣지 않음)
+Future<String?> pickTodoDay(BuildContext context, String text) async {
+  final now = DateTime.now();
+  final r = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: kPaper,
+    barrierColor: const Color(0x331B2437),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (c) {
+      Widget opt(IconData i, String label, String sub, String v) => InkWell(
+            onTap: () => Navigator.pop(c, v),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(children: [
+                Icon(i, size: 22, color: kInk),
+                const SizedBox(width: 14),
+                Text(label, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: kInk)),
+                const SizedBox(width: 8),
+                Text(sub, style: TextStyle(fontSize: 13, color: kSub)),
+              ]),
+            ),
+          );
+      final tm = now.add(const Duration(days: 1));
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+              child: Text(tr('언제 할 일인가요?'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: kInk)),
+            ),
+            if (text.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: kSub))),
+            opt(Icons.today_outlined, tr('오늘'), '${now.month}.${now.day} ${wk(now)}', 'today'),
+            opt(Icons.wb_twilight_rounded, tr('내일'), '${tm.month}.${tm.day} ${wk(tm)}', 'tomorrow'),
+            opt(Icons.calendar_month_outlined, tr('날짜 고르기'), '', 'pick'),
+            opt(Icons.remove_circle_outline_rounded, tr('날짜 없이'), tr('달력에는 나오지 않아요'), 'none'),
+          ]),
+        ),
+      );
+    },
+  );
+  if (r == null) return null;
+  switch (r) {
+    case 'today':
+      return ymd(now);
+    case 'tomorrow':
+      return ymd(now.add(const Duration(days: 1)));
+    case 'none':
+      return '';
+  }
+  if (!context.mounted) return null;
+  final d = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year - 2), lastDate: DateTime(now.year + 5), helpText: tr('할 날 고르기'));
+  return d == null ? null : ymd(d);
 }

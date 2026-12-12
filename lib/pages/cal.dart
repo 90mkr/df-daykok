@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../core/ui.dart';
 import 'diary.dart' show MoodFace, hasMood, openDiary;
 import 'split.dart';
+import 'todo.dart' show tapTodo, todoChecked, todoPending, TodoSheet;
 
 /// 그날 붙인 사진들 (일기 · 메모 · 나의 관리 식사 사진) — 달력 칸에 비치고, 고른 날 아래에 줄로 (대표님 12-06: 달력이 재미있게)
 List<String> photosOn(String day) => [
@@ -89,6 +90,10 @@ class _CalPageState extends State<CalPage> {
           for (final p in store.plans) {
             count[p.day] = (count[p.day] ?? 0) + 1;
           }
+          // 날짜를 정한 할 일도 그날 칸에 (대표님 12-13)
+          for (final t in store.todos) {
+            if (t.day.isNotEmpty && !t.done) count[t.day] = (count[t.day] ?? 0) + 1;
+          }
           final memoDays = <String>{for (final m in store.memos) ymd(m.time)};
           // 이 달 날짜마다 첫 사진 (칸에 비침)
           final photoOf = <String, String>{};
@@ -106,6 +111,7 @@ class _CalPageState extends State<CalPage> {
 
           final selKey = ymd(_sel);
           final plans = store.plansOn(selKey);
+          final todos = store.todos.where((t) => t.day == selKey).toList()..sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
           final memos = store.memos.where((m) => ymd(m.time) == selKey).toList()..sort((a, b) => a.at.compareTo(b.at));
           final diary = store.diaryOn(selKey);
           final selPhotos = photosOn(selKey);
@@ -313,7 +319,7 @@ class _CalPageState extends State<CalPage> {
                     ]),
                   ),
                 ),
-              if (plans.isEmpty && memos.isEmpty && anns.isEmpty && diary == null && selPhotos.isEmpty) Empty(tr('이 날은 비어 있어요.')),
+              if (plans.isEmpty && todos.isEmpty && memos.isEmpty && anns.isEmpty && diary == null && selPhotos.isEmpty) Empty(tr('이 날은 비어 있어요.')),
 
               for (final a in anns)
                 Padding(
@@ -339,6 +345,40 @@ class _CalPageState extends State<CalPage> {
                       Expanded(child: Text(ka(p.title), style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: kInk, letterSpacing: -0.3))),
                     ]),
                   ),
+                ),
+              // 그날 할 일 (네모를 누르면 끝냄 — 할 일 화면과 같음)
+              for (final t in todos)
+                ValueListenableBuilder<int>(
+                  valueListenable: todoPending,
+                  builder: (c, _, __) {
+                    final on = todoChecked(t);
+                    return InkWell(
+                      onTap: () => openSheet(context, TodoSheet(t)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          SizedBox(
+                            width: 43 * fz(context),
+                            child: GestureDetector(
+                              onTap: () => tapTodo(context, t),
+                              behavior: HitTestBehavior.opaque,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  width: 19,
+                                  height: 19,
+                                  margin: const EdgeInsets.only(top: 1.5),
+                                  decoration: BoxDecoration(color: on ? kInk : kField, borderRadius: BorderRadius.circular(5), border: Border.all(color: on ? kInk : kMute, width: 1)),
+                                  child: on ? Icon(Icons.check_rounded, size: 13, color: kOnInk) : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(child: Text(ka(t.text), style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: on ? kMute : kInk, decoration: on ? TextDecoration.lineThrough : null, decorationColor: kMute, letterSpacing: -0.3))),
+                        ]),
+                      ),
+                    );
+                  },
                 ),
               if (memos.isNotEmpty) ...[
                 Padding(

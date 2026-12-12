@@ -192,13 +192,15 @@ class Todo {
   bool done;
   int at;
   int doneAt;
-  Todo({required this.id, required this.text, required this.at, this.done = false, this.doneAt = 0});
-  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'done': done, 'at': at, 'doneAt': doneAt};
+  String day; // 할 날 2026-12-13 ('' = 날짜 없음) — 대표님 12-13: 할 일도 달력과 이어짐
+  Todo({required this.id, required this.text, required this.at, this.done = false, this.doneAt = 0, this.day = ''});
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'done': done, 'at': at, 'doneAt': doneAt, if (day.isNotEmpty) 'day': day};
   static Todo from(Map<String, dynamic> j) => Todo(
       id: '${j['id']}',
       text: '${j['text'] ?? ''}',
       at: (j['at'] as num?)?.toInt() ?? 0,
       done: j['done'] == true,
+      day: '${j['day'] ?? ''}',
       doneAt: (j['doneAt'] as num?)?.toInt() ?? 0);
 }
 
@@ -1329,8 +1331,8 @@ class Store extends ChangeNotifier {
   }
 
   // ── 할 일
-  void addTodo(String text) {
-    todos.add(Todo(id: newId(), text: text.trim(), at: now));
+  void addTodo(String text, [String day = '']) {
+    todos.add(Todo(id: newId(), text: text.trim(), at: now, day: day));
     changed();
   }
 
