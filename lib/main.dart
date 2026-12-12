@@ -369,7 +369,9 @@ class _Bar extends StatelessWidget {
         }),
       item('', Icons.menu_rounded, tr('메뉴'), false, onMenu),
     ];
-    kids.insert(kids.length ~/ 2, const SizedBox(width: 68));
+    // 가운데 단추가 늘 화면 한가운데 오도록: 왼쪽 반·오른쪽 반을 같은 폭으로 나눠 담음 (칸 수가 홀수여도)
+    final half = kids.length ~/ 2;
+    final left = kids.sublist(0, half), right = kids.sublist(half);
     final bottom = MediaQuery.paddingOf(context).bottom;
     return SizedBox(
       height: 62 + bottom,
@@ -378,7 +380,11 @@ class _Bar extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(color: kField, border: Border(top: BorderSide(color: kLine, width: 1))),
             padding: EdgeInsets.only(bottom: bottom),
-            child: Row(children: kids),
+            child: Row(children: [
+              Expanded(child: Row(children: left)),
+              const SizedBox(width: 68),
+              Expanded(child: Row(children: right)),
+            ]),
           ),
         ),
         Positioned(
