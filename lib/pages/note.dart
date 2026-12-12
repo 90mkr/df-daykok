@@ -83,7 +83,7 @@ class _NotePageState extends State<NotePage> {
   final _scroll = ScrollController();
   late final _stks = [for (final j in m.stk) _Stk.from(j)];
   int? _selStk;
-  late String _tool = widget.tool; // text · bg · sticker · list
+  late String _tool = const ['more', 'share', 'plan'].contains(widget.tool) ? '' : widget.tool; // text · bg · sticker · list
   int _set = 0; // 스티커 묶음
   bool _hear = false;
   String _prev = '';
