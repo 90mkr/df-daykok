@@ -112,8 +112,10 @@ class MemoPage extends StatelessWidget {
             put(list);
           }
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 60),
+          // 노트 쓰기 단추가 늘 떠 있음 (대표님 12-12: 노트 쓰기가 중심 기능 — 작은 「필기로」 단추만으로는 못 찾음)
+          return Stack(children: [
+            Positioned.fill(child: ListView(
+            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 96),
             children: [
               // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -142,8 +144,6 @@ class MemoPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(children: [
-                  _Mini(Icons.gesture_rounded, tr('필기로'), () => newDrawMemo(context)),
-                  const SizedBox(width: 8),
                   _Mini(Icons.photo_camera_outlined, tr('사진으로'), () => newPhotoMemo(context)),
                   const SizedBox(width: 4),
                   // 보기 모양: 쪽지 ↔ 줄 (좁은 화면에서는 글자를 줄여 한 줄에 맞춘다)
@@ -165,7 +165,25 @@ class MemoPage extends StatelessWidget {
               if (rows.isEmpty) Empty(tr('아직 적은 것이 없어요.\n위 칸에 한 줄 적어 보세요.')),
               ...rows,
             ],
-          );
+          )),
+            Positioned(
+              left: kPad,
+              bottom: 18,
+              child: GestureDetector(
+                onTap: () => newDrawMemo(context),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
+                  decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(23), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 16)]),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.draw_outlined, size: 20, color: kOnInk),
+                    const SizedBox(width: 7),
+                    Text(tr('노트 쓰기'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: kOnInk, letterSpacing: -0.3)),
+                  ]),
+                ),
+              ),
+            ),
+          ]);
         },
       );
 }

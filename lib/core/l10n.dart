@@ -864,4 +864,5 @@ const _en = <String, String>{
   '앞 장': "Previous page",
   '다음 장': "Next page",
   '새 장': "New page",
+  '노트 쓰기': "New note",
 };
