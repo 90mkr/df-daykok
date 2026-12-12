@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // 데이콕 — 시작점
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'core/theme.dart';
 import 'core/ui.dart';
 import 'core/weather.dart';
 import 'pages/alarm.dart';
+import 'pages/backup.dart';
 import 'pages/cal.dart';
 import 'pages/card.dart';
 import 'pages/care.dart';
@@ -138,8 +140,8 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
-  String _cur = 'home';
-  String _prev = 'home';
+  String _cur = store.tabs.isNotEmpty ? store.tabs.first : 'home';
+  String _prev = '';
   late final AnimationController _ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 460));
 
   @override
@@ -147,25 +149,25 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     super.initState();
     final q = Uri.base.queryParameters;
     // 화면 확인용: ?all=1 (탭 전부 켬) · ?tab=cal (그 탭부터) · ?flip=1 (넘어가는 중간에서 멈춤)
-    if (q['all'] == '1') store.tabs = [for (final f in kFeats) f.id];
+    if (q['all'] == '1') {
+      // 화면 확인용: 모든 기능 켬 (아래 막대는 기본 세 칸, 나머지는 메뉴)
+      store.tabs = List.of(Store.defaultTabs);
+      store.icons = [for (final f in kFeats) if (f.id != 'home' && !store.tabs.contains(f.id)) f.id];
+    }
     final t = q['tab'];
-    if (t != null && store.tabs.contains(t)) _cur = t;
+    if (t != null && store.uses(t)) _cur = t;
     _prev = _cur;
     final fs = double.tryParse(q['font'] ?? '');
     if (fs != null) store.font = fs;
     if (fs != null) WidgetsBinding.instance.addPostFrameCallback((_) => store.refresh());
-    if (q['flip'] == '1') {
-      _prev = store.tabs.firstWhere((e) => e != _cur, orElse: () => _cur);
-      _ac.value = 0.5;
-    } else {
-      _ac.value = 1;
-    }
+    _ac.value = 1;
     jumpTo = _go;
     final ic = q['icons'];
     if (ic != null) {
       store.icons = [for (final i in ic.split(',')) if (kFeats.any((f) => f.id == i)) i];
       store.tabs = [for (final t in store.tabs) if (!store.icons.contains(t)) t];
     }
+    if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openDrawer());
     if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
     // 화면 확인용 가계부 예시: ?demo=budget(예산·고정 지출·지난달 자료) · moneyset · fixed · moneyedit(창 열기)
     if (const ['budget', 'moneyset', 'fixed', 'moneyedit'].contains(q['demo'])) {
@@ -262,15 +264,14 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  final _scaf = GlobalKey<ScaffoldState>();
+  final _seen = <String>{}; // 한 번 연 장은 살려 둠 (적던 글·스크롤이 그대로)
+
   void _go(String id) {
-    // 홈 아이콘으로 둔 기능: 탭이 아니므로 한 장을 따로 연다
-    if (!store.tabs.contains(id) && store.icons.contains(id)) {
-      FocusManager.instance.primaryFocus?.unfocus();
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FeatPage(id)));
-      return;
-    }
-    if (id == _cur || !store.tabs.contains(id)) return;
+    if (!store.uses(id)) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    if (_scaf.currentState?.isDrawerOpen ?? false) Navigator.of(context).pop();
+    if (id == _cur) return;
     setState(() {
       _prev = _cur;
       _cur = id;
@@ -278,79 +279,148 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     _ac.forward(from: 0);
   }
 
-  // 종이 넘김 (대표님 11-29): 뒤쪽 탭으로 갈 땐 지금 장이 왼쪽 축을 따라 넘어가고, 앞쪽 탭으로 갈 땐 그 장이 다시 덮인다.
-  Widget _sheets(List<String> ids) => AnimatedBuilder(
-        animation: _ac,
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
         builder: (ctx, _) {
-          final ci = ids.indexOf(_cur);
-          final pi = ids.indexOf(_prev);
-          final moving = _ac.value < 1 && _prev != _cur && pi >= 0;
-          final t = Curves.easeInOut.transform(_ac.value);
-          final forward = ci > pi;
-          final top = !moving ? _cur : (forward ? _prev : _cur); // 넘어가는 장
-          final under = !moving ? '' : (forward ? _cur : _prev); // 아래 깔린 장
-          final turn = forward ? t : 1 - t; // 0 = 펴짐, 1 = 다 넘어감
-          final order = [for (final i in ids) if (i != top) i, top];
-          return Stack(fit: StackFit.expand, children: [
-            for (final i in order)
-              KeyedSubtree(
-                key: ValueKey('sheet_$i'),
-                child: Offstage(
-                  offstage: i != top && i != under,
-                  child: TickerMode(
-                    enabled: i == top || i == under,
-                    child: IgnorePointer(
-                      ignoring: moving,
-                      child: (moving && i == top)
-                          ? Transform(
-                              alignment: Alignment.centerLeft,
-                              transform: Matrix4.identity()
-                                ..setEntry(3, 2, 0.0005)
-                                ..rotateY(turn * 1.5708),
-                              child: DecoratedBox(
-                                position: DecorationPosition.foreground,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(colors: [Colors.black.withValues(alpha: 0.02 * turn), Colors.black.withValues(alpha: 0.22 * turn)]),
-                                ),
-                                child: PaperBg(home: i == 'home', child: pageOf(i)),
-                              ),
-                            )
-                          : DecoratedBox(
-                              position: DecorationPosition.foreground,
-                              decoration: BoxDecoration(color: Colors.black.withValues(alpha: (moving && i == under) ? 0.10 * (1 - turn) : 0)),
-                              child: PaperBg(home: i == 'home', child: pageOf(i)),
-                            ),
+          if (!store.uses(_cur)) _cur = store.tabs.isNotEmpty ? store.tabs.first : 'home';
+          _seen.add(_cur);
+          _seen.removeWhere((i) => !store.uses(i));
+          return Scaffold(
+            key: _scaf,
+            backgroundColor: kPaper,
+            drawer: _Menu(cur: _cur, onGo: _go),
+            drawerEdgeDragWidth: 24,
+            body: SafeArea(
+              bottom: false,
+              child: Stack(fit: StackFit.expand, children: [
+                for (final i in _seen)
+                  KeyedSubtree(
+                    key: ValueKey('sheet_$i'),
+                    child: Offstage(
+                      offstage: i != _cur,
+                      child: TickerMode(
+                        enabled: i == _cur,
+                        child: i == _cur
+                            ? FadeTransition(opacity: CurvedAnimation(parent: _ac, curve: Curves.easeOut), child: PaperBg(home: i == 'home', child: pageOf(i)))
+                            : PaperBg(home: i == 'home', child: pageOf(i)),
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ]);
+              ]),
+            ),
+            bottomNavigationBar: _Bar(cur: _cur, onGo: _go, onMenu: () => _scaf.currentState?.openDrawer()),
+          );
         },
       );
+}
+
+/// 아래 막대 (대표님 12-13): 고른 기능 네 개까지 + 맨 끝 「메뉴」
+class _Bar extends StatelessWidget {
+  final String cur;
+  final ValueChanged<String> onGo;
+  final VoidCallback onMenu;
+  const _Bar({required this.cur, required this.onGo, required this.onMenu});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: kCover,
-        body: ListenableBuilder(
-          listenable: store,
-          builder: (ctx, _) {
-            final ids = List<String>.from(store.tabs);
-            if (!ids.contains(_cur)) {
-              // 보고 있던 탭을 설정에서 껐을 때
-              _cur = 'home';
-              _prev = 'home';
-            }
-            if (!ids.contains(_prev)) _prev = _cur;
-            return DayFrame(
-              tabs: [for (final i in ids) featOf(i)],
-              tab: ids.indexOf(_cur),
-              onTab: (i) => _go(ids[i]),
-              onMore: () => openMore(context),
-              child: _sheets(ids),
-            );
-          },
-        ),
-      );
+  Widget build(BuildContext context) {
+    Widget item(String id, IconData fb, String name, bool on, VoidCallback tap) => Expanded(
+          child: GestureDetector(
+            onTap: tap,
+            behavior: HitTestBehavior.opaque,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              id.isEmpty ? Icon(fb, size: 25, color: kSub) : DkIcon(id, size: 25, color: on ? kInk : kMute, fallback: fb),
+              const SizedBox(height: 3),
+              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : kMute, letterSpacing: -0.3)),
+            ]),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(color: kPaper, border: Border(top: BorderSide(color: kLine, width: 1))),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      height: 62 + MediaQuery.paddingOf(context).bottom,
+      child: Row(children: [
+        for (final id in store.tabs)
+          Builder(builder: (_) {
+            final f = featOf(id);
+            return item(id, f.icon, tr(f.name), cur == id, () => onGo(id));
+          }),
+        item('', Icons.menu_rounded, tr('메뉴'), false, onMenu),
+      ]),
+    );
+  }
+}
+
+/// 옆에서 나오는 메뉴 (대표님 12-13: 모바일 홈페이지 메뉴처럼) — 홈 + 쓰는 기능 모두 + 설정
+class _Menu extends StatelessWidget {
+  final String cur;
+  final ValueChanged<String> onGo;
+  const _Menu({required this.cur, required this.onGo});
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = ['home', ...store.tabs, ...store.icons];
+    Widget row(String id, IconData fb, String name, VoidCallback tap, {bool on = false, String sub = ''}) => InkWell(
+          onTap: tap,
+          child: Container(
+            height: 50,
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(color: on ? kSoft : null, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              id.isEmpty ? Icon(fb, size: 22, color: kInk) : DkIcon(id, size: 22, color: kInk, fallback: fb),
+              const SizedBox(width: 14),
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: kInk, letterSpacing: -0.3))),
+              if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: 11.5, color: kMute)),
+            ]),
+          ),
+        );
+    Widget head(String t) => Padding(padding: const EdgeInsets.fromLTRB(24, 18, 24, 6), child: Text(t, style: TextStyle(fontSize: 12.5, color: kMute, fontWeight: FontWeight.w500)));
+    return Drawer(
+      backgroundColor: kPaper,
+      width: math.min(310, MediaQuery.sizeOf(context).width * 0.82),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(18))),
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 16, 8),
+            child: Row(children: [
+              Text(tr(kAppName), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: kInk, letterSpacing: -0.6)),
+              const Spacer(),
+              IconButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  openMore(context);
+                },
+                icon: Icon(Icons.settings_outlined, size: 22, color: kSub),
+                tooltip: tr('설정'),
+              ),
+            ]),
+          ),
+          Divider(height: 1, thickness: 1, color: kLine),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+              head(tr('기능')),
+              for (final id in ids)
+                Builder(builder: (_) {
+                  final f = featOf(id);
+                  return row(id, f.icon, tr(f.name), () => onGo(id), on: cur == id, sub: store.tabs.contains(id) ? tr('아래') : '');
+                }),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, thickness: 1, color: kLine)),
+              row('', Icons.tune_rounded, tr('기능 고르기 · 순서'), () {
+                Navigator.pop(context);
+                openMore(context);
+              }),
+              row('', Icons.cloud_upload_outlined, tr('데이터 백업'), () {
+                Navigator.pop(context);
+                openBackup(context);
+              }),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// 홈 아이콘으로 연 기능 한 장 (위에 돌아가기 줄 + 그 기능 화면)

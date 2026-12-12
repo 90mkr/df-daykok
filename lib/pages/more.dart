@@ -57,7 +57,7 @@ class _MoreState extends State<_More> {
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Text(tr('기능 놓는 곳'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4)),
         const SizedBox(width: 8),
-        Text(tr('탭 {0} / {1}개', [store.tabs.length, Store.maxTabs]), style: TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
+        Text(tr('아래 {0} / {1}개', [store.tabs.length, Store.maxTabs]), style: TextStyle(fontSize: 11.5, color: kSub, fontWeight: FontWeight.w300)),
         const Spacer(),
         GestureDetector(
           onTap: () async {
@@ -77,7 +77,7 @@ class _MoreState extends State<_More> {
         ),
       ]),
       const SizedBox(height: 4),
-      Text(ka(tr('탭 = 오른쪽 색인 · 홈 = 홈 화면에 아이콘 · 끔 = 안 씀')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
+      Text(ka(tr('아래 = 아래 막대 · 홈 = 홈 아이콘과 메뉴 · 끔 = 안 씀')), style: TextStyle(fontSize: 11.5, height: 1.4, color: kMute, fontWeight: FontWeight.w300)),
       const SizedBox(height: 8),
       // 탭(순서대로) → 홈 아이콘 → 끈 것. 홈은 늘 맨 위 탭이라 줄을 두지 않는다 (대표님 11-29)
       _Box(
@@ -123,12 +123,12 @@ class _MoreState extends State<_More> {
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(17), border: Border.all(color: kLineDark, width: 1)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      for (final w in const [('tab', '탭'), ('icon', '홈'), ('off', '끔')])
+                      for (final w in const [('tab', '아래'), ('icon', '홈'), ('off', '끔')])
                         GestureDetector(
                           onTap: () {
                             final ok = store.setPlaceOf(f.id, w.$1);
                             setState(() {});
-                            if (!ok) toast(context, tr('탭은 {0}개까지 켤 수 있어요. 하나를 끄고 켜 주세요', [Store.maxTabs]));
+                            if (!ok) toast(context, tr('아래 막대에는 {0}개까지 둘 수 있어요. 하나를 빼고 넣어 주세요', [Store.maxTabs]));
                           },
                           behavior: HitTestBehavior.opaque,
                           child: Container(

@@ -475,9 +475,11 @@ class Store extends ChangeNotifier {
   }
   final alarms = <Alarm>[];
 
-  // 색인 탭: 켠 것만, 이 순서대로. 홈은 늘 있음. 개수 제한(대표님 11-29: 여러 기능 중 자기에게 맞는 것만 골라 쓰게)
-  static const maxTabs = 6;
-  static const defaultTabs = ['home', 'memo', 'todo', 'cal', 'keep'];
+  // 아래 막대(대표님 12-13: 오른쪽 색인 탭을 버리고 아래 막대 + 옆 메뉴로): 자주 쓰는 것만 골라 이 순서대로.
+  // 다섯째 칸은 늘 「메뉴」 — 누르면 옆에서 모든 기능이 나온다. 이름(tabs)은 예전 그대로 둔다.
+  static const maxTabs = 4;
+  static const defaultTabs = ['memo', 'cal', 'diary'];
+  static const defaultIcons = ['todo', 'keep', 'shop', 'money'];
   List<String> tabs = List.of(defaultTabs);
 
   // 날씨 볼 지역
@@ -662,12 +664,15 @@ class Store extends ChangeNotifier {
       lockAll = _sp!.getBool('dk_lockall') ?? false;
       bio = _sp!.getBool('dk_bio') ?? false;
       lockIds = _sp!.getStringList('dk_locks') ?? [];
-      final tl = _sp!.getStringList('dk_tabs');
-      if (tl != null && tl.isNotEmpty) {
-        tabs = [if (!tl.contains('home')) 'home', ...tl];
+      // 아래 막대는 새 열쇠(dk_bar) — 예전 색인 탭 설정은 쓰지 않음 (대표님 12-13: 기존 것 무시)
+      final tl = _sp!.getStringList('dk_bar');
+      if (tl != null) {
+        tabs = [for (final t in tl) if (t != 'home') t];
         if (tabs.length > maxTabs) tabs = tabs.sublist(0, maxTabs);
+        icons = [for (final i in (_sp!.getStringList('dk_icons') ?? const <String>[])) if (!tabs.contains(i)) i];
+      } else {
+        icons = [for (final i in defaultIcons) if (!tabs.contains(i)) i];
       }
-      icons = [for (final i in (_sp!.getStringList('dk_icons') ?? const <String>[])) if (!tabs.contains(i)) i];
       placeName = _sp!.getString('dk_place') ?? placeName;
       placeLat = _sp!.getDouble('dk_lat') ?? placeLat;
       placeLng = _sp!.getDouble('dk_lng') ?? placeLng;
@@ -1067,7 +1072,7 @@ class Store extends ChangeNotifier {
   bool hasTab(String id) => tabs.contains(id);
 
   /// 쓰는 기능인가 (탭이든 홈 아이콘이든)
-  bool uses(String id) => tabs.contains(id) || icons.contains(id);
+  bool uses(String id) => id == 'home' || tabs.contains(id) || icons.contains(id);
 
   /// 홈 화면에 그 기능의 내용을 보여도 되나 (쓰는 기능이고, 잠겨 가려진 것이 아님)
   bool shows(String id) => uses(id) && !hidden(id);
@@ -1092,7 +1097,8 @@ class Store extends ChangeNotifier {
 
   void _saveTabs() {
     try {
-      _sp?.setStringList('dk_tabs', tabs);
+      _sp?.setStringList('dk_bar', tabs);
+      _sp?.setStringList('dk_icons', icons);
     } catch (_) {}
     notifyListeners();
   }
@@ -1126,7 +1132,7 @@ class Store extends ChangeNotifier {
   /// 기능 놓는 곳을 처음 상태로
   void resetPlaces() {
     tabs = List.of(defaultTabs);
-    icons = [];
+    icons = List.of(defaultIcons);
     try {
       _sp?.setStringList('dk_icons', icons);
     } catch (_) {}
@@ -1136,7 +1142,7 @@ class Store extends ChangeNotifier {
   void moveTab(String id, int by) {
     final i = tabs.indexOf(id);
     final j = i + by;
-    if (i < 1 || j < 1 || j >= tabs.length) return; // 홈은 맨 위 고정
+    if (i < 0 || j < 0 || j >= tabs.length) return;
     final t = tabs.removeAt(i);
     tabs.insert(j, t);
     _saveTabs();

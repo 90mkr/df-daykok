@@ -28,6 +28,14 @@ def shot(b, name, W, H, q, wait=8, after=None, locale="ko-KR", tz="Asia/Seoul"):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # 아래 막대 + 옆 메뉴 — 대표님 12-13 (오른쪽 색인 탭을 버림)
+    shot(b, "phone_b_기본", 390, 844, "")
+    shot(b, "phone_b_메뉴", 390, 844, "all=1&menu=1")
+    shot(b, "w340_b_기본", 340, 720, "all=1&tab=cal")
+    shot(b, "w340_b_메뉴", 340, 720, "all=1&menu=1")
+    shot(b, "phone_b_홈", 390, 844, "all=1&tab=home")
+    shot(b, "phone_b_영어", 390, 844, "all=1&menu=1&lang=en")
+    shot(b, "tablet_b_기본", 1180, 820, "all=1&tab=memo")
     # 글로 쓰는 노트 — 대표님 12-12 (그리기는 그 안의 한 도구)
     shot(b, "phone_n_노트", 390, 844, "note=demo")
     shot(b, "phone_n_배경", 390, 844, "note=bg")
