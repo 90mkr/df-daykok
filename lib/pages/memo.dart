@@ -288,9 +288,6 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 종이색: 연한 아이보리 한 가지 — 테마와 상관없이 늘 같은 색 (대표님 11-30: 회색은 칙칙함, 붙임쪽지는 원래 노란 기)
-    // 어두운 테마에서도 종이가 밝으므로 글자색도 테마를 따르지 않고 여기서 정한다
-    const paper = _notePaper;
     final hasAtt = m.atts.isNotEmpty;
     final text = m.text.trim();
     final name = m.name.trim();
