@@ -80,6 +80,8 @@ class _NotePageState extends State<NotePage> {
   double _kbH = 290; // 키보드 높이 — 도구 판을 그 자리에 같은 높이로
   final _undo = UndoHistoryController();
   final _bodyFocus = FocusNode();
+  final _titleFocus = FocusNode();
+  bool get _typing => _bodyFocus.hasFocus || _titleFocus.hasFocus;
   final _scroll = ScrollController();
   late final _stks = [for (final j in m.stk) _Stk.from(j)];
   int? _selStk;
@@ -99,6 +101,9 @@ class _NotePageState extends State<NotePage> {
   void initState() {
     super.initState();
     _prev = _body.text;
+    // 적는 중이면 도구 막대를 자판에 딱 붙임 (크롬처럼 자판 높이를 안 알려 주는 곳에서도)
+    _bodyFocus.addListener(() => setState(() {}));
+    _titleFocus.addListener(() => setState(() {}));
     _body.addListener(_listContinue);
     if (widget.tool == 'more') WidgetsBinding.instance.addPostFrameCallback((_) {
       _tool = '';
@@ -122,6 +127,7 @@ class _NotePageState extends State<NotePage> {
     _body.dispose();
     _undo.dispose();
     _bodyFocus.dispose();
+    _titleFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -652,6 +658,7 @@ class _NotePageState extends State<NotePage> {
                           ]),
                           TextField(
                             controller: _title,
+                            focusNode: _titleFocus,
                             onTap: () {
                               if (_tool != '' && _tool != 'list') setState(() => _tool = '');
                             },
@@ -811,7 +818,7 @@ class _NotePageState extends State<NotePage> {
           ),
         );
     return Container(
-      margin: EdgeInsets.fromLTRB(10, 4, 10, (kb > 0 || panel ? 6 : MediaQuery.paddingOf(context).bottom + 8)),
+      margin: EdgeInsets.fromLTRB(10, 4, 10, (kb > 0 || panel || _typing ? 4 : MediaQuery.paddingOf(context).bottom + 8)),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
       child: Row(children: [
