@@ -354,9 +354,10 @@ class _Bar extends StatelessWidget {
             onTap: tap,
             behavior: HitTestBehavior.opaque,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              id.isEmpty ? Icon(fb, size: 25, color: kSub) : DkIcon(id, size: 25, color: on ? kInk : kMute, fallback: fb),
+              // 대표님 12-13: 안 고른 칸이 너무 옅어 한 단계 진하게 (kMute → kSub 쪽)
+              id.isEmpty ? Icon(fb, size: 25, color: Color.lerp(kSub, kInk, 0.15)) : DkIcon(id, size: 25, color: on ? kInk : Color.lerp(kSub, kInk, 0.15)!, fallback: fb),
               const SizedBox(height: 3),
-              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : kMute, letterSpacing: -0.3)),
+              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
             ]),
           ),
         );
