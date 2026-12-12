@@ -2005,7 +2005,8 @@ class _DrawPageState extends State<DrawPage> {
       final r = _lRect;
       final pad = 8 / _scale;
       Widget k(Offset at, IconData icon, {VoidCallback? onTap, GestureDragStartCallback? onStart, GestureDragUpdateCallback? onUpdate, GestureDragEndCallback? onEnd}) {
-        final p = scr(at);
+        final r0 = scr(at);
+        final p = Offset(r0.dx.clamp(18.0, math.max(18.0, _size.width - 18)).toDouble(), r0.dy.clamp(18.0, math.max(18.0, _size.height - 18)).toDouble()); // 화면 밖으로 나가지 않게
         return Positioned(
           left: p.dx - 16,
           top: p.dy - 16,
@@ -2046,7 +2047,8 @@ class _DrawPageState extends State<DrawPage> {
     final it = _sel;
     if (it == null) return const [];
     Widget knob(Offset at, IconData icon, {VoidCallback? onTap, GestureDragStartCallback? onStart, GestureDragUpdateCallback? onUpdate}) {
-      final p = scr(at);
+      final r0 = scr(at);
+      final p = Offset(r0.dx.clamp(18.0, math.max(18.0, _size.width - 18)).toDouble(), r0.dy.clamp(18.0, math.max(18.0, _size.height - 18)).toDouble());
       return Positioned(
         left: p.dx - 16,
         top: p.dy - 16,
