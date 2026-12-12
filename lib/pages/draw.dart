@@ -242,7 +242,7 @@ void _paintPaper(Canvas c, Size size, String kind, Color color, double scale) {
     ..strokeWidth = 1 / scale;
   switch (kind) {
     case 'lined':
-      for (var y = gap * 2; y < size.height; y += gap) {
+      for (var y = gap * 1.2; y < size.height; y += gap) {
         c.drawLine(Offset(0, y), Offset(size.width, y), line);
       }
     case 'grid':
