@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/att.dart';
 import '../core/blob.dart';
+import '../core/deco.dart' show kPens;
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -490,18 +491,34 @@ class _Item {
   Color boxC;
   String? b64; // 사진 원본 (다시 고칠 자료용)
   ui.Image? img;
-  _Item(this.kind, this.c, {this.s = 1, this.r = 0, this.text = '', this.color = const Color(0xFF1B2437), this.fs = 22, this.box = 0, this.boxC = const Color(0xFFFFF1B8), this.b64, this.img});
-  _Item copy() => _Item(kind, c, s: s, r: r, text: text, color: color, fs: fs, box: box, boxC: boxC, b64: b64, img: img);
+  String font; // 글꼴 id (kPens, '' = 기본)
+  bool bold, italic, under;
+  int align; // 0 왼쪽 · 1 가운데 · 2 오른쪽
+  _Item(this.kind, this.c, {this.s = 1, this.r = 0, this.text = '', this.color = const Color(0xFF1B2437), this.fs = 22, this.box = 0, this.boxC = const Color(0xFFFFF1B8), this.b64, this.img, this.font = '', this.bold = false, this.italic = false, this.under = false, this.align = 1});
+  _Item copy() => _Item(kind, c, s: s, r: r, text: text, color: color, fs: fs, box: box, boxC: boxC, b64: b64, img: img, font: font, bold: bold, italic: italic, under: under, align: align);
 
   TextPainter? _tp;
   String _tpKey = '';
   TextPainter tp() {
-    final k = '$text|${color.toARGB32()}|$fs';
+    final k = '$text|${color.toARGB32()}|$fs|$font|$bold|$italic|$under|$align';
     if (_tp == null || _tpKey != k) {
+      final f = kPens.firstWhere((e) => e.$1 == font, orElse: () => kPens.first);
       _tp = TextPainter(
-        text: TextSpan(text: text.isEmpty ? ' ' : text, style: TextStyle(fontFamily: 'Pretendard', fontSize: fs, height: 1.35, color: color, letterSpacing: -0.3)),
+        text: TextSpan(
+            text: text.isEmpty ? ' ' : text,
+            style: TextStyle(
+              fontFamily: f.$3 ?? 'Pretendard',
+              fontSize: fs * f.$4,
+              height: 1.35,
+              color: color,
+              letterSpacing: f.$3 == null ? -0.3 : 0,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+              fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+              decoration: under ? TextDecoration.underline : TextDecoration.none,
+              decorationColor: color,
+            )),
         textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
+        textAlign: const [TextAlign.left, TextAlign.center, TextAlign.right][align.clamp(0, 2)],
       )..layout(maxWidth: 280);
       _tpKey = k;
     }
@@ -854,7 +871,7 @@ class _DrawPageState extends State<DrawPage> {
             'y': it.c.dy,
             's': it.s,
             'r': it.r,
-            if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32()},
+            if (it.kind == 'text') ...{'t': it.text, 'c': it.color.toARGB32(), 'fs': it.fs, 'b': it.box, 'bc': it.boxC.toARGB32(), 'f': it.font, 'st': '${it.bold ? 'b' : ''}${it.italic ? 'i' : ''}${it.under ? 'u' : ''}', 'al': it.align},
             if (it.kind == 'photo') 'img': it.b64,
           }
       ];
@@ -883,6 +900,12 @@ class _DrawPageState extends State<DrawPage> {
         if (m['fs'] is num) it.fs = (m['fs'] as num).toDouble();
         if (m['b'] is int) it.box = m['b'] as int;
         if (m['bc'] is int) it.boxC = Color(m['bc'] as int);
+        it.font = m['f'] as String? ?? '';
+        final st = m['st'] as String? ?? '';
+        it.bold = st.contains('b');
+        it.italic = st.contains('i');
+        it.under = st.contains('u');
+        if (m['al'] is int) it.align = m['al'] as int;
       } else {
         it.b64 = m['img'] as String?;
         if (it.b64 != null) {
@@ -1586,6 +1609,7 @@ class _DrawPageState extends State<DrawPage> {
     final t = _Item('text', Offset(w * 0.62, 470), r: -0.08, text: '오늘 할 일\n천천히, 하나씩', fs: 20, box: 2);
     _items.add(t);
     if (widget.demo == 'sel') _sel = t;
+    if (widget.demo == 'text') WidgetsBinding.instance.addPostFrameCallback((_) => _editText(t));
     if (widget.demo == 'pages') {
       _stash();
       _pages.add(_Page.empty());
@@ -2089,6 +2113,11 @@ class _DrawPageState extends State<DrawPage> {
         it.fs = old.fs;
         it.box = old.box;
         it.boxC = old.boxC;
+        it.font = old.font;
+        it.bold = old.bold;
+        it.italic = old.italic;
+        it.under = old.under;
+        it.align = old.align;
       });
       return;
     }
@@ -2151,6 +2180,17 @@ class _DrawPageState extends State<DrawPage> {
           setState(() => _tick++);
         }
 
+        Widget tog(bool on, IconData ic, VoidCallback onTap) => GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 38,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: on ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(8)),
+                child: Icon(ic, size: 21, color: on ? const Color(0xFF2F6FDE) : _ink),
+              ),
+            );
+
         Widget boxOpt(int v, String name) {
           final on = it.box == v;
           return Expanded(
@@ -2196,11 +2236,63 @@ class _DrawPageState extends State<DrawPage> {
             for (final v in _inks.take(13)) _Swatch(Color(v), 28, it.color.toARGB32() == v, () => up(() => it.color = Color(v))),
           ]),
           const SizedBox(height: 10),
+          // 굵게 · 기울임 · 밑줄 · 줄 맞춤
           Row(children: [
-            Text(tr('크기'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
-            Expanded(child: _slider((it.fs - 13) / 35, (t) => up(() => it.fs = 13 + 35 * t))),
+            for (final (on, ic, f) in [
+              (it.bold, Icons.format_bold_rounded, () => it.bold = !it.bold),
+              (it.italic, Icons.format_italic_rounded, () => it.italic = !it.italic),
+              (it.under, Icons.format_underlined_rounded, () => it.under = !it.under),
+            ])
+              Padding(padding: const EdgeInsets.only(right: 6), child: tog(on, ic, () => up(f))),
+            const SizedBox(width: 6),
+            for (final a in const [0, 1, 2])
+              Padding(padding: const EdgeInsets.only(right: 6), child: tog(it.align == a, const [Icons.format_align_left_rounded, Icons.format_align_center_rounded, Icons.format_align_right_rounded][a], () => up(() => it.align = a))),
           ]),
+          const SizedBox(height: 12),
+          Text(tr('글꼴'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final f in kPens)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: GestureDetector(
+                    onTap: () => up(() => it.font = f.$1),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: it.font == f.$1 ? const Color(0x1A2F6FDE) : _surface, borderRadius: BorderRadius.circular(9), border: Border.all(color: it.font == f.$1 ? const Color(0xFF2F6FDE) : const Color(0x261B2437), width: 1)),
+                      child: Text(tr(f.$2), style: TextStyle(fontFamily: f.$3 ?? 'Pretendard', fontSize: 14 * f.$4, color: _ink)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Text(tr('크기'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final z in const [14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 32.0, 40.0, 48.0])
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: GestureDetector(
+                    onTap: () => up(() => it.fs = z),
+                    child: Container(
+                      width: 40,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: it.fs.round() == z.round() ? const Color(0x1A2F6FDE) : const Color(0x00000000), borderRadius: BorderRadius.circular(8)),
+                      child: Text('${z.round()}', style: TextStyle(fontSize: 14, color: it.fs.round() == z.round() ? const Color(0xFF2F6FDE) : _ink, fontWeight: it.fs.round() == z.round() ? FontWeight.w700 : FontWeight.w400)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
           Text(tr('상자'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Row(children: [

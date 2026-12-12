@@ -43,6 +43,7 @@ with sync_playwright() as p:
     shot(b, "phone_d_올가미", 390, 844, "draw=lasso")
     shot(b, "w340_d_올가미", 340, 720, "draw=lasso")
     shot(b, "phone_d_여러장", 390, 844, "draw=pages")
+    shot(b, "phone_d_글상자창", 390, 844, "draw=text")
     shot(b, "phone_d_메모_노트단추", 390, 844, "all=1&tab=memo")
     shot(b, "w340_d_메모_노트단추", 340, 720, "all=1&tab=memo&skin=leather")
     if "[노트만]" in os.environ.get("MSG", ""):  # 노트 쓰기 화면만 빨리 볼 때

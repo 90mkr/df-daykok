@@ -865,4 +865,5 @@ const _en = <String, String>{
   '다음 장': "Next page",
   '새 장': "New page",
   '노트 쓰기': "New note",
+  '글꼴': "Font",
 };
