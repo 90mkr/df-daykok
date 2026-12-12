@@ -166,6 +166,11 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       store.icons = [for (final i in ic.split(',')) if (kFeats.any((f) => f.id == i)) i];
       store.tabs = [for (final t in store.tabs) if (!store.icons.contains(t)) t];
     }
+    // 화면 확인용: ?bar=memo,cal,... (아래 막대 칸 정하기)
+    if (q['bar'] != null) {
+      store.tabs = [for (final i in q['bar']!.split(',')) if (kFeats.any((f) => f.id == i) && i != 'home') i].take(Store.maxTabs).toList();
+      store.icons = [for (final i in store.icons) if (!store.tabs.contains(i)) i];
+    }
     if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openDrawer());
     if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
     // 화면 확인용 가계부 예시: ?demo=budget(예산·고정 지출·지난달 자료) · moneyset · fixed · moneyedit(창 열기)
