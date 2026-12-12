@@ -62,7 +62,7 @@ const _lites = <int>[
 ];
 
 // 종이 한 장의 크기 (대표님 12-12: 휴대폰·태블릿 어디서 써도 같은 종이 — 태블릿은 가운데 놓이고 둘레는 회색)
-const _pw = 420.0, _ph = 594.0;
+const _pw = 420.0, _ph = 760.0; // 휴대폰 화면 비율에 가깝게 (대표님 12-12: 휴대폰에서는 간격 없이 꽉 차게)
 const _pageRect = Rect.fromLTWH(0, 0, _pw, _ph);
 const _desk = Color(0xFFE9EBEF);
 
@@ -1119,16 +1119,20 @@ class _DrawPageState extends State<DrawPage> {
   Offset _toCanvas(Offset p) => (p - _pan) / _scale;
 
   /// 종이를 놓을 자리 (위 장 표시·아래 펜 꽂이를 피함)
+  bool get _phone => _size.width < 600;
+
   Rect _region() {
+    if (_phone) return Offset.zero & _size; // 휴대폰: 종이가 화면에 꽉 (장 표시·펜 꽂이는 종이 위에 뜸)
     final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 12;
     return Rect.fromLTRB(12, 54, math.max(13, _size.width - 12), math.max(55, _size.height - b));
   }
 
   void _fitPage() {
     final r = _region();
-    _fit = math.max(0.2, math.min(r.width / _pw, r.height / _ph));
+    // 휴대폰은 가로에 꽉 맞추고(세로가 남으면 두 손가락으로 올려 봄), 태블릿은 한 장이 다 보이게
+    _fit = math.max(0.2, _phone ? r.width / _pw : math.min(r.width / _pw, r.height / _ph));
     _scale = _fit;
-    _pan = Offset(r.center.dx - _pw * _fit / 2, r.top + (r.height - _ph * _fit) / 2);
+    _pan = Offset(r.center.dx - _pw * _fit / 2, _phone ? 0 : r.top + (r.height - _ph * _fit) / 2);
   }
 
   void _clampPan() {
@@ -1174,7 +1178,7 @@ class _DrawPageState extends State<DrawPage> {
       _scale = s;
       _pan = f - anchor * s;
     } else {
-      if (_scale <= _fit * 1.001) return; // 확대하지 않았으면 한 손가락으로는 아무것도 안 함
+      if (_scale <= _fit * 1.001 && _ph * _scale <= _region().height + 1) return; // 확대하지 않았으면 한 손가락으로는 아무것도 안 함
       _pan = _gPan0 + (p - _gFocal0);
     }
     _clampPan();
