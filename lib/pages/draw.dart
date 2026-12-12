@@ -24,7 +24,7 @@ import '../core/ui.dart';
 // 작성 화면은 테마와 상관없이 늘 밝은 종이 위 (글자·단추 색 고정)
 const _ink = Color(0xFF1B2437);
 const _sub = Color(0xFF7D8492);
-const _line = Color(0x1F1B2437);
+const _rule = Color(0x1F1B2437);
 const _surface = Color(0xFFFFFFFF);
 
 enum Pen { fountain, ball, pencil, brush, marker }
@@ -848,7 +848,7 @@ class _DrawPageState extends State<DrawPage> {
           // 위 막대
           Container(
             padding: EdgeInsets.only(top: pad.top),
-            decoration: BoxDecoration(color: _paperC, border: const Border(bottom: BorderSide(color: _line, width: 1))),
+            decoration: BoxDecoration(color: _paperC, border: const Border(bottom: BorderSide(color: _rule, width: 1))),
             child: SizedBox(
               height: 52,
               child: Row(children: [
@@ -960,13 +960,13 @@ class _DrawPageState extends State<DrawPage> {
         decoration: BoxDecoration(
           color: _surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _line, width: 1),
+          border: Border.all(color: _rule, width: 1),
           boxShadow: const [BoxShadow(color: Color(0x161B2437), blurRadius: 18)],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final p in Pen.values) _PenSlot(p, _col[p]!, !_erasing && _pen == p, () => _tapPen(p)),
           _PenSlot(null, const Color(0xFFF2A7B5), _erasing, _tapEraser),
-          Container(width: 1, height: 30, margin: const EdgeInsets.fromLTRB(6, 0, 8, 0), color: _line),
+          Container(width: 1, height: 30, margin: const EdgeInsets.fromLTRB(6, 0, 8, 0), color: _rule),
           GestureDetector(
             onTap: () => setState(() {
               _erasing = false;
@@ -995,7 +995,7 @@ class _DrawPageState extends State<DrawPage> {
         decoration: BoxDecoration(
           color: _surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _line, width: 1),
+          border: Border.all(color: _rule, width: 1),
           boxShadow: const [BoxShadow(color: Color(0x1A1B2437), blurRadius: 22)],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: children),
@@ -1053,7 +1053,7 @@ class _DrawPageState extends State<DrawPage> {
             const SizedBox(width: 8),
             if (rec.isEmpty) Text(tr('직접 고르기'), style: const TextStyle(fontSize: 12, color: _sub)),
             if (rec.isNotEmpty) ...[
-              Container(width: 1, height: d * 0.7, color: _line),
+              Container(width: 1, height: d * 0.7, color: _rule),
               const SizedBox(width: 8),
               for (final v in rec) Padding(padding: const EdgeInsets.only(right: gap), child: sw(v)),
             ],
