@@ -65,11 +65,26 @@ const _lites = <int>[
 const _pw = 420.0, _ph = 594.0; // A4 비율 — 휴대폰은 가로 꽉, 위아래는 회색 (대표님 12-12 참고 앱)
 const _pageRect = Rect.fromLTWH(0, 0, _pw, _ph);
 const _desk = Color(0xFFE9EBEF);
+const _dockH = 92.0; // 아래 펜 꽂이 띠 높이
 
 // 종이
-const _papers = ['plain', 'lined', 'grid', 'dot'];
-String _paperName(String k) => switch (k) { 'lined' => tr('줄'), 'grid' => tr('모눈'), 'dot' => tr('점'), _ => tr('무지') };
-const _paperColors = <int>[0xFFFFFFFF, 0xFFFBF7EC, 0xFFF4F5F7, 0xFFF0F5FC];
+// 대표님 12-12: 배경(종이)은 여러 가지 — 펜 꽂이의 종이 단추에서 고름
+const _papers = ['plain', 'lined', 'wide', 'grid', 'grid_s', 'dot', 'cornell', 'todo', 'planner', 'manuscript', 'music', 'boxes'];
+String _paperName(String k) => switch (k) {
+      'lined' => tr('줄'),
+      'wide' => tr('넓은 줄'),
+      'grid' => tr('모눈'),
+      'grid_s' => tr('작은 모눈'),
+      'dot' => tr('점'),
+      'cornell' => tr('코넬 노트'),
+      'todo' => tr('할 일'),
+      'planner' => tr('하루 계획'),
+      'manuscript' => tr('원고지'),
+      'music' => tr('오선지'),
+      'boxes' => tr('칸 나누기'),
+      _ => tr('무지'),
+    };
+const _paperColors = <int>[0xFFFFFFFF, 0xFFFBF7EC, 0xFFFFF6DA, 0xFFFDEFF2, 0xFFEEF8F1, 0xFFF0F5FC, 0xFFF4F5F7];
 
 // ───────────────────────── 획 ─────────────────────────
 
@@ -245,30 +260,92 @@ void _paintStroke(Canvas c, _Stroke s) {
 
 void _paintPaper(Canvas c, Size size, String kind, Color color, double scale) {
   c.drawRect(Offset.zero & size, Paint()..color = color);
-  const gap = 30.0;
-  final line = Paint()
-    ..color = const Color(0x262F4A78)
-    ..strokeWidth = 1 / scale;
+  final w = size.width, h = size.height;
+  Paint ln(int argb, [double k = 1]) => Paint()
+    ..color = Color(argb)
+    ..strokeWidth = k / scale;
+  final line = ln(0x262F4A78);
+  final faint = ln(0x1C2F4A78);
+  final accent = ln(0x4DE06A6A); // 여백 선 (옅은 빨강)
+  void rows(double from, double gap, Paint p, {double x0 = 0, double? x1}) {
+    for (var y = from; y < h - 6; y += gap) {
+      c.drawLine(Offset(x0, y), Offset(x1 ?? w, y), p);
+    }
+  }
+
+  void grid(double gap, Paint p) {
+    for (var y = gap / 2; y < h; y += gap) {
+      c.drawLine(Offset(0, y), Offset(w, y), p);
+    }
+    for (var x = gap / 2; x < w; x += gap) {
+      c.drawLine(Offset(x, 0), Offset(x, h), p);
+    }
+  }
+
   switch (kind) {
     case 'lined':
-      for (var y = gap * 1.2; y < size.height; y += gap) {
-        c.drawLine(Offset(0, y), Offset(size.width, y), line);
-      }
+      rows(36, 30, line);
+    case 'wide':
+      rows(44, 40, line);
     case 'grid':
-      final g = Paint()
-        ..color = const Color(0x1C2F4A78)
-        ..strokeWidth = 1 / scale;
-      for (var y = gap / 2; y < size.height; y += gap / 1.5) {
-        c.drawLine(Offset(0, y), Offset(size.width, y), g);
-      }
-      for (var x = gap / 2; x < size.width; x += gap / 1.5) {
-        c.drawLine(Offset(x, 0), Offset(x, size.height), g);
-      }
+      grid(20, faint);
+    case 'grid_s':
+      grid(12, ln(0x142F4A78));
     case 'dot':
       final d = Paint()..color = const Color(0x3D2F4A78);
-      for (var y = gap / 2; y < size.height; y += gap / 1.5) {
-        for (var x = gap / 2; x < size.width; x += gap / 1.5) {
+      for (var y = 10.0; y < h; y += 20) {
+        for (var x = 10.0; x < w; x += 20) {
           c.drawCircle(Offset(x, y), 1.05, d);
+        }
+      }
+    case 'cornell':
+      c.drawLine(Offset(0, 64), Offset(w, 64), line);
+      c.drawLine(Offset(112, 64), Offset(112, h - 120), accent);
+      rows(94, 30, faint, x0: 112);
+      c.drawLine(Offset(0, h - 120), Offset(w, h - 120), line);
+    case 'todo':
+      final box = ln(0x592F4A78);
+      for (var y = 60.0; y < h - 20; y += 36) {
+        c.drawLine(Offset(16, y), Offset(w - 16, y), faint);
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(20, y - 24, 14, 14), const Radius.circular(3)), box..style = PaintingStyle.stroke);
+      }
+    case 'planner':
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(16, 16, _pw - 32, 52), const Radius.circular(8)), ln(0x332F4A78)..style = PaintingStyle.stroke);
+      c.drawLine(const Offset(70, 84), Offset(70, h - 16), accent);
+      var hour = 6;
+      final tp = TextPainter(textDirection: TextDirection.ltr);
+      for (var y = 84.0; y < h - 20 && hour <= 24; y += 26, hour++) {
+        c.drawLine(Offset(16, y), Offset(w - 16, y), faint);
+        tp
+          ..text = TextSpan(text: '${hour.toString().padLeft(2, '0')}:00', style: const TextStyle(fontFamily: 'Pretendard', fontSize: 9, color: Color(0x802F4A78)))
+          ..layout();
+        tp.paint(c, Offset(22, y + 6));
+      }
+    case 'manuscript':
+      final red = ln(0x55D86A6A);
+      const cell = 20.0, gapRow = 8.0;
+      final cols = ((w - 20) / cell).floor();
+      final x0 = (w - cols * cell) / 2;
+      for (var y = 20.0; y + cell < h - 10; y += cell + gapRow) {
+        c.drawRect(Rect.fromLTWH(x0, y, cols * cell, cell), red..style = PaintingStyle.stroke);
+        for (var k = 1; k < cols; k++) {
+          c.drawLine(Offset(x0 + k * cell, y), Offset(x0 + k * cell, y + cell), red);
+        }
+      }
+    case 'music':
+      final m = ln(0x402F4A78);
+      for (var y = 50.0; y + 32 < h - 10; y += 62) {
+        for (var k = 0; k < 5; k++) {
+          c.drawLine(Offset(20, y + k * 8), Offset(w - 20, y + k * 8), m);
+        }
+      }
+    case 'boxes':
+      final b = ln(0x332F4A78)..style = PaintingStyle.stroke;
+      const m = 14.0, g = 10.0;
+      final bw = (w - m * 2 - g) / 2, bh = (h - m * 2 - g * 2) / 3;
+      for (var r = 0; r < 3; r++) {
+        for (var k = 0; k < 2; k++) {
+          c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(m + k * (bw + g), m + r * (bh + g), bw, bh), const Radius.circular(10)), b);
         }
       }
   }
@@ -280,9 +357,16 @@ class _PaperPainter extends CustomPainter {
   final double scale;
   final Offset pan;
   final bool page; // true: 책상(회색) 위에 정해진 크기 종이 한 장
-  _PaperPainter(this.kind, this.color, this.scale, this.pan, {this.page = false});
+  final bool thumb; // 고르기 창의 작은 그림 (종이 한 장을 줄여서)
+  _PaperPainter(this.kind, this.color, this.scale, this.pan, {this.page = false, this.thumb = false});
   @override
   void paint(Canvas c, Size size) {
+    if (thumb) {
+      final k = size.width / _pw;
+      c.scale(k);
+      _paintPaper(c, _pageRect.size, kind, color, k);
+      return;
+    }
     if (!page) {
       _paintPaper(c, size, kind, color, scale);
       return;
@@ -1152,7 +1236,7 @@ class _DrawPageState extends State<DrawPage> {
   bool get _phone => _size.width < 600;
 
   Rect _region() {
-    final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 4;
+    final b = _dockH + MediaQuery.paddingOf(context).bottom;
     // 대표님 12-12: 좁고 답답하지 않게 — 위는 막대 바로 아래부터(장 표시는 종이 위에 뜸), 아래는 펜 꽂이 바로 위까지, 좌우 간격 없음
     // 위 띠(52): 왼쪽 장 표시 · 오른쪽 넣기 도구 — 종이를 가리지 않게 남는 공간을 씀 (대표님 12-12 참고 앱)
     return Rect.fromLTRB(0, 52, _size.width, math.max(53, _size.height - b));
@@ -1706,7 +1790,7 @@ class _DrawPageState extends State<DrawPage> {
                 _TopBtn(Icons.undo_rounded, tr('되돌리기'), _undo.isEmpty ? null : _doUndo),
                 _TopBtn(Icons.redo_rounded, tr('다시하기'), _redo.isEmpty ? null : _doRedo),
                 const Spacer(),
-                _TopBtn(Icons.tune_rounded, tr('종이'), _openPaper),
+                _TopBtn(Icons.tune_rounded, tr('설정'), _openPaper),
                 const SizedBox(width: 4),
                 GestureDetector(
                   onTap: _done,
@@ -1790,15 +1874,15 @@ class _DrawPageState extends State<DrawPage> {
                   Positioned(
                     left: 12,
                     right: 12,
-                    bottom: 14 + pad.bottom + 66 + 10,
+                    bottom: _dockH + pad.bottom + 8,
                     child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: _panel == 'erase' ? _erasePanel() : _panel == 'add' ? _addPanel() : _penPanel())),
                   ),
                 // 펜 꽂이
                 Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 14 + pad.bottom,
-                  child: Center(child: _editing == null ? _dock() : const SizedBox.shrink()),
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _editing == null ? _dock(pad.bottom) : const SizedBox.shrink(),
                 ),
                 if (_editing != null)
                   Positioned(
@@ -1815,46 +1899,47 @@ class _DrawPageState extends State<DrawPage> {
     );
   }
 
-  Widget _dock() => Container(
-        height: 66,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: _surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _rule, width: 1),
-          boxShadow: const [BoxShadow(color: Color(0x161B2437), blurRadius: 18)],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final p in Pen.values) _PenSlot(p, _col[p]!, !_erasing && !_lasso && _pen == p, () => _tapPen(p)),
-          _PenSlot(null, const Color(0xFFF2A7B5), _erasing, _tapEraser),
-          _LassoSlot(_lasso, _tapLasso),
-          Container(width: 1, height: 30, margin: const EdgeInsets.fromLTRB(6, 0, 8, 0), color: _rule),
-          GestureDetector(
-            onTap: () => setState(() {
-              _erasing = false;
-              if (_lasso || _lsel.isNotEmpty) {
-                _lClear();
-                _lasso = false;
-              }
-              _panel = _panel == 'pen' ? null : 'pen';
-            }),
-            behavior: HitTestBehavior.opaque,
-            child: SizedBox(
-              width: 36,
-              height: 66,
-              child: Center(
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x401B2437), width: 1)),
-                  child: Container(decoration: BoxDecoration(color: _col[_pen], shape: BoxShape.circle, border: Border.all(color: const Color(0x1A1B2437), width: 1))),
+  /// 펜 꽂이 — 화면 아래 띠에 펜이 꽂혀 있고, 고른 펜은 커지며 쑥 올라옴 (대표님 12-12)
+  Widget _dock(double bottomPad) => Container(
+        height: _dockH + bottomPad,
+        padding: EdgeInsets.only(bottom: bottomPad),
+        decoration: const BoxDecoration(color: _surface, border: Border(top: BorderSide(color: _rule, width: 1))),
+        child: LayoutBuilder(builder: (c, box) {
+          // 9칸(펜 5 · 지우개 · 올가미 · 종이 · 색)이 340px 에서도 한 줄에
+          final sw = ((box.maxWidth - 24) / 9).clamp(34.0, 52.0).toDouble();
+          return Center(
+            child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (final p in Pen.values) _PenSlot(p, _col[p]!, !_erasing && !_lasso && _pen == p, () => _tapPen(p), w: sw),
+              _PenSlot(null, const Color(0xFFF2A7B5), _erasing, _tapEraser, w: sw),
+              _LassoSlot(_lasso, _tapLasso, w: sw),
+              _PaperSlot(_paper, _paperC, _openPaper, w: sw),
+              GestureDetector(
+                onTap: () => setState(() {
+                  _erasing = false;
+                  if (_lasso || _lsel.isNotEmpty) {
+                    _lClear();
+                    _lasso = false;
+                  }
+                  _panel = _panel == 'pen' ? null : 'pen';
+                }),
+                behavior: HitTestBehavior.opaque,
+                child: SizedBox(
+                  width: sw,
+                  height: _dockH,
+                  child: Center(
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x401B2437), width: 1)),
+                      child: Container(decoration: BoxDecoration(color: _col[_pen], shape: BoxShape.circle, border: Border.all(color: const Color(0x1A1B2437), width: 1))),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ]),
+            ]),
+          );
+        }),
       );
 
   Widget _panelBox(List<Widget> children) => Container(
@@ -2610,33 +2695,36 @@ class _DrawPageState extends State<DrawPage> {
         }
 
         return SheetBody(title: tr('종이'), children: [
-          Row(children: [
-            for (final k in _papers)
-              Expanded(
-                child: GestureDetector(
+          LayoutBuilder(builder: (lc, box) {
+            const gap = 10.0;
+            final cols = box.maxWidth > 480 ? 6 : 4;
+            final tw = (box.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(spacing: gap, runSpacing: 12, children: [
+              for (final k in _papers)
+                GestureDetector(
                   onTap: () => up(() => _paper = k),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: SizedBox(
+                    width: tw,
                     child: Column(children: [
                       AspectRatio(
-                        aspectRatio: 0.78,
+                        aspectRatio: _pw / _ph,
                         child: Container(
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: _paper == k ? _ink : const Color(0x331B2437), width: 1), boxShadow: kShadow),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: _paper == k ? const Color(0xFF2F6FDE) : const Color(0x261B2437), width: 1)),
                           clipBehavior: Clip.antiAlias,
-                          child: CustomPaint(painter: _PaperPainter(k, _paperC, 1, Offset.zero)),
+                          child: CustomPaint(painter: _PaperPainter(k, _paperC, 1, Offset.zero, thumb: true)),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(_paperName(k), style: TextStyle(fontSize: 12.5, color: _paper == k ? kInk : kSub, fontWeight: _paper == k ? FontWeight.w700 : FontWeight.w400)),
+                      const SizedBox(height: 5),
+                      Text(_paperName(k), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: _paper == k ? const Color(0xFF2F6FDE) : kSub, fontWeight: _paper == k ? FontWeight.w700 : FontWeight.w400)),
                     ]),
                   ),
                 ),
-              ),
-          ]),
+            ]);
+          }),
           const SizedBox(height: 18),
           Text(tr('종이 색'), style: TextStyle(fontSize: 13, color: kSub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Row(children: [
+          Wrap(spacing: 0, runSpacing: 8, children: [
             for (final v in _paperColors)
               Padding(
                 padding: const EdgeInsets.only(right: 10),
@@ -2770,11 +2858,46 @@ class _Swatch extends StatelessWidget {
       );
 }
 
+/// 종이(배경) 고르기 — 작은 노트 그림, 지금 종이 무늬가 비침
+class _PaperSlot extends StatelessWidget {
+  final String kind;
+  final Color color;
+  final VoidCallback onTap;
+  final double w;
+  const _PaperSlot(this.kind, this.color, this.onTap, {this.w = 40});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tr('종이'),
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            width: w,
+            height: _dockH,
+            child: Stack(clipBehavior: Clip.hardEdge, children: [
+              Positioned(
+                left: (w - 30) / 2,
+                width: 30,
+                top: 26,
+                height: 80,
+                child: Container(
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4), border: Border.all(color: const Color(0xFFF2B34A), width: 1)),
+                  clipBehavior: Clip.antiAlias,
+                  child: CustomPaint(painter: _PaperPainter(kind == 'plain' ? 'lined' : kind, color, 1, Offset.zero, thumb: true)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// 올가미 도구 (점선 고리)
 class _LassoSlot extends StatelessWidget {
   final bool on;
   final VoidCallback onTap;
-  const _LassoSlot(this.on, this.onTap);
+  final double w;
+  const _LassoSlot(this.on, this.onTap, {this.w = 40});
   @override
   Widget build(BuildContext context) => Tooltip(
         message: tr('올가미'),
@@ -2782,13 +2905,13 @@ class _LassoSlot extends StatelessWidget {
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
-            width: 38,
-            height: 66,
+            width: w,
+            height: _dockH,
             child: AnimatedPadding(
-              duration: const Duration(milliseconds: 170),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.only(bottom: on ? 10 : 0),
-              child: Center(child: CustomPaint(size: const Size(28, 28), painter: _LassoPic(on))),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              padding: EdgeInsets.only(bottom: on ? 22 : 4),
+              child: Center(child: AnimatedScale(duration: const Duration(milliseconds: 220), scale: on ? 1.25 : 1, child: CustomPaint(size: const Size(30, 30), painter: _LassoPic(on)))),
             ),
           ),
         ),
@@ -2824,7 +2947,8 @@ class _PenSlot extends StatelessWidget {
   final Color color;
   final bool on;
   final VoidCallback onTap;
-  const _PenSlot(this.pen, this.color, this.on, this.onTap);
+  final double w;
+  const _PenSlot(this.pen, this.color, this.on, this.onTap, {this.w = 40});
   @override
   Widget build(BuildContext context) => Tooltip(
         message: pen == null ? tr('지우개') : _penName(pen!),
@@ -2832,16 +2956,17 @@ class _PenSlot extends StatelessWidget {
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
-            width: 34,
-            height: 66,
+            width: w,
+            height: _dockH,
             child: Stack(clipBehavior: Clip.hardEdge, children: [
+              // 쉴 때는 모두 같은 높이, 고르면 커지면서 위로 쑥
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 170),
-                curve: Curves.easeOutCubic,
-                left: 6,
-                width: 22,
-                top: on ? 5 : 17,
-                height: 72,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                left: (w - (on ? 34 : 27)) / 2,
+                width: on ? 34 : 27,
+                top: on ? 4 : 24,
+                height: (on ? 34 : 27) * 72 / 22,
                 child: CustomPaint(painter: _PenPic(pen, color)),
               ),
             ]),
@@ -2856,7 +2981,11 @@ class _PenPic extends CustomPainter {
   final Color color;
   _PenPic(this.pen, this.color);
   @override
-  void paint(Canvas c, Size s) {
+  void paint(Canvas c, Size size) {
+    // 그림은 폭 22 기준으로 그리고 칸 크기에 맞춰 늘림
+    final k = size.width / 22;
+    c.scale(k);
+    final s = Size(22, size.height / k);
     final w = s.width, cx = w / 2;
     final edge = Paint()
       ..color = const Color(0x2E1B2437)

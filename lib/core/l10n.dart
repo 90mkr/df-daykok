@@ -866,4 +866,11 @@ const _en = <String, String>{
   '새 장': "New page",
   '노트 쓰기': "New note",
   '글꼴': "Font",
+  '넓은 줄': "Wide ruled",
+  '작은 모눈': "Small grid",
+  '코넬 노트': "Cornell",
+  '하루 계획': "Day planner",
+  '원고지': "Manuscript",
+  '오선지': "Music staff",
+  '칸 나누기': "Boxes",
 };
