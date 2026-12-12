@@ -2232,9 +2232,12 @@ class _DrawPageState extends State<DrawPage> {
           const SizedBox(height: 14),
           Text(tr('글자색'), style: TextStyle(fontSize: 12.5, color: kSub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final v in _inks.take(13)) _Swatch(Color(v), 28, it.color.toARGB32() == v, () => up(() => it.color = Color(v))),
-          ]),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final v in _inks.take(17)) Padding(padding: const EdgeInsets.only(right: 6), child: _Swatch(Color(v), 30, it.color.toARGB32() == v, () => up(() => it.color = Color(v)))),
+            ]),
+          ),
           const SizedBox(height: 10),
           // 굵게 · 기울임 · 밑줄 · 줄 맞춤
           Row(children: [
