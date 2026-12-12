@@ -60,6 +60,11 @@ const _lites = <int>[
   0xFFFFE45C, 0xFFFFC46B, 0xFFFF9EB5, 0xFFF7A8E0, 0xFFC9A9FF, 0xFF9EC9FF, 0xFF8EE8E0, 0xFFA8EE8E, 0xFFDDF37A, //
 ];
 
+// 종이 한 장의 크기 (대표님 12-12: 휴대폰·태블릿 어디서 써도 같은 종이 — 태블릿은 가운데 놓이고 둘레는 회색)
+const _pw = 420.0, _ph = 594.0;
+const _pageRect = Rect.fromLTWH(0, 0, _pw, _ph);
+const _desk = Color(0xFFE9EBEF);
+
 // 종이
 const _papers = ['plain', 'lined', 'grid', 'dot'];
 String _paperName(String k) => switch (k) { 'lined' => tr('줄'), 'grid' => tr('모눈'), 'dot' => tr('점'), _ => tr('무지') };
@@ -273,14 +278,23 @@ class _PaperPainter extends CustomPainter {
   final Color color;
   final double scale;
   final Offset pan;
-  _PaperPainter(this.kind, this.color, this.scale, this.pan);
+  final bool page; // true: 책상(회색) 위에 정해진 크기 종이 한 장
+  _PaperPainter(this.kind, this.color, this.scale, this.pan, {this.page = false});
   @override
   void paint(Canvas c, Size size) {
-    c.drawRect(Offset.zero & size, Paint()..color = color);
+    if (!page) {
+      _paintPaper(c, size, kind, color, scale);
+      return;
+    }
+    c.drawRect(Offset.zero & size, Paint()..color = _desk);
     c.save();
     c.translate(pan.dx, pan.dy);
     c.scale(scale);
-    _paintPaper(c, size, kind, color, scale);
+    c.drawRect(_pageRect, Paint()
+      ..color = const Color(0x241B2437)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 / scale));
+    c.clipRect(_pageRect);
+    _paintPaper(c, _pageRect.size, kind, color, scale);
     c.restore();
   }
 
@@ -411,6 +425,7 @@ class _InkPainter extends CustomPainter {
     c.saveLayer(Offset.zero & size, Paint());
     c.translate(pan.dx, pan.dy);
     c.scale(scale);
+    c.clipRect(_pageRect);
     c.drawPicture(pic);
     final bx = lbox;
     if (lsel.isNotEmpty && bx != null) {
@@ -578,6 +593,7 @@ class _ItemsPainter extends CustomPainter {
     c.save();
     c.translate(pan.dx, pan.dy);
     c.scale(scale);
+    c.clipRect(_pageRect);
     for (final it in items) {
       _paintItem(c, it, sel: identical(it, sel), z: scale);
     }
@@ -719,6 +735,8 @@ class _DrawPageState extends State<DrawPage> {
   // 확대·이동
   double _scale = 1;
   Offset _pan = Offset.zero;
+  double _fit = 1; // 종이 한 장이 화면에 꼭 맞는 배율
+  bool _needFit = true;
   final _touch = <int, Offset>{};
   double _gScale0 = 1;
   Offset _gPan0 = Offset.zero;
@@ -936,8 +954,7 @@ class _DrawPageState extends State<DrawPage> {
     _sel = null;
     _lsel.clear();
     _lbox = null;
-    _scale = 1;
-    _pan = Offset.zero;
+    _needFit = true;
     _ver++;
   }
 
@@ -1076,10 +1093,25 @@ class _DrawPageState extends State<DrawPage> {
   // ── 좌표 ──
   Offset _toCanvas(Offset p) => (p - _pan) / _scale;
 
-  void _clampPan() {
-    final w = _size.width, h = _size.height;
-    _pan = Offset(_pan.dx.clamp(w - w * _scale, 0.0).toDouble(), _pan.dy.clamp(h - h * _scale, 0.0).toDouble());
+  /// 종이를 놓을 자리 (위 장 표시·아래 펜 꽂이를 피함)
+  Rect _region() {
+    final b = 14 + MediaQuery.paddingOf(context).bottom + 66 + 12;
+    return Rect.fromLTRB(12, 54, math.max(13, _size.width - 12), math.max(55, _size.height - b));
   }
+
+  void _fitPage() {
+    final r = _region();
+    _fit = math.max(0.2, math.min(r.width / _pw, r.height / _ph));
+    _scale = _fit;
+    _pan = Offset(r.center.dx - _pw * _fit / 2, r.top + (r.height - _ph * _fit) / 2);
+  }
+
+  void _clampPan() {
+    final r = _region();
+    double ax(double pan, double len, double lo, double hi) => len <= hi - lo ? lo + (hi - lo - len) / 2 : pan.clamp(hi - len, lo).toDouble();
+    _pan = Offset(ax(_pan.dx, _pw * _scale, r.left, r.right), ax(_pan.dy, _ph * _scale, r.top, r.bottom));
+  }
+
 
   bool _isPen(PointerEvent e) => e.kind == ui.PointerDeviceKind.stylus || e.kind == ui.PointerDeviceKind.invertedStylus;
 
@@ -1112,12 +1144,12 @@ class _DrawPageState extends State<DrawPage> {
     if (ps.length >= 2) {
       final f = (ps[0] + ps[1]) / 2;
       final d = math.max(1.0, (ps[0] - ps[1]).distance);
-      final s = (_gScale0 * d / _gDist0).clamp(1.0, 5.0).toDouble();
+      final s = (_gScale0 * d / _gDist0).clamp(_fit, _fit * 5).toDouble();
       final anchor = (_gFocal0 - _gPan0) / _gScale0; // 처음 잡은 자리(종이 좌표)가 손가락 가운데를 따라옴
       _scale = s;
       _pan = f - anchor * s;
     } else {
-      if (_scale <= 1.001) return; // 확대하지 않았으면 한 손가락으로는 아무것도 안 함
+      if (_scale <= _fit * 1.001) return; // 확대하지 않았으면 한 손가락으로는 아무것도 안 함
       _pan = _gPan0 + (p - _gFocal0);
     }
     _clampPan();
@@ -1451,29 +1483,29 @@ class _DrawPageState extends State<DrawPage> {
     setState(() => _busy = true);
     DrawOut? out;
     try {
-      final k = MediaQuery.devicePixelRatioOf(context).clamp(2.0, 3.0).toDouble();
+      const k = 3.0; // 종이 420 → 그림 1260 픽셀
       final rec = ui.PictureRecorder();
       final c = Canvas(rec);
       c.scale(k);
       // 보여 줄 그림은 첫 장 (여러 장이면 오른쪽 아래에 장 수) — 전체는 다시 열면 넘겨 봄
       final data = _toData();
       final first = _pages.first;
-      _paintPaper(c, _size, _paper, _paperC, 1);
+      _paintPaper(c, _pageRect.size, _paper, _paperC, 1);
       for (final it in first.i) {
         _paintItem(c, it);
       }
-      c.saveLayer(Offset.zero & _size, Paint());
+      c.saveLayer(_pageRect, Paint());
       for (final s in first.s) {
         _paintStroke(c, s);
       }
       c.restore();
       if (_pages.length > 1) {
         final tp = TextPainter(text: TextSpan(text: '1 / ${_pages.length}', style: const TextStyle(fontFamily: 'Pretendard', fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))), textDirection: TextDirection.ltr)..layout();
-        final r = RRect.fromRectAndRadius(Rect.fromLTWH(_size.width - tp.width - 40, _size.height - 46, tp.width + 24, 30), const Radius.circular(15));
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(_pw - tp.width - 40, _ph - 46, tp.width + 24, 30), const Radius.circular(15));
         c.drawRRect(r, Paint()..color = const Color(0xD91B2437));
         tp.paint(c, Offset(r.left + 12, r.top + (30 - tp.height) / 2));
       }
-      final img = await rec.endRecording().toImage((_size.width * k).round(), (_size.height * k).round());
+      final img = await rec.endRecording().toImage((_pw * k).round(), (_ph * k).round());
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
       if (bd != null) out = DrawOut(bd.buffer.asUint8List(), data);
     } catch (_) {}
@@ -1535,7 +1567,7 @@ class _DrawPageState extends State<DrawPage> {
   void _demo() {
     if (_demoDone || _size.isEmpty) return;
     _demoDone = true;
-    final w = _size.width;
+    const w = _pw;
     final pens = [Pen.fountain, Pen.ball, Pen.pencil, Pen.brush];
     final cols = [const Color(0xFF1B2437), const Color(0xFF2F6FDE), const Color(0xFF4A5160), const Color(0xFFD64545)];
     for (var i = 0; i < pens.length; i++) {
@@ -1583,12 +1615,12 @@ class _DrawPageState extends State<DrawPage> {
         _close();
       },
       child: Scaffold(
-        backgroundColor: _paperC,
+        backgroundColor: _desk,
         body: Column(children: [
           // 위 막대
           Container(
             padding: EdgeInsets.only(top: pad.top),
-            decoration: BoxDecoration(color: _paperC, border: const Border(bottom: BorderSide(color: _rule, width: 1))),
+            decoration: const BoxDecoration(color: _surface, border: Border(bottom: BorderSide(color: _rule, width: 1))),
             child: SizedBox(
               height: 52,
               child: Row(children: [
@@ -1619,13 +1651,14 @@ class _DrawPageState extends State<DrawPage> {
           Expanded(
             child: LayoutBuilder(builder: (ctx, box) {
               final sz = Size(box.maxWidth, box.maxHeight);
-              if (sz != _size) {
+              if (sz != _size || _needFit) {
                 _size = sz;
-                _clampPan();
+                _fitPage();
+                _needFit = false;
               }
               if (widget.demo != null && !_demoDone) WidgetsBinding.instance.addPostFrameCallback((_) => _demo());
               return Stack(key: _stackKey, children: [
-                Positioned.fill(child: CustomPaint(painter: _PaperPainter(_paper, _paperC, _scale, _pan))),
+                Positioned.fill(child: CustomPaint(painter: _PaperPainter(_paper, _paperC, _scale, _pan, page: true))),
                 Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _ItemsPainter(_items, _sel, _scale, _pan, _tick)))),
                 Positioned.fill(
                   child: Listener(
@@ -1650,7 +1683,7 @@ class _DrawPageState extends State<DrawPage> {
                     ),
                   ),
                 Positioned(top: 10, left: 0, right: 0, child: Center(child: _pagePill())),
-                if (_scale > 1.01)
+                if (_scale > _fit * 1.01)
                   Positioned(
                     top: 52,
                     left: 0,
@@ -1658,15 +1691,14 @@ class _DrawPageState extends State<DrawPage> {
                     child: Center(
                       child: GestureDetector(
                         onTap: () => setState(() {
-                          _scale = 1;
-                          _pan = Offset.zero;
+                          _fitPage();
                         }),
                         child: Container(
                           height: 28,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(color: const Color(0xE61B2437), borderRadius: BorderRadius.circular(14)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text('${(_scale * 100).round()}%', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))),
+                            Text('${(_scale / _fit * 100).round()}%', textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF))),
                             const SizedBox(width: 6),
                             Text(tr('원래 크기'), textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 11.5, color: Color(0xCCFFFFFF))),
                           ]),
@@ -2034,7 +2066,7 @@ class _DrawPageState extends State<DrawPage> {
   }
 
   // ── 글상자 · 사진 넣기 ──
-  Offset get _spot => _toCanvas(Offset(_size.width / 2, _size.height * 0.38));
+  Offset get _spot => _toCanvas(_region().center).translate(0, -40);
 
   Future<void> _addText() async {
     setState(() => _panel = null);
