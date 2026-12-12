@@ -19,6 +19,7 @@ import 'pages/card.dart';
 import 'pages/care.dart';
 import 'pages/dday.dart';
 import 'pages/diary.dart';
+import 'pages/draw.dart';
 import 'pages/home.dart';
 import 'pages/intro.dart';
 import 'pages/keep.dart';
@@ -187,6 +188,8 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
         if (q['demo'] == 'moneyedit') openSheet(context, MoneySheet(store.moneys.firstWhere((m) => m.id == 'd2')));
       });
     }
+    // 화면 확인용: ?draw=demo(예시 획) · pen(펜 설정) · erase(지우개) · paper(종이 창) — 노트 쓰기 화면을 바로 엶
+    if (q['draw'] != null) WidgetsBinding.instance.addPostFrameCallback((_) => openDraw(context, demo: q['draw']));
     // 화면 확인용: ?pin=1234&lock=all 또는 lock=diary,money
     if (q['pin'] != null) {
       store.setPin(q['pin']!);

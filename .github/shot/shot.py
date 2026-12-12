@@ -28,6 +28,15 @@ def shot(b, name, W, H, q, wait=8, after=None, locale="ko-KR", tz="Asia/Seoul"):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # 노트 쓰기(필기) 화면 — 대표님 12-12
+    shot(b, "phone_d_노트쓰기", 390, 844, "draw=demo")
+    shot(b, "phone_d_펜설정", 390, 844, "draw=pen")
+    shot(b, "phone_d_지우개", 390, 844, "draw=erase")
+    shot(b, "phone_d_종이", 390, 844, "draw=paper")
+    shot(b, "w340_d_펜설정", 340, 720, "draw=pen")
+    shot(b, "small_d_노트쓰기", 360, 640, "draw=demo")
+    shot(b, "tablet_d_노트쓰기", 1180, 820, "draw=demo")
+    shot(b, "phone_d_영어", 390, 844, "draw=pen&lang=en")
     for i, t in enumerate(TABS):
         shot(b, f"phone_{i + 1}_{t}", 390, 844, f"all=1&tab={t}")
     shot(b, "small_1_home", 360, 640, "all=1&tab=home")
