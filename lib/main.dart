@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/backup.dart';
 import 'core/feature.dart';
 import 'core/frame.dart';
+import 'core/icons.dart';
 import 'core/notes.dart';
 import 'core/speak.dart';
 import 'core/store.dart';
@@ -141,7 +142,6 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   String _cur = store.tabs.isNotEmpty ? store.tabs.first : 'home';
-  String _prev = '';
   late final AnimationController _ac = AnimationController(vsync: this, duration: const Duration(milliseconds: 460));
 
   @override
@@ -156,7 +156,6 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     }
     final t = q['tab'];
     if (t != null && store.uses(t)) _cur = t;
-    _prev = _cur;
     final fs = double.tryParse(q['font'] ?? '');
     if (fs != null) store.font = fs;
     if (fs != null) WidgetsBinding.instance.addPostFrameCallback((_) => store.refresh());
@@ -272,10 +271,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     FocusManager.instance.primaryFocus?.unfocus();
     if (_scaf.currentState?.isDrawerOpen ?? false) Navigator.of(context).pop();
     if (id == _cur) return;
-    setState(() {
-      _prev = _cur;
-      _cur = id;
-    });
+    setState(() => _cur = id);
     _ac.forward(from: 0);
   }
 
