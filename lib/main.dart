@@ -379,27 +379,29 @@ class _Bar extends StatelessWidget {
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: Container(
-            decoration: BoxDecoration(color: kField, border: Border(top: BorderSide(color: kLine, width: 1))),
+            // 대표님 12-13: 바탕은 순 흰색 (테마 색 말고)
+            decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
             padding: EdgeInsets.only(bottom: bottom),
             child: Row(children: [
               Expanded(child: Row(children: left)),
-              const SizedBox(width: 68),
+              const SizedBox(width: 56),
               Expanded(child: Row(children: right)),
             ]),
           ),
         ),
         Positioned(
-          top: -20,
+          top: -8,
           left: 0,
           right: 0,
           child: Center(
             child: GestureDetector(
               onTap: () => openNote(context, store.addMemo('')),
               child: Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: kField, width: 1), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 14)]),
-                child: Icon(Icons.add_rounded, size: 32, color: kOnInk),
+                // 원 크기는 전보다 2/3 (대표님 12-13)
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFFFFFF), width: 1), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 14)]),
+                child: Icon(Icons.add_rounded, size: 24, color: kOnInk),
               ),
             ),
           ),
