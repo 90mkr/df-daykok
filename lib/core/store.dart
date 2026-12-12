@@ -71,14 +71,15 @@ class Memo {
   String name; // 노트 제목 (대표님 12-12: 글로 쓰는 노트)
   String bg; // 노트 배경 「무늬|색값」 ('' 기본)
   List<Map<String, dynamic>> stk; // 글 위에 얹은 스티커
-  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts, this.font = '', this.ink = 0, this.name = '', this.bg = '', List<Map<String, dynamic>>? stk})
+  List? rich; // 글자마다 모양 (rich.dart, null = 모두 기본)
+  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts, this.font = '', this.ink = 0, this.name = '', this.bg = '', List<Map<String, dynamic>>? stk, this.rich})
       : atts = atts ?? [],
         stk = stk ?? [];
 
   /// 목록에 보일 첫 줄 (글이 없으면 붙인 것으로 알려 줌)
   String get title => name.isNotEmpty ? name : firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? tr('필기 메모') : tr('사진 메모')));
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
-  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink, if (name.isNotEmpty) 'name': name, if (bg.isNotEmpty) 'bg': bg, if (stk.isNotEmpty) 'stk': stk};
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink, if (name.isNotEmpty) 'name': name, if (bg.isNotEmpty) 'bg': bg, if (stk.isNotEmpty) 'stk': stk, if (rich != null) 'rich': rich};
   static Memo from(Map<String, dynamic> j) => Memo(
       id: '${j['id']}',
       text: '${j['text'] ?? ''}',
@@ -89,7 +90,8 @@ class Memo {
       ink: (j['ink'] as num?)?.toInt() ?? 0,
       name: '${j['name'] ?? ''}',
       bg: '${j['bg'] ?? ''}',
-      stk: [for (final e in (j['stk'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)]);
+      stk: [for (final e in (j['stk'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)],
+      rich: j['rich'] as List?);
 }
 
 /// 일기: 하루에 한 편

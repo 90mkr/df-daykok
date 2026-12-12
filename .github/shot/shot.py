@@ -34,6 +34,7 @@ with sync_playwright() as p:
     shot(b, "phone_n_스티커", 390, 844, "note=sticker")
     shot(b, "phone_n_목록", 390, 844, "note=list")
     shot(b, "phone_n_글꼴", 390, 844, "note=text")
+    shot(b, "w340_n_글꼴", 340, 720, "note=text")
     shot(b, "w340_n_노트", 340, 720, "note=list")
     shot(b, "phone_n_영어", 390, 844, "note=sticker&lang=en")
     shot(b, "tablet_n_노트", 1180, 820, "note=bg")

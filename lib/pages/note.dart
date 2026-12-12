@@ -4,11 +4,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/att.dart';
 import '../core/deco.dart';
 import '../core/l10n.dart';
+import '../core/rich.dart';
 import '../core/store.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
@@ -28,6 +30,9 @@ void openNoteDemo(BuildContext context, String q) {
     name: ko ? '주말 캠핑 준비' : 'Weekend camping',
     text: ko ? '토요일 아침 9시 출발.\n\n☑ 텐트·침낭 챙기기\n☐ 장 보기 — 고기, 채소\n☐ 보조 배터리 충전\n\n• 비 오면 실내 캠핑장으로\n• 돌아오는 길에 세차' : 'Leave Saturday 9am.\n\n☑ Pack tent and sleeping bags\n☐ Groceries — meat, veggies\n☐ Charge power bank\n\n• If it rains, go indoor site\n• Car wash on the way back',
     bg: q == 'demo' ? '' : 'lined|${0xFFFBF7EC}',
+    rich: ko
+        ? [[29, {}], [13, {'c': 0xFFE5484D, 'b': 1}], [16, {}], [13, {'hl': 0xFFFFF27A}]]
+        : [[53, {}], [25, {'c': 0xFFE5484D, 'b': 1}], [24, {}], [27, {'hl': 0xFFFFF27A}]],
     stk: [
       {'e': '🌲', 'x': 0.82, 'y': 30.0, 's': 1.2},
       {'e': '⛺', 'x': 0.7, 'y': 250.0, 's': 1.0},
@@ -68,7 +73,8 @@ class NotePage extends StatefulWidget {
 class _NotePageState extends State<NotePage> {
   Memo get m => widget.m;
   late final _title = TextEditingController(text: m.name);
-  late final _body = TextEditingController(text: m.text);
+  late final _body = RichCtl(text: m.text, runs: m.rich);
+  double _kbH = 290; // 키보드 높이 — 도구 판을 그 자리에 같은 높이로
   final _undo = UndoHistoryController();
   final _bodyFocus = FocusNode();
   final _scroll = ScrollController();
@@ -115,13 +121,16 @@ class _NotePageState extends State<NotePage> {
       return;
     }
     m.name = _title.text.trim();
-    m.text = _body.text.trimRight();
+    final t = _body.text.trimRight();
+    if (t.length != _body.text.length) _body.text = t;
+    m.text = t;
+    m.rich = _body.runs;
     m.stk = [for (final s in _stks) s.toJson()];
     store.changed();
   }
 
   // ── 목록: 줄 앞 표시(☐ · • · 1.) — 줄을 바꾸면 이어서 붙고, 빈 표시에서 또 바꾸면 끝남 ──
-  static final _mark = RegExp(r'^(☐ |☑ |• |(\d+)\. )');
+  static final _mark = RegExp(r'^(☐ |☑ |• |- |(\d+)\. )');
 
   void _listContinue() {
     final t = _body.text, old = _prev;
@@ -163,7 +172,7 @@ class _NotePageState extends State<NotePage> {
     final mk = _mark.firstMatch(line);
     final cur = mk?.group(0) ?? '';
     final rest = line.substring(cur.length);
-    String want = switch (kind) { 'check' => '☐ ', 'dot' => '• ', _ => '1. ' };
+    String want = switch (kind) { 'check' => '☐ ', 'dot' => '• ', 'dash' => '- ', _ => '1. ' };
     if (kind == 'num') {
       // 바로 윗줄이 번호면 이어서
       if (ls > 0) {
@@ -173,7 +182,7 @@ class _NotePageState extends State<NotePage> {
         if (pn != null) want = '${pn + 1}. ';
       }
     }
-    final same = (kind == 'check' && (cur == '☐ ' || cur == '☑ ')) || (kind == 'dot' && cur == '• ') || (kind == 'num' && mk?.group(2) != null);
+    final same = (kind == 'check' && (cur == '☐ ' || cur == '☑ ')) || (kind == 'dot' && cur == '• ') || (kind == 'dash' && cur == '- ') || (kind == 'num' && mk?.group(2) != null);
     final nl = same ? rest : want + rest;
     _setBody(t.substring(0, ls) + nl + t.substring(le), ls + nl.length);
     _bodyFocus.requestFocus();
@@ -289,7 +298,7 @@ class _NotePageState extends State<NotePage> {
       _tool = _tool == t ? '' : t;
       _selStk = null;
     });
-    if (_tool == 'bg' || _tool == 'sticker' || _tool == 'text') FocusScope.of(context).unfocus();
+    if (_tool == 'bg' || _tool == 'sticker' || _tool == 'text') SystemChannels.textInput.invokeMethod('TextInput.hide');
   }
 
   // ── 그리기 ──
@@ -297,6 +306,7 @@ class _NotePageState extends State<NotePage> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final kb = MediaQuery.viewInsetsOf(context).bottom;
+    if (kb > 150) _kbH = kb - MediaQuery.paddingOf(context).bottom;
     final base = TextStyle(fontSize: 16.5, height: 1.65, color: kInk, letterSpacing: -0.2);
     return PopScope(
       onPopInvokedWithResult: (_, __) => _save(),
@@ -345,6 +355,9 @@ class _NotePageState extends State<NotePage> {
                           ]),
                           TextField(
                             controller: _title,
+                            onTap: () {
+                              if (_tool != '' && _tool != 'list') setState(() => _tool = '');
+                            },
                             maxLines: null,
                             textInputAction: TextInputAction.next,
                             onSubmitted: (_) => _bodyFocus.requestFocus(),
@@ -358,7 +371,10 @@ class _NotePageState extends State<NotePage> {
                             maxLines: null,
                             minLines: 8,
                             keyboardType: TextInputType.multiline,
-                            onTap: _tapBody,
+                            onTap: () {
+                              if (_tool != '' && _tool != 'list') setState(() => _tool = '');
+                              _tapBody();
+                            },
                             style: decoStyle(base, m.font, m.ink),
                             decoration: InputDecoration(hintText: tr('내용'), hintStyle: TextStyle(color: kMute), border: InputBorder.none, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 4)),
                           ),
@@ -407,9 +423,9 @@ class _NotePageState extends State<NotePage> {
                 ]);
               }),
             ),
-            if (_tool != '' && _tool != 'list' && kb == 0) _toolPanel(),
             if (_tool == 'list') _listRow(),
-            _toolbar(kb),
+            _toolbar(kb, panel: _panelOn(kb)),
+            if (_panelOn(kb)) SizedBox(height: _kbH + MediaQuery.paddingOf(context).bottom, child: _toolPanel()),
           ]),
         ),
       ),
@@ -477,7 +493,9 @@ class _NotePageState extends State<NotePage> {
       );
 
   // ── 아래 도구 ──
-  Widget _toolbar(double kb) {
+  bool _panelOn(double kb) => _tool != '' && _tool != 'list' && kb < 80;
+
+  Widget _toolbar(double kb, {bool panel = false}) {
     Widget b(IconData i, String tip, VoidCallback on, {bool active = false, Color? color}) => Expanded(
           child: Tooltip(
             message: tip,
@@ -494,7 +512,7 @@ class _NotePageState extends State<NotePage> {
           ),
         );
     return Container(
-      margin: EdgeInsets.fromLTRB(10, 4, 10, (kb > 0 ? 6 : MediaQuery.paddingOf(context).bottom + 8)),
+      margin: EdgeInsets.fromLTRB(10, 4, 10, (kb > 0 || panel ? 6 : MediaQuery.paddingOf(context).bottom + 8)),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(18), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
       child: Row(children: [
@@ -524,6 +542,7 @@ class _NotePageState extends State<NotePage> {
       child: Row(children: [
         b(Icons.check_box_outlined, tr('체크 목록'), 'check'),
         b(Icons.format_list_bulleted_rounded, tr('점 목록'), 'dot'),
+        b(Icons.horizontal_rule_rounded, tr('줄표 목록'), 'dash'),
         b(Icons.format_list_numbered_rounded, tr('번호 목록'), 'num'),
       ]),
     );
@@ -533,16 +552,7 @@ class _NotePageState extends State<NotePage> {
     Widget body;
     switch (_tool) {
       case 'text':
-        body = Padding(
-          padding: const EdgeInsets.all(14),
-          child: DecoBar(font: m.font, ink: m.ink, onChange: (f, i) {
-            setState(() {
-              m.font = f;
-              m.ink = i;
-            });
-            _save();
-          }),
-        );
+        body = _stylePanel();
       case 'bg':
         body = Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -620,9 +630,115 @@ class _NotePageState extends State<NotePage> {
         ]);
     }
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-      decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(16), border: Border.all(color: kLine, width: 1), boxShadow: kShadow),
-      child: body,
+      decoration: BoxDecoration(color: kField, border: Border(top: BorderSide(color: kLine, width: 1))),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: SingleChildScrollView(child: body),
+    );
+  }
+
+  // ── 글자 모양 판: 고른 글자에 바로, 안 고르면 이제 적을 글자에 ──
+  static const _txtColors = [0xFFE5484D, 0xFFEF7A1A, 0xFFD9A300, 0xFF2E9E5B, 0xFF2F6FDE, 0xFF7C4DDB, 0xFF2B3A67, 0xFF7A8290];
+  static const _hlColors = [0xFFFFF27A, 0xFFDDF59A, 0xFFBFE4FF, 0xFFC4F0DC, 0xFFFFD9B3, 0xFFFFD0E2, 0xFFE3D7FF];
+
+  void _style(Sty Function(Sty) f) {
+    setState(() => _body.restyle(f));
+  }
+
+  Widget _stylePanel() {
+    final h = _body.here;
+    Widget chip(String t, bool on, VoidCallback tap, {double w = 0, TextStyle? ts}) => GestureDetector(
+          onTap: tap,
+          child: Container(
+            height: 38,
+            constraints: BoxConstraints(minWidth: w),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: on ? kBlue.withValues(alpha: 0.1) : kPaper, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? kBlue : kLine, width: 1)),
+            child: Text(t, textScaler: TextScaler.noScaling, style: (ts ?? const TextStyle()).copyWith(fontSize: ts?.fontSize ?? 14, color: on ? kBlue : kInk)),
+          ),
+        );
+    Widget dot(int v, bool on, VoidCallback tap, {bool hl = false}) => GestureDetector(
+          onTap: tap,
+          child: Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? kInk : const Color(0x00000000), width: 1)),
+            child: Container(
+              decoration: BoxDecoration(color: v == 0 ? kPaper : Color(v), shape: BoxShape.circle, border: Border.all(color: const Color(0x1F1B2437), width: 1)),
+              child: v == 0 ? Icon(Icons.block_rounded, size: 16, color: kMute) : null,
+            ),
+          ),
+        );
+    Widget row(IconData lead, List<Widget> kids) => SizedBox(
+          height: 40,
+          child: Row(children: [
+            SizedBox(width: 30, child: Icon(lead, size: 20, color: kSub)),
+            Expanded(child: ListView(scrollDirection: Axis.horizontal, children: [for (final k in kids) Padding(padding: const EdgeInsets.only(right: 6), child: k)])),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          chip(tr('제목1'), h.lv == 1, () => _style((s) => s.copy(lv: s.lv == 1 ? 0 : 1, fs: 0)), ts: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(width: 6),
+          chip(tr('제목2'), h.lv == 2, () => _style((s) => s.copy(lv: s.lv == 2 ? 0 : 2, fs: 0)), ts: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(width: 6),
+          chip(tr('본문'), h.lv == 0, () => _style((s) => s.copy(lv: 0, fs: 0))),
+          const Spacer(),
+          // 크기
+          Container(
+            height: 38,
+            decoration: BoxDecoration(color: kPaper, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine, width: 1)),
+            child: Row(children: [
+              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size - 1).clamp(10, 48).round())), icon: Icon(Icons.remove_rounded, size: 18, color: kInk)),
+              SizedBox(width: 26, child: Text('${h.size.round()}', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14, color: kInk, fontWeight: FontWeight.w600))),
+              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size + 1).clamp(10, 48).round())), icon: Icon(Icons.add_rounded, size: 18, color: kInk)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          chip('B', h.b, () => _style((s) => s.copy(b: !h.b)), w: 46, ts: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          const SizedBox(width: 6),
+          chip('I', h.i, () => _style((s) => s.copy(i: !h.i)), w: 46, ts: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16)),
+          const SizedBox(width: 6),
+          chip('U', h.u, () => _style((s) => s.copy(u: !h.u)), w: 46, ts: const TextStyle(decoration: TextDecoration.underline, fontSize: 16)),
+          const SizedBox(width: 6),
+          chip('S', h.s, () => _style((s) => s.copy(s: !h.s)), w: 46, ts: const TextStyle(decoration: TextDecoration.lineThrough, fontSize: 16)),
+        ]),
+        const SizedBox(height: 10),
+        row(Icons.format_color_text_rounded, [
+          dot(0, h.c == 0, () => _style((s) => s.copy(c: 0))),
+          for (final v in _txtColors) dot(v, h.c == v, () => _style((s) => s.copy(c: v))),
+        ]),
+        const SizedBox(height: 6),
+        row(Icons.border_color_outlined, [
+          dot(0, h.hl == 0, () => _style((s) => s.copy(hl: 0))),
+          for (final v in _hlColors) dot(v, h.hl == v, () => _style((s) => s.copy(hl: v))),
+        ]),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 58,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final p in kPens)
+              GestureDetector(
+                onTap: () => _style((s) => s.copy(f: p.$1)),
+                child: Container(
+                  width: 86,
+                  margin: const EdgeInsets.only(right: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: h.f == p.$1 ? kBlue.withValues(alpha: 0.1) : kPaper, borderRadius: BorderRadius.circular(10), border: Border.all(color: h.f == p.$1 ? kBlue : kLine, width: 1)),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text(tr('가나다'), textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: p.$3, fontSize: 17 * p.$4, height: 1.1, color: h.f == p.$1 ? kBlue : kInk)),
+                    Text(tr(p.$2), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 10, height: 1.3, color: kMute)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 }
