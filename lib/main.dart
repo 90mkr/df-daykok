@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:math' as math;
 // 데이콕 — 시작점
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -8,6 +9,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/backup.dart';
 import 'core/feature.dart';
 import 'core/frame.dart';
+import 'core/att.dart';
+import 'core/blob.dart';
 import 'core/icons.dart';
 import 'core/notes.dart';
 import 'core/speak.dart';
@@ -171,6 +174,25 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     if (q['bar'] != null) {
       store.tabs = [for (final i in q['bar']!.split(',')) if (kFeats.any((f) => f.id == i) && i != 'home') i].take(Store.maxTabs).toList();
       store.icons = [for (final i in store.icons) if (!store.tabs.contains(i)) i];
+    }
+    // 확인용: 큰 사진(6MB) 저장·읽기 시험 결과를 메모로 남김
+    if (q['blobtest'] == '1') {
+      Future(() async {
+        final big = Uint8List(6 * 1024 * 1024);
+        for (var i = 0; i < big.length; i += 997) {
+          big[i] = i % 251;
+        }
+        final ids = <String>[];
+        for (var k = 0; k < 3; k++) {
+          final id = await putAtt(big, 'p');
+          if (id != null) ids.add(id);
+        }
+        final back = ids.isEmpty ? null : await loadBlob(ids.last);
+        store.addMemo('저장 시험: ${ids.length}/3 저장 · 읽기 ${back?.length == big.length ? '성공' : '실패'}');
+        for (final id in ids) {
+          await deleteBlob(id);
+        }
+      });
     }
     if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openEndDrawer());
     // 확인용: 메모 둘·할 일 하나를 지워 휴지통을 열어 봄
