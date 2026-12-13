@@ -163,7 +163,9 @@ class _NotePageState extends State<NotePage> {
   }
 
   // ── 목록: 줄 앞 표시(☐ · • · 1.) — 줄을 바꾸면 이어서 붙고, 빈 표시에서 또 바꾸면 끝남 ──
-  static final _mark = RegExp(r'^(☐ |☑ |• |- |(\d+)\. )');
+  // 들여쓰기는 줄 앞 전각 빈칸(　) 한 칸 = 한 단계 (대표님 12-13: 참고 앱처럼 ✓·★ 목록과 들여쓰기·내어쓰기)
+  static const _ind = '　';
+  static final _mark = RegExp(r'^(　*)(☐ |☑ |• |- |✓ |★ |(\d+)\. )');
 
   void _listContinue() {
     final t = _body.text, old = _prev;
@@ -175,16 +177,17 @@ class _NotePageState extends State<NotePage> {
     final line = t.substring(ls, at);
     final mk = _mark.firstMatch(line);
     if (mk == null) return;
-    if (line.trim() == mk.group(0)!.trim()) {
+    if (line.replaceAll(_ind, '').trim() == mk.group(2)!.trim()) {
       // 표시만 있는 줄에서 줄바꿈 → 목록 끝내기
       final nt = t.substring(0, ls) + t.substring(at + 1);
       _setBody(nt, ls);
       return;
     }
-    var next = mk.group(0)!;
+    var next = mk.group(2)!;
     if (next == '☑ ') next = '☐ ';
-    final n = int.tryParse(mk.group(2) ?? '');
+    final n = int.tryParse(mk.group(3) ?? '');
     if (n != null) next = '${n + 1}. ';
+    next = mk.group(1)! + next;
     final nt = t.substring(0, at + 1) + next + t.substring(at + 1);
     _setBody(nt, at + 1 + next.length);
   }
@@ -202,21 +205,31 @@ class _NotePageState extends State<NotePage> {
     final ls = c == 0 ? 0 : t.lastIndexOf('\n', c - 1) + 1;
     final le = t.indexOf('\n', ls) < 0 ? t.length : t.indexOf('\n', ls);
     final line = t.substring(ls, le);
+    // 들여쓰기 · 내어쓰기
+    if (kind == 'in' || kind == 'out') {
+      final lead = RegExp('^$_ind*').firstMatch(line)!.group(0)!.length;
+      final nl = kind == 'in' ? (lead >= 4 ? line : _ind + line) : (lead == 0 ? line : line.substring(1));
+      final caret = (c + nl.length - line.length).clamp(ls, ls + nl.length);
+      _setBody(t.substring(0, ls) + nl + t.substring(le), caret);
+      _bodyFocus.requestFocus();
+      return;
+    }
     final mk = _mark.firstMatch(line);
-    final cur = mk?.group(0) ?? '';
-    final rest = line.substring(cur.length);
-    String want = switch (kind) { 'check' => '☐ ', 'dot' => '• ', 'dash' => '- ', _ => '1. ' };
+    final indent = mk?.group(1) ?? RegExp('^$_ind*').firstMatch(line)!.group(0)!;
+    final cur = mk?.group(2) ?? '';
+    final rest = line.substring(indent.length + cur.length);
+    String want = switch (kind) { 'check' => '☐ ', 'dot' => '• ', 'dash' => '- ', 'tick' => '✓ ', 'star' => '★ ', _ => '1. ' };
     if (kind == 'num') {
       // 바로 윗줄이 번호면 이어서
       if (ls > 0) {
         final ps = t.lastIndexOf('\n', ls - 2) + 1;
         final pm = _mark.firstMatch(t.substring(ps, ls - 1));
-        final pn = int.tryParse(pm?.group(2) ?? '');
+        final pn = int.tryParse(pm?.group(3) ?? '');
         if (pn != null) want = '${pn + 1}. ';
       }
     }
-    final same = (kind == 'check' && (cur == '☐ ' || cur == '☑ ')) || (kind == 'dot' && cur == '• ') || (kind == 'dash' && cur == '- ') || (kind == 'num' && mk?.group(2) != null);
-    final nl = same ? rest : want + rest;
+    final same = (kind == 'check' && (cur == '☐ ' || cur == '☑ ')) || (kind == 'dot' && cur == '• ') || (kind == 'dash' && cur == '- ') || (kind == 'tick' && cur == '✓ ') || (kind == 'star' && cur == '★ ') || (kind == 'num' && mk?.group(3) != null);
+    final nl = indent + (same ? rest : want + rest);
     _setBody(t.substring(0, ls) + nl + t.substring(le), ls + nl.length);
     _bodyFocus.requestFocus();
   }
@@ -226,8 +239,11 @@ class _NotePageState extends State<NotePage> {
     final t = _body.text;
     final c = _body.selection.baseOffset;
     if (c < 0 || t.isEmpty) return;
-    final ls = c == 0 ? 0 : t.lastIndexOf('\n', c - 1) + 1;
-    if (c - ls > 1) return; // 줄 맨 앞(칸)을 누른 때만
+    var ls = c == 0 ? 0 : t.lastIndexOf('\n', c - 1) + 1;
+    while (ls < t.length && t[ls] == _ind) {
+      ls++; // 들여쓴 줄은 빈칸 뒤의 칸
+    }
+    if (c - ls > 1 || c < ls) return; // 줄 맨 앞(칸)을 누른 때만
     if (t.startsWith('☐ ', ls) || t.startsWith('☑ ', ls)) {
       final on = t.startsWith('☐ ', ls);
       final nt = t.substring(0, ls) + (on ? '☑ ' : '☐ ') + t.substring(ls + 2);
@@ -544,8 +560,8 @@ class _NotePageState extends State<NotePage> {
   void _toTodo() {
     if (!_hasText()) return;
     final items = [
-      for (final l in _body.text.split('\n'))
-        if (l.startsWith('☐ ') && l.substring(2).trim().isNotEmpty) l.substring(2).trim(),
+      for (final l0 in _body.text.split('\n'))
+        if (l0.replaceAll(_ind, '') case final l when l.startsWith('☐ ') && l.substring(2).trim().isNotEmpty) l.substring(2).trim(),
     ];
     if (items.isEmpty) items.add(_head);
     for (final i in items) {
@@ -851,8 +867,13 @@ class _NotePageState extends State<NotePage> {
       child: Row(children: [
         b(Icons.check_box_outlined, tr('체크 목록'), 'check'),
         b(Icons.format_list_bulleted_rounded, tr('점 목록'), 'dot'),
+        b(Icons.checklist_rtl_rounded, tr('✓ 목록'), 'tick'),
         b(Icons.horizontal_rule_rounded, tr('줄표 목록'), 'dash'),
         b(Icons.format_list_numbered_rounded, tr('번호 목록'), 'num'),
+        b(Icons.star_border_rounded, tr('별 목록'), 'star'),
+        Container(width: 1, height: 22, color: kLine),
+        b(Icons.format_indent_increase_rounded, tr('들여쓰기'), 'in'),
+        b(Icons.format_indent_decrease_rounded, tr('내어쓰기'), 'out'),
       ]),
     );
   }
