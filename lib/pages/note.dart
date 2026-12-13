@@ -926,7 +926,9 @@ class _NotePageState extends State<NotePage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
             child: LayoutBuilder(builder: (c, box) {
-              final d = box.maxWidth / 6;
+              // 넓은 화면(접는 폰·태블릿)에서 그림이 커져 아래가 잘리지 않게: 칸은 64 안팎으로, 줄 수만 늘림
+              final cols = (box.maxWidth / 64).floor().clamp(6, 14);
+              final d = box.maxWidth / cols;
               return Wrap(children: [
                 for (final e in set.$2)
                   GestureDetector(
