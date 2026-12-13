@@ -374,39 +374,26 @@ class _Bar extends StatelessWidget {
     final half = kids.length ~/ 2;
     final left = kids.sublist(0, half), right = kids.sublist(half);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return SizedBox(
-      height: 62 + bottom,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
+    // 가운데 「＋」는 막대 안에 한 칸으로 (위로 솟지 않게 — 대표님 12-13 아침: 배치가 이상함)
+    final plus = Expanded(
+      child: Center(
+        child: GestureDetector(
+          onTap: () => openNote(context, store.addMemo('')),
           child: Container(
-            // 대표님 12-13: 바탕은 순 흰색 (테마 색 말고)
-            decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
-            padding: EdgeInsets.only(bottom: bottom),
-            child: Row(children: [
-              Expanded(child: Row(children: left)),
-              const SizedBox(width: 56),
-              Expanded(child: Row(children: right)),
-            ]),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.16), blurRadius: 10)]),
+            child: Icon(Icons.add_rounded, size: 26, color: kOnInk),
           ),
         ),
-        Positioned(
-          top: -8,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: GestureDetector(
-              onTap: () => openNote(context, store.addMemo('')),
-              child: Container(
-                // 원 크기는 전보다 2/3 (대표님 12-13)
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFFFFFF), width: 1), boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.18), blurRadius: 14)]),
-                child: Icon(Icons.add_rounded, size: 24, color: kOnInk),
-              ),
-            ),
-          ),
-        ),
-      ]),
+      ),
+    );
+    return Container(
+      height: 62 + bottom,
+      padding: EdgeInsets.only(bottom: bottom),
+      // 대표님 12-13: 바탕은 순 흰색 (테마 색 말고)
+      decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
+      child: Row(children: [...left, plus, ...right]),
     );
   }
 }
