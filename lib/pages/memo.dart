@@ -70,13 +70,13 @@ class MemoPage extends StatelessWidget {
         listenable: store,
         builder: (ctx, _) {
           final now = DateTime.now();
-          final grid0 = store.memoGrid; // 쪽지 모양에서만 끌어 바꾼 순서 (줄 모양은 날짜별)
+          const grid0 = true; // 대표님 12-14: 「줄로 보기」 뺌 — 늘 쪽지 모양
           final pins = store.memos.where((m) => m.pin).toList()..sort((a, b) => b.key.compareTo(a.key));
           final rest = store.memos.where((m) => !m.pin).toList()..sort((a, b) => (grid0 ? b.key : b.at).compareTo(grid0 ? a.key : a.at));
 
           // 쪽지 모양: 휴대폰에서도 두 줄(대표님 12-13), 넓은 화면은 세 줄 — 길이가 다른 쪽지가 빈틈없이 쌓이게 줄마다 따로 쌓음
           // 줄 모양: 예전처럼 날짜별 한 줄씩
-          final grid = store.memoGrid;
+          const grid = true;
           final cols = MediaQuery.sizeOf(ctx).width >= 700 ? 3 : 2;
           final rows = <Widget>[];
           double guess(Memo m) {
@@ -154,19 +154,6 @@ class MemoPage extends StatelessWidget {
                     Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: headSub(context), height: 1.2)),
                     Text(wkLong(now), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: headInk(context), height: 1.25, letterSpacing: -0.3)),
                   ]),
-                ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: () => store.setMemoGrid(!store.memoGrid),
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 2, 4),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(store.memoGrid ? Icons.view_agenda_outlined : Icons.grid_view_rounded, size: 15, color: kSub),
-                      const SizedBox(width: 4),
-                      Text(store.memoGrid ? tr('줄로 보기') : tr('쪽지로 보기'), style: TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
-                    ]),
-                  ),
                 ),
               ]),
               const SizedBox(height: 14),
