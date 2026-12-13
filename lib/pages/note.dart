@@ -949,8 +949,15 @@ class _NotePageState extends State<NotePage> {
   static const _txtColors = [0xFFE5484D, 0xFFEF7A1A, 0xFFD9A300, 0xFF2E9E5B, 0xFF2F6FDE, 0xFF7C4DDB, 0xFF2B3A67, 0xFF7A8290];
   static const _hlColors = [0xFFFFF27A, 0xFFDDF59A, 0xFFBFE4FF, 0xFFC4F0DC, 0xFFFFD9B3, 0xFFFFD0E2, 0xFFE3D7FF];
 
+  /// 판을 닫고 바로 자판 (「쓰기」 단추)
+  void _writeNow() {
+    setState(() => _tool = '');
+    _bodyFocus.requestFocus();
+    SystemChannels.textInput.invokeMethod('TextInput.show');
+  }
+
   /// 모양을 고르면 판을 닫고 바로 자판을 띄움 — 고른 모양으로 이어서 적게 (대표님 12-13: 동선이 두 번 움직임)
-  /// 크기 −/+ 는 여러 번 누르는 것이라 판을 그대로 둠 (keep)
+  /// 크기 −/+ 와 굵게·기울임·밑줄·취소선은 겹쳐 쓰는 것이라 판을 그대로 둠 (keep) — 다 고르면 「쓰기」
   void _style(Sty Function(Sty) f, {bool keep = false}) {
     setState(() {
       _body.restyle(f);
@@ -1017,13 +1024,28 @@ class _NotePageState extends State<NotePage> {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          chip('B', h.b, () => _style((s) => s.copy(b: !h.b)), w: 46, ts: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          chip('B', h.b, () => _style((s) => s.copy(b: !h.b), keep: true), w: 46, ts: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(width: 6),
-          chip('I', h.i, () => _style((s) => s.copy(i: !h.i)), w: 46, ts: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16)),
+          chip('I', h.i, () => _style((s) => s.copy(i: !h.i), keep: true), w: 46, ts: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16)),
           const SizedBox(width: 6),
-          chip('U', h.u, () => _style((s) => s.copy(u: !h.u)), w: 46, ts: const TextStyle(decoration: TextDecoration.underline, fontSize: 16)),
+          chip('U', h.u, () => _style((s) => s.copy(u: !h.u), keep: true), w: 46, ts: const TextStyle(decoration: TextDecoration.underline, fontSize: 16)),
           const SizedBox(width: 6),
-          chip('S', h.s, () => _style((s) => s.copy(s: !h.s)), w: 46, ts: const TextStyle(decoration: TextDecoration.lineThrough, fontSize: 16)),
+          chip('S', h.s, () => _style((s) => s.copy(s: !h.s), keep: true), w: 46, ts: const TextStyle(decoration: TextDecoration.lineThrough, fontSize: 16)),
+          const Spacer(),
+          // 여러 개 고른 뒤 바로 이어 쓰기 (대표님 12-13)
+          GestureDetector(
+            onTap: _writeNow,
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: kInk, borderRadius: BorderRadius.circular(10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.check_rounded, size: 18, color: kOnInk),
+                const SizedBox(width: 4),
+                Text(tr('쓰기'), textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: kOnInk)),
+              ]),
+            ),
+          ),
         ]),
         const SizedBox(height: 10),
         row(Icons.format_color_text_rounded, [
