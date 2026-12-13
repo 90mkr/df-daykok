@@ -474,11 +474,8 @@ class _NotePageState extends State<NotePage> {
       case 'copy':
         if (_hasText()) copyText(context, _all);
       case 'del':
-        if (!await confirm(context, tr('이 노트를 지울까요?')) || !mounted) return;
-        for (final a in m.atts) {
-          dropAtt(a);
-        }
-        store.removeMemo(m);
+        if (!await confirm(context, tr('이 노트를 휴지통으로 옮길까요?')) || !mounted) return;
+        store.removeMemo(m); // 휴지통으로 (그림은 비울 때 지움)
         Navigator.pop(context);
       case 'plan':
         await _toPlan();

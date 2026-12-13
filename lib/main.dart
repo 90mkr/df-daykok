@@ -24,6 +24,7 @@ import 'pages/dday.dart';
 import 'pages/diary.dart';
 import 'pages/draw.dart';
 import 'pages/note.dart';
+import 'pages/trash.dart';
 import 'pages/home.dart';
 import 'pages/intro.dart';
 import 'pages/keep.dart';
@@ -172,6 +173,16 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       store.icons = [for (final i in store.icons) if (!store.tabs.contains(i)) i];
     }
     if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openEndDrawer());
+    // 확인용: 메모 둘·할 일 하나를 지워 휴지통을 열어 봄
+    if (q['trash'] == '1') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final m in store.memos.where((m) => !m.pin).take(2).toList()) {
+          store.removeMemo(m);
+        }
+        if (store.todos.isNotEmpty) store.removeTodo(store.todos.first);
+        if (mounted) openTrash(context);
+      });
+    }
     if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
     // 화면 확인용 가계부 예시: ?demo=budget(예산·고정 지출·지난달 자료) · moneyset · fixed · moneyedit(창 열기)
     if (const ['budget', 'moneyset', 'fixed', 'moneyedit'].contains(q['demo'])) {
@@ -505,6 +516,11 @@ class _Menu extends StatelessWidget {
                 Navigator.pop(context);
                 openBackup(context);
               }),
+              // 대표님 12-13 밤: 지운 것 되살리기
+              row('', Icons.delete_outline_rounded, tr('휴지통'), () {
+                Navigator.pop(context);
+                openTrash(context);
+              }, sub: store.trash.isEmpty ? '' : '${store.trash.length}'),
             ]),
           ),
         ]),

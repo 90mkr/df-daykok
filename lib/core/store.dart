@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'att.dart';
 import 'cur.dart';
 import 'l10n.dart';
 import 'lunar.dart';
@@ -72,14 +73,16 @@ class Memo {
   String bg; // 노트 배경 「무늬|색값」 ('' 기본)
   List<Map<String, dynamic>> stk; // 글 위에 얹은 스티커
   List? rich; // 글자마다 모양 (rich.dart, null = 모두 기본)
-  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts, this.font = '', this.ink = 0, this.name = '', this.bg = '', List<Map<String, dynamic>>? stk, this.rich})
+  int ord; // 끌어서 바꾼 자리 (0 = 적은 때 순서) — 대표님 12-13 밤
+  Memo({required this.id, required this.text, required this.at, this.pin = false, List<String>? atts, this.font = '', this.ink = 0, this.name = '', this.bg = '', List<Map<String, dynamic>>? stk, this.rich, this.ord = 0})
       : atts = atts ?? [],
         stk = stk ?? [];
 
   /// 목록에 보일 첫 줄 (글이 없으면 붙인 것으로 알려 줌)
   String get title => name.isNotEmpty ? name : firstLine(text).isNotEmpty ? firstLine(text) : (atts.isEmpty ? '' : (atts.every((a) => a.startsWith('d')) ? tr('필기 메모') : tr('사진 메모')));
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(at);
-  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink, if (name.isNotEmpty) 'name': name, if (bg.isNotEmpty) 'bg': bg, if (stk.isNotEmpty) 'stk': stk, if (rich != null) 'rich': rich};
+  int get key => ord != 0 ? ord : at; // 목록 순서 (큰 것이 위)
+  Map<String, dynamic> toJson() => {'id': id, 'text': text, 'at': at, 'pin': pin, if (ord != 0) 'ord': ord, if (atts.isNotEmpty) 'atts': atts, if (font.isNotEmpty) 'font': font, if (ink != 0) 'ink': ink, if (name.isNotEmpty) 'name': name, if (bg.isNotEmpty) 'bg': bg, if (stk.isNotEmpty) 'stk': stk, if (rich != null) 'rich': rich};
   static Memo from(Map<String, dynamic> j) => Memo(
       id: '${j['id']}',
       text: '${j['text'] ?? ''}',
@@ -91,7 +94,8 @@ class Memo {
       name: '${j['name'] ?? ''}',
       bg: '${j['bg'] ?? ''}',
       stk: [for (final e in (j['stk'] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)],
-      rich: j['rich'] as List?);
+      rich: j['rich'] as List?,
+      ord: (j['ord'] as num?)?.toInt() ?? 0);
 }
 
 /// 일기: 하루에 한 편
@@ -690,6 +694,7 @@ class Store extends ChangeNotifier {
       } else {
         _read(Map<String, dynamic>.from(jsonDecode(raw) as Map));
         _autoSnap();
+        _sweepTrash();
       }
     } catch (_) {
       if (memos.isEmpty && shelves.isEmpty) _seed();
@@ -867,11 +872,15 @@ class Store extends ChangeNotifier {
     alarms
       ..clear()
       ..addAll(al);
+    trash
+      ..clear()
+      ..addAll(rows('trash'));
   }
 
   /// 붙여 둔 그림 이름 모두 (메모·일기의 사진·필기, 명함 로고)
   List<String> allAtts() => {
         for (final m in memos) ...m.atts,
+        for (final t in trash) ..._attsOf(t), // 휴지통 것도 백업에 같이
         for (final d in diaries) ...d.atts,
         if (card.logo.isNotEmpty) card.logo,
         for (final c in cares.values) ...c.ph.values,
@@ -882,6 +891,7 @@ class Store extends ChangeNotifier {
         'v': 1,
         'at': DateTime.now().millisecondsSinceEpoch,
         'memos': [for (final e in memos) e.toJson()],
+        'trash': trash,
         'todos': [for (final e in todos) e.toJson()],
         'plans': [for (final e in plans) e.toJson()],
         'shelves': [for (final e in shelves) e.toJson()],
@@ -1303,6 +1313,7 @@ class Store extends ChangeNotifier {
   }
 
   void removeDiary(Diary d) {
+    if (diaries.contains(d) && (d.text.trim().isNotEmpty || d.atts.isNotEmpty)) _toTrash('diary', d.toJson());
     diaries.remove(d);
     changed();
   }
@@ -1331,8 +1342,83 @@ class Store extends ChangeNotifier {
   }
 
   void removeMemo(Memo m) {
+    final had = memos.any((e) => e.id == m.id);
     memos.removeWhere((e) => e.id == m.id);
+    // 빈 노트(쓰다 만 것)는 휴지통에 넣지 않음
+    final blank = m.text.trim().isEmpty && m.name.trim().isEmpty && m.atts.isEmpty && m.stk.isEmpty;
+    if (had && !blank) _toTrash('memo', m.toJson());
     changed();
+  }
+
+  /// 메모를 끌어 다른 메모 자리로 (같은 묶음 — 고정끼리, 나머지끼리). 순서 값만 서로 나눠 가짐
+  void moveMemo(Memo a, Memo to) {
+    if (a.id == to.id || a.pin != to.pin) return;
+    final list = memos.where((m) => m.pin == a.pin).toList()..sort((x, y) => y.key.compareTo(x.key));
+    final keys = [for (final m in list) m.key];
+    final i = list.indexWhere((m) => m.id == to.id);
+    list.removeWhere((m) => m.id == a.id);
+    list.insert(i, a);
+    for (var n = 0; n < list.length; n++) {
+      list[n].ord = keys[n];
+    }
+    changed();
+  }
+
+  // ── 휴지통 (대표님 12-13 밤): 지운 메모·할 일·일정·일기를 30일 두었다가 되살림. 붙인 그림은 비울 때 지움.
+  static const trashDays = 30;
+  final List<Map<String, dynamic>> trash = []; // {k: memo|todo|plan|diary, at: 지운 때, d: 자료}
+
+  void _toTrash(String k, Map<String, dynamic> d) {
+    trash.insert(0, {'k': k, 'at': now, 'd': d});
+  }
+
+  List<String> _attsOf(Map<String, dynamic> t) => [for (final a in ((t['d'] as Map)['atts'] as List? ?? const [])) '$a'];
+
+  /// 되살리기 — 같은 날 일기가 이미 있으면 글을 뒤에 이어 붙임
+  void restoreTrash(Map<String, dynamic> t) {
+    final d = Map<String, dynamic>.from(t['d'] as Map);
+    switch (t['k']) {
+      case 'memo':
+        memos.add(Memo.from(d));
+      case 'todo':
+        todos.add(Todo.from(d));
+      case 'plan':
+        plans.add(Plan.from(d));
+      case 'diary':
+        final x = Diary.from(d);
+        final have = diaryOn(x.day);
+        if (have == null) {
+          diaries.add(x);
+        } else {
+          have.text = [have.text, x.text].where((e) => e.trim().isNotEmpty).join('\n\n');
+          have.atts = [...have.atts, ...x.atts];
+        }
+    }
+    trash.remove(t);
+    changed();
+  }
+
+  /// 영영 지우기 (붙인 그림까지)
+  void purgeTrash(Map<String, dynamic> t) {
+    for (final a in _attsOf(t)) {
+      if (!allAtts().contains(a)) dropAtt(a);
+    }
+    trash.remove(t);
+    changed();
+  }
+
+  void emptyTrash() {
+    for (final t in [...trash]) {
+      purgeTrash(t);
+    }
+  }
+
+  /// 30일 지난 것은 앱을 열 때 비움
+  void _sweepTrash() {
+    final old = [for (final t in trash) if (now - ((t['at'] as num?)?.toInt() ?? 0) > trashDays * 86400000) t];
+    for (final t in old) {
+      purgeTrash(t);
+    }
   }
 
   // ── 할 일
@@ -1348,6 +1434,7 @@ class Store extends ChangeNotifier {
   }
 
   void removeTodo(Todo t) {
+    if (todos.any((e) => e.id == t.id) && t.text.trim().isNotEmpty) _toTrash('todo', t.toJson());
     todos.removeWhere((e) => e.id == t.id);
     changed();
   }
@@ -1359,6 +1446,7 @@ class Store extends ChangeNotifier {
   }
 
   void removePlan(Plan p) {
+    if (plans.any((e) => e.id == p.id)) _toTrash('plan', p.toJson());
     plans.removeWhere((e) => e.id == p.id);
     changed();
   }

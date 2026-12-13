@@ -37,6 +37,7 @@ with sync_playwright() as p:
     shot(b, "w340_m_메모목록", 340, 720, "all=1&tab=memo&demo=memos")
     shot(b, "phone_b_기본", 390, 844, "")
     shot(b, "phone_b_메뉴", 390, 844, "all=1&menu=1")
+    shot(b, "phone_x_휴지통", 390, 844, "all=1&trash=1")
     shot(b, "w340_b_기본", 340, 720, "all=1&tab=cal")
     shot(b, "w340_b_메뉴", 340, 720, "all=1&menu=1")
     shot(b, "phone_b_홈", 390, 844, "all=1&tab=home")

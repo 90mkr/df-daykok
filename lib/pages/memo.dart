@@ -70,8 +70,9 @@ class MemoPage extends StatelessWidget {
         listenable: store,
         builder: (ctx, _) {
           final now = DateTime.now();
-          final pins = store.memos.where((m) => m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
-          final rest = store.memos.where((m) => !m.pin).toList()..sort((a, b) => b.at.compareTo(a.at));
+          final grid0 = store.memoGrid; // 쪽지 모양에서만 끌어 바꾼 순서 (줄 모양은 날짜별)
+          final pins = store.memos.where((m) => m.pin).toList()..sort((a, b) => b.key.compareTo(a.key));
+          final rest = store.memos.where((m) => !m.pin).toList()..sort((a, b) => (grid0 ? b.key : b.at).compareTo(grid0 ? a.key : a.at));
 
           // 쪽지 모양: 휴대폰에서도 두 줄(대표님 12-13), 넓은 화면은 세 줄 — 길이가 다른 쪽지가 빈틈없이 쌓이게 줄마다 따로 쌓음
           // 줄 모양: 예전처럼 날짜별 한 줄씩
@@ -96,7 +97,7 @@ class MemoPage extends StatelessWidget {
               for (var j = 1; j < cols; j++) {
                 if (heights[j] < heights[k] - 1) k = j;
               }
-              colsKids[k].add(Padding(padding: const EdgeInsets.only(bottom: 12), child: _Note(m, showDay: true)));
+              colsKids[k].add(Padding(padding: const EdgeInsets.only(bottom: 12), child: _DragNote(m)));
               heights[k] += guess(m) + 12;
             }
             rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -247,11 +248,8 @@ class _Note extends StatelessWidget {
 
   Future<void> _remove(BuildContext context) async {
     // 한 번에 지워지지 않게 꼭 묻는다
-    if (!await confirm(context, tr('이 메모를 지울까요?'))) return;
-    for (final a in m.atts) {
-      dropAtt(a);
-    }
-    store.removeMemo(m);
+    if (!await confirm(context, tr('이 메모를 휴지통으로 옮길까요?'))) return;
+    store.removeMemo(m); // 붙인 그림은 휴지통을 비울 때 지움
   }
 
   @override
@@ -423,10 +421,7 @@ class _MemoSheetState extends State<MemoSheet> {
   String get _text => _c.text.trim();
 
   void _wipe() {
-    for (final a in m.atts) {
-      dropAtt(a);
-    }
-    store.removeMemo(m);
+    store.removeMemo(m); // 휴지통으로 (그림은 비울 때 지움)
   }
 
   void _save() {
@@ -639,5 +634,39 @@ class _MemoSheetState extends State<MemoSheet> {
           const SizedBox(height: 18),
           InkBtn(tr('이 노트 지우기'), line: true, color: kRed, onTap: _delete),
         ],
+      );
+}
+
+
+/// 꾹 눌러 끌면 자리를 바꾸는 쪽지 (대표님 12-13 밤). 다른 쪽지 위에 놓으면 그 자리로 들어감.
+class _DragNote extends StatelessWidget {
+  final Memo m;
+  const _DragNote(this.m);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => DragTarget<Memo>(
+          onWillAcceptWithDetails: (d) => d.data.id != m.id && d.data.pin == m.pin,
+          onAcceptWithDetails: (d) => store.moveMemo(d.data, m),
+          builder: (context, cand, _) => AnimatedScale(
+            scale: cand.isNotEmpty ? 0.94 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: AnimatedOpacity(
+              opacity: cand.isNotEmpty ? 0.55 : 1,
+              duration: const Duration(milliseconds: 120),
+              child: LongPressDraggable<Memo>(
+                data: m,
+                delay: const Duration(milliseconds: 300),
+                hapticFeedbackOnStart: true,
+                feedback: Material(
+                  color: const Color(0x00000000),
+                  child: SizedBox(width: box.maxWidth, child: Transform.rotate(angle: 0.03, child: Opacity(opacity: 0.92, child: _Note(m, showDay: true)))),
+                ),
+                childWhenDragging: Opacity(opacity: 0.25, child: _Note(m, showDay: true)),
+                child: _Note(m, showDay: true),
+              ),
+            ),
+          ),
+        ),
       );
 }

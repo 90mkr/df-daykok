@@ -252,12 +252,9 @@ class _DiarySheetState extends State<DiarySheet> {
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, tr('이 일기를 지울까요?'))) return;
+    if (!await confirm(context, tr('이 일기를 휴지통으로 옮길까요?'))) return;
     if (!mounted) return;
-    for (final a in d.atts) {
-      dropAtt(a);
-    }
-    store.removeDiary(d);
+    store.removeDiary(d); // 휴지통으로 (그림은 비울 때 지움)
     Navigator.pop(context);
   }
 
