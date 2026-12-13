@@ -117,7 +117,7 @@ class _CalPageState extends State<CalPage> {
           final selPhotos = photosOn(selKey);
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(monthName(_month.month),
                   thin: '${_month.year}',
@@ -129,7 +129,7 @@ class _CalPageState extends State<CalPage> {
                         height: 30,
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(8), border: Border.all(color: kLineDark, width: 1)),
+                        decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(8)),
                         child: Text(tr('오늘'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: kInk)),
                       ),
                     ),
@@ -140,8 +140,7 @@ class _CalPageState extends State<CalPage> {
               const SizedBox(height: 16),
               // 달력을 상자 하나에 담고, 날짜 칸은 원이 아니라 둥근 네모로 (대표님 11-30: 엉성해 보임)
               Container(
-                padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-                decoration: BoxDecoration(color: kField, borderRadius: BorderRadius.circular(9), border: Border.all(color: kLineDark, width: 1), boxShadow: kShadow),
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 4), // 대표님 12-13 밤: 달력 테두리 없이 바탕 그대로
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
                     for (var i = 0; i < 7; i++)
@@ -241,7 +240,7 @@ class _CalPageState extends State<CalPage> {
                     height: 30,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: _time.isEmpty ? kLineDark : kBlue, width: 1)),
+                    decoration: BoxDecoration(color: _time.isEmpty ? kSoft : null, borderRadius: BorderRadius.circular(8), border: _time.isEmpty ? null : Border.all(color: kBlue, width: 1)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(_time.isEmpty ? Icons.schedule_rounded : Icons.close_rounded, size: 13, color: _time.isEmpty ? kSub : kBlue),
                       const SizedBox(width: 4),
@@ -265,7 +264,7 @@ class _CalPageState extends State<CalPage> {
                 child: GestureDetector(
                   onTap: () => openSheet(context, const SplitSheet()),
                   behavior: HitTestBehavior.opaque,
-                  child: Padding(padding: const EdgeInsets.fromLTRB(10, 9, 2, 4), child: Text('${tr('여러 날 일정 붙여 넣기')}  ›', style: TextStyle(fontSize: 12, color: kSub))),
+                  child: Padding(padding: const EdgeInsets.fromLTRB(10, 9, 2, 4), child: Text('${tr('여러 날 일정 붙여 넣기')}  ›', style: TextStyle(fontSize: 10.5, color: kSub))),
                 ),
               ),
               const SizedBox(height: 8),
@@ -387,7 +386,7 @@ class _CalPageState extends State<CalPage> {
                     Text.rich(TextSpan(children: [
                       TextSpan(text: tr('이 날 적은 메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: kSub)),
                       TextSpan(text: '${memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
-                    ]), style: const TextStyle(fontSize: 12.5)),
+                    ]), style: const TextStyle(fontSize: 11)),
                     const SizedBox(width: 10),
                     Expanded(child: Divider(height: 1, thickness: 1, color: kLine)),
                   ]),

@@ -182,7 +182,7 @@ class _MoneyPageState extends State<MoneyPage> {
                 TextSpan(text: value, style: TextStyle(fontWeight: FontWeight.w600, color: c)),
               ]), style: const TextStyle(fontSize: 12.5));
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('입출금'), thin: '${_month.year}. ${_month.month}', right: Row(mainAxisSize: MainAxisSize.min, children: [
                 _Arrow(Icons.chevron_left_rounded, () => setState(() => _month = DateTime(_month.year, _month.month - 1))),

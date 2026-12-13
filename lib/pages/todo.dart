@@ -67,7 +67,7 @@ class _TodoPageState extends State<TodoPage> {
           final late = open.where((t) => t.day.isNotEmpty && t.day.compareTo(todayKey) < 0).toList();
           final done = store.todos.where((t) => t.done).toList()..sort((a, b) => b.doneAt.compareTo(a.doneAt));
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('할 일'), thin: open.isEmpty ? tr('모두 끝냈어요') : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),

@@ -335,7 +335,7 @@ class _QuickInputState extends State<QuickInput> {
     return Container(
       decoration: BoxDecoration(
         color: kField,
-        border: widget.bare && !_hear ? null : Border.all(color: _hear ? kRed : (_f.hasFocus ? kInk : Color.lerp(kLineDark, kSub, 0.4)!), width: 1),
+        border: !_hear ? null : Border.all(color: kRed, width: 1), // 대표님 12-13 밤: 테두리 없이 그림자만
         borderRadius: BorderRadius.circular(widget.bare ? 14 : 9),
         boxShadow: kShadow,
       ),

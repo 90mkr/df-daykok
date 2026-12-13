@@ -14,7 +14,7 @@ class DdayPage extends StatelessWidget {
           final now = DateTime.now();
           final list = store.annivsSorted(now);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('기념일'), thin: tr('{0}개', [list.length])),
               const SizedBox(height: 20),

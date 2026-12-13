@@ -15,7 +15,7 @@ class AlarmPage extends StatelessWidget {
           final list = List<Alarm>.from(store.alarms)..sort((a, b) => (a.hour * 60 + a.min).compareTo(b.hour * 60 + b.min));
           final on = list.where((a) => a.on).length;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('알람'), thin: on == 0 ? tr('모두 꺼짐') : tr('{0}개 켜짐', [on])),
               const SizedBox(height: 20),

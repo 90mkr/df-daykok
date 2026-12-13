@@ -134,7 +134,7 @@ class _LinkPageState extends State<LinkPage> {
           }
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               // 사이트 추가는 머리 오른쪽 아이콘 하나로 (대표님 12-01: 넓은 줄은 자리를 차지함 — 홈 달력 아이콘과 같은 자리·모양)
               Head(tr('북마크'),

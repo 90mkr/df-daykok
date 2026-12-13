@@ -22,7 +22,7 @@ class _ShopPageState extends State<ShopPage> {
           final done = store.shops.where((t) => t.done).toList()..sort((a, b) => b.at.compareTo(a.at));
           final often = store.shopOften();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('살 것'), thin: open.isEmpty ? (done.isEmpty ? '' : tr('다 담았어요')) : tr('{0}개 남음', [open.length])),
               const SizedBox(height: 22),

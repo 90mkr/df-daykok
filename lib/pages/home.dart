@@ -79,7 +79,7 @@ class _HomePageState extends State<HomePage> {
             },
             child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               // 날짜(크게) + 날씨(오른쪽, 누르면 날씨 탭)
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

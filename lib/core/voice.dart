@@ -1,4 +1,5 @@
 // 말로 적기 — 휴대폰·크롬의 음성 인식을 빌려 쓴다 (대표님 11-29: 음성으로 메모 입력)
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'l10n.dart';
@@ -31,6 +32,8 @@ class Voice {
         id = same.first.localeId;
       }
     } catch (_) {}
+    // 크롬(웹)은 ko_KR 을 못 알아듣고 영어로 받아 적음 — ko-KR 꼴로 (대표님 12-13 밤)
+    if (kIsWeb) id = id.replaceAll('_', '-');
     return _found[want] = id;
   }
 

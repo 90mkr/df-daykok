@@ -74,7 +74,7 @@ class _CarePageState extends State<CarePage> {
           final checks = careChecks(c);
           final done = checks.where((e) => e).length;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('나의 관리'), thin: dayLabel(_day, now), right: Row(mainAxisSize: MainAxisSize.min, children: [
                 _Arrow(Icons.chevron_left_rounded, () => setState(() => _day = _day.subtract(const Duration(days: 1)))),

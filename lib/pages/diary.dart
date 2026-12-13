@@ -76,7 +76,7 @@ class _DiaryPageState extends State<DiaryPage> {
           final list = store.diaries.where((d) => d.day.startsWith(key) && d.day != ymd(now)).toList()..sort((a, b) => b.day.compareTo(a.day));
           final isNow = _month.year == now.year && _month.month == now.month;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('일기'), thin: store.diaries.isEmpty ? '' : tr('{0}편', [store.diaries.length])),
               const SizedBox(height: 20),

@@ -285,7 +285,7 @@ class _CardPageState extends State<CardPage> {
         builder: (ctx, _) {
           final c = store.card;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('명함'), thin: c.name.isEmpty ? '' : tr(kCardLooks[c.look.clamp(0, kCardLooks.length - 1)].name)),
               const SizedBox(height: 20),

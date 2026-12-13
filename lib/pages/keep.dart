@@ -64,7 +64,7 @@ class _KeepPageState extends State<KeepPage> {
           final total = shelves.fold<int>(0, (a, s) => a + s.items.length);
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 30, kPadR, 60),
+            padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 60),
             children: [
               Head(tr('보관함'), thin: tr('{0}개', [total])),
               const SizedBox(height: 6),
