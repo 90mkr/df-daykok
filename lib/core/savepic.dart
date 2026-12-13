@@ -1,5 +1,7 @@
 // 사진첩에 저장 (대표님 12-14: 「사진 저장이 안 된다」 — 전에는 공유 창만 열렸음)
 // 앱: 휴대폰 사진첩의 「ImNote」 앨범에 바로 저장. 크롬 미리보기는 사진첩이 없어 공유 창(내려받기)으로.
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
