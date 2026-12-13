@@ -171,7 +171,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       store.tabs = [for (final i in q['bar']!.split(',')) if (kFeats.any((f) => f.id == i) && i != 'home') i].take(Store.maxTabs).toList();
       store.icons = [for (final i in store.icons) if (!store.tabs.contains(i)) i];
     }
-    if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openDrawer());
+    if (q['menu'] == '1') WidgetsBinding.instance.addPostFrameCallback((_) => _scaf.currentState?.openEndDrawer());
     if (q['demo'] != null && store.icons.contains(q['demo'])) WidgetsBinding.instance.addPostFrameCallback((_) => _go(q['demo']!));
     // 화면 확인용 가계부 예시: ?demo=budget(예산·고정 지출·지난달 자료) · moneyset · fixed · moneyedit(창 열기)
     if (const ['budget', 'moneyset', 'fixed', 'moneyedit'].contains(q['demo'])) {
@@ -298,7 +298,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   void _go(String id) {
     if (!store.uses(id)) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (_scaf.currentState?.isDrawerOpen ?? false) Navigator.of(context).pop();
+    if (_scaf.currentState?.isEndDrawerOpen ?? false) Navigator.of(context).pop();
     if (id == _cur) return;
     setState(() => _cur = id);
     _ac.forward(from: 0);
@@ -314,11 +314,25 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
           return Scaffold(
             key: _scaf,
             backgroundColor: kPaper,
-            drawer: _Menu(cur: _cur, onGo: _go),
+            // 대표님 12-13 밤: 메뉴(≡)는 모바일 홈페이지처럼 오른쪽 위 — 메뉴도 오른쪽에서 열림
+            endDrawer: _Menu(cur: _cur, onGo: _go),
             drawerEdgeDragWidth: 24,
             body: SafeArea(
               bottom: false,
-              child: Stack(fit: StackFit.expand, children: [
+              child: Column(children: [
+                SizedBox(
+                  height: 40,
+                  child: Row(children: [
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => _scaf.currentState?.openEndDrawer(),
+                      icon: Icon(Icons.menu_rounded, size: 27, color: kInk),
+                      tooltip: tr('메뉴'),
+                    ),
+                    const SizedBox(width: 6),
+                  ]),
+                ),
+                Expanded(child: Stack(fit: StackFit.expand, children: [
                 for (final i in _seen)
                   KeyedSubtree(
                     key: ValueKey('sheet_$i'),
@@ -332,9 +346,10 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                       ),
                     ),
                   ),
+              ])),
               ]),
             ),
-            bottomNavigationBar: _Bar(cur: _cur, onGo: _go, onMenu: () => _scaf.currentState?.openDrawer()),
+            bottomNavigationBar: _Bar(cur: _cur, onGo: _go),
           );
         },
       );
@@ -344,8 +359,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
 class _Bar extends StatelessWidget {
   final String cur;
   final ValueChanged<String> onGo;
-  final VoidCallback onMenu;
-  const _Bar({required this.cur, required this.onGo, required this.onMenu});
+  const _Bar({required this.cur, required this.onGo});
 
   @override
   Widget build(BuildContext context) {
@@ -355,9 +369,9 @@ class _Bar extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               // 대표님 12-13: 안 고른 칸이 너무 옅어 한 단계 진하게 (kMute → kSub 쪽)
-              id.isEmpty ? Icon(fb, size: 25, color: Color.lerp(kSub, kInk, 0.15)) : DkIcon(id, size: 25, color: on ? kInk : Color.lerp(kSub, kInk, 0.15)!, fallback: fb),
+              DkIcon(id, size: 29, color: on ? kInk : Color.lerp(kSub, kInk, 0.15)!, fallback: fb),
               const SizedBox(height: 3),
-              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
+              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
             ]),
           ),
         );
@@ -368,32 +382,46 @@ class _Bar extends StatelessWidget {
           final f = featOf(id);
           return item(id, f.icon, tr(f.name), cur == id, () => onGo(id));
         }),
-      item('', Icons.menu_rounded, tr('메뉴'), false, onMenu),
     ];
     // 가운데 단추가 늘 화면 한가운데 오도록: 왼쪽 반·오른쪽 반을 같은 폭으로 나눠 담음 (칸 수가 홀수여도)
     final half = kids.length ~/ 2;
     final left = kids.sublist(0, half), right = kids.sublist(half);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    // 가운데 「＋」는 막대 안에 한 칸으로 (위로 솟지 않게 — 대표님 12-13 아침: 배치가 이상함)
-    final plus = Expanded(
-      child: Center(
-        child: GestureDetector(
-          onTap: () => openNote(context, store.addMemo('')),
+    // 가운데 「＋」: 흰 원 + 옅은 테두리, 막대 위로 살짝만 솟음 (대표님 12-13 밤: 예전 myDF 모바일 막대처럼)
+    const lift = 12.0;
+    return SizedBox(
+      height: 66 + bottom,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
           child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: kInk, shape: BoxShape.circle, boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.16), blurRadius: 10)]),
-            child: Icon(Icons.add_rounded, size: 26, color: kOnInk),
+            padding: EdgeInsets.only(bottom: bottom),
+            // 바탕은 순 흰색 (테마 색 말고)
+            decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
+            child: Row(children: [...left, const SizedBox(width: 72), ...right]),
           ),
         ),
-      ),
-    );
-    return Container(
-      height: 62 + bottom,
-      padding: EdgeInsets.only(bottom: bottom),
-      // 대표님 12-13: 바탕은 순 흰색 (테마 색 말고)
-      decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
-      child: Row(children: [...left, plus, ...right]),
+        Positioned(
+          top: -lift,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: GestureDetector(
+              onTap: () => openNote(context, store.addMemo('')),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFFFF),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: kLineDark, width: 1),
+                  boxShadow: [BoxShadow(color: gSkin.shadow.withValues(alpha: 0.12), blurRadius: 10)],
+                ),
+                child: Icon(Icons.add_rounded, size: 32, color: kInk),
+              ),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }
