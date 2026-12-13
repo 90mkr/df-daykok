@@ -320,7 +320,7 @@ const _en = <String, String>{
   '서울': "Seoul",
   '아임노트에 오신 걸 환영해요.\n떠오르는 것을 위 칸에 탁 적으면 여기에 쌓입니다.': "Welcome to I'm Note.\nJot anything in the box above and it stacks up here.",
   '메모를 누르면 고치거나, 할 일·일정·보관함으로 보낼 수 있어요.': "Tap a memo to edit it, or send it to To-do, Plans or Keep.",
-  '아래 막대와 「메뉴」로 다른 기능을 오갑니다.': "Use the bottom bar and Menu to move between features.",
+  '아래 막대와 오른쪽 위 메뉴(≡)로 다른 기능을 오갑니다.': "Use the bottom bar and the menu (≡) at the top right to move between features.",
   '첫 메모 적어 보기': "Write your first memo",
   '보관함에 자주 꺼내 보는 것 넣기': "Put something you look up often in Keep",
   '아임노트 설치하기': "Install I'm Note",
