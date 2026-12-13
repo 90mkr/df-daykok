@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/savepic.dart';
 import '../core/att.dart';
 import '../core/deco.dart';
 import '../core/l10n.dart';
@@ -352,6 +353,7 @@ class _NotePageState extends State<NotePage> {
     final how = await _pickSheet(tr('보내기'), [
       (Icons.image_outlined, tr('그림으로'), tr('꾸민 모양 그대로 한 장'), 'img'),
       (Icons.notes_rounded, tr('글로'), tr('글자만 — 카톡·문자에 붙여 넣기 좋게'), 'txt'),
+      (Icons.download_rounded, tr('사진첩에 저장'), tr('꾸민 모양 그대로 휴대폰 사진첩에'), 'save'),
     ]);
     if (how == null || !mounted) return;
     if (how == 'txt') {
@@ -360,6 +362,7 @@ class _NotePageState extends State<NotePage> {
     }
     final b = await _png();
     if (b == null || !mounted) return;
+    if (how == 'save') return savePic(context, b, _head.isEmpty ? tr('노트') : _head);
     final name = _head.isEmpty ? tr('노트') : _head.replaceAll(RegExp(r'[\\/:*?"<>|]'), '');
     await Share.shareXFiles([XFile.fromData(b, mimeType: 'image/png', name: '$name.png')]);
   }
@@ -446,7 +449,7 @@ class _NotePageState extends State<NotePage> {
                       (Icons.check_box_outlined, tr('할 일에 넣기'), 'todo'),
                       if (store.uses('diary')) (Icons.menu_book_outlined, tr('오늘 일기에 붙이기'), 'diary'),
                       (Icons.folder_outlined, tr('보관함에 넣기'), 'keep'),
-                      (Icons.image_outlined, tr('그림으로 내보내기'), 'img'),
+                      (Icons.download_rounded, tr('사진첩에 저장'), 'img'),
                     ])
                       InkWell(
                         onTap: () => Navigator.pop(c, t.$3),
@@ -489,7 +492,7 @@ class _NotePageState extends State<NotePage> {
       case 'img':
         final b = await _png();
         if (b == null || !mounted) return;
-        await Share.shareXFiles([XFile.fromData(b, mimeType: 'image/png', name: '${_head.isEmpty ? tr('노트') : _head}.png')]);
+        await savePic(context, b, _head.isEmpty ? tr('노트') : _head);
     }
   }
 

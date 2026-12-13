@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'blob.dart';
+import 'l10n.dart';
+import 'savepic.dart';
 import 'theme.dart';
 
 const kMaxAtts = 5; // 메모 한 개에 붙일 수 있는 장 수
@@ -104,6 +106,29 @@ void viewAtt(BuildContext context, String id) => showDialog<void>(
           child: Stack(children: [
             Positioned.fill(child: InteractiveViewer(maxScale: 5, child: Center(child: AttImage(id, fit: BoxFit.contain)))),
             Positioned(top: 8, right: 8, child: IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26))),
+            // 대표님 12-14: 붙인 사진·그림을 사진첩에 저장
+            Positioned(
+              bottom: 14,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  onTap: () async {
+                    final b = await getAtt(id);
+                    if (b != null && c.mounted) await savePic(c, b, 'ImNote');
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.download_rounded, color: Colors.white, size: 18),
+                      const SizedBox(width: 6),
+                      Text(tr('사진첩에 저장'), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           ]),
         ),
       ),

@@ -37,6 +37,11 @@ s = re.sub(r'android:label="[^"]*"', f'android:label="{label}"', s, count=1)
 for perm in ("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"):
     if f"android.permission.{perm}" not in s:
         s = s.replace("<application", f'<uses-permission android:name="android.permission.{perm}"/>\n    <application', 1)
+# 사진첩 저장(gal): 안드로이드 9 이하만 쓰기 권한 필요
+if "WRITE_EXTERNAL_STORAGE" not in s:
+    s = s.replace("<application", '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application', 1)
+if "requestLegacyExternalStorage" not in s:
+    s = s.replace("<application", '<application android:requestLegacyExternalStorage="true"', 1)
 if "com.android.alarm.permission.SET_ALARM" not in s:
     s = s.replace("<application", '<uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>\n    <application', 1)
 if "ScheduledNotificationReceiver" not in s:

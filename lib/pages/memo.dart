@@ -265,13 +265,13 @@ class _Note extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             if (name.isNotEmpty) ...[
-              Text(ka(name), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4), m.font, m.ink)),
+              Text(ka(name), maxLines: 2, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w700, color: kInk, letterSpacing: -0.4), m.font, m.ink)),
               if (text.isNotEmpty) const SizedBox(height: 3),
             ],
             if (text.isNotEmpty)
-              Text(ka(text), maxLines: 8, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 13.5, height: 1.42, fontWeight: FontWeight.w400, color: kInk, letterSpacing: -0.3), m.font, m.ink))
+              Text(ka(text), maxLines: 8, overflow: TextOverflow.ellipsis, style: decoStyle(TextStyle(fontSize: 12, height: 1.42, fontWeight: FontWeight.w400, color: kInk, letterSpacing: -0.3), m.font, m.ink))
             else if (!hasAtt && name.isEmpty)
-              Text(m.title, style: TextStyle(fontSize: 13, color: kMute)),
+              Text(m.title, style: TextStyle(fontSize: 12, color: kMute)),
             const SizedBox(height: 8),
             Row(children: [
               if (m.pin) ...[Icon(Icons.push_pin_rounded, size: 11, color: kSub), const SizedBox(width: 3)],
