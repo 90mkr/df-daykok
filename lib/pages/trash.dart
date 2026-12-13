@@ -93,7 +93,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final at = (t['at'] as num?)?.toInt() ?? 0;
     final gone = DateTime.fromMillisecondsSinceEpoch(at).add(const Duration(days: Store.trashDays));
-    final left = gone.difference(DateTime.now()).inDays.clamp(0, Store.trashDays);
+    final left = (gone.difference(DateTime.now()).inHours / 24).ceil().clamp(0, Store.trashDays);
     final text = TrashPage.preview(t);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
