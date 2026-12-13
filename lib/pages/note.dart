@@ -946,8 +946,16 @@ class _NotePageState extends State<NotePage> {
   static const _txtColors = [0xFFE5484D, 0xFFEF7A1A, 0xFFD9A300, 0xFF2E9E5B, 0xFF2F6FDE, 0xFF7C4DDB, 0xFF2B3A67, 0xFF7A8290];
   static const _hlColors = [0xFFFFF27A, 0xFFDDF59A, 0xFFBFE4FF, 0xFFC4F0DC, 0xFFFFD9B3, 0xFFFFD0E2, 0xFFE3D7FF];
 
-  void _style(Sty Function(Sty) f) {
-    setState(() => _body.restyle(f));
+  /// 모양을 고르면 판을 닫고 바로 자판을 띄움 — 고른 모양으로 이어서 적게 (대표님 12-13: 동선이 두 번 움직임)
+  /// 크기 −/+ 는 여러 번 누르는 것이라 판을 그대로 둠 (keep)
+  void _style(Sty Function(Sty) f, {bool keep = false}) {
+    setState(() {
+      _body.restyle(f);
+      if (!keep) _tool = '';
+    });
+    if (keep) return;
+    _bodyFocus.requestFocus();
+    SystemChannels.textInput.invokeMethod('TextInput.show');
   }
 
   Widget _stylePanel() {
@@ -998,9 +1006,9 @@ class _NotePageState extends State<NotePage> {
             height: 38,
             decoration: BoxDecoration(color: kPaper, borderRadius: BorderRadius.circular(10), border: Border.all(color: kLine, width: 1)),
             child: Row(children: [
-              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size - 1).clamp(10, 48).round())), icon: Icon(Icons.remove_rounded, size: 18, color: kInk)),
+              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size - 1).clamp(10, 48).round()), keep: true), icon: Icon(Icons.remove_rounded, size: 18, color: kInk)),
               SizedBox(width: 26, child: Text('${h.size.round()}', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 14, color: kInk, fontWeight: FontWeight.w600))),
-              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size + 1).clamp(10, 48).round())), icon: Icon(Icons.add_rounded, size: 18, color: kInk)),
+              IconButton(visualDensity: VisualDensity.compact, onPressed: () => _style((s) => s.copy(fs: (s.size + 1).clamp(10, 48).round()), keep: true), icon: Icon(Icons.add_rounded, size: 18, color: kInk)),
             ]),
           ),
         ]),
