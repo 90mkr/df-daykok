@@ -397,7 +397,22 @@ class _Bar extends StatelessWidget {
             padding: EdgeInsets.only(bottom: bottom),
             // 바탕은 순 흰색 (테마 색 말고)
             decoration: BoxDecoration(color: const Color(0xFFFFFFFF), border: Border(top: BorderSide(color: kLine, width: 1))),
-            child: Row(children: [...left, const SizedBox(width: 72), ...right]),
+            // 대표님 12-13 밤: 가운데 원 밑에도 「글쓰기」 이름 — 다른 칸 이름과 같은 줄에
+            child: Row(children: [
+              ...left,
+              SizedBox(
+                width: 72,
+                child: GestureDetector(
+                  onTap: () => openNote(context, store.addMemo('')),
+                  behavior: HitTestBehavior.opaque,
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const SizedBox(height: 38),
+                    Text(tr('글쓰기'), maxLines: 1, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, color: Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
+                  ]),
+                ),
+              ),
+              ...right,
+            ]),
           ),
         ),
         Positioned(

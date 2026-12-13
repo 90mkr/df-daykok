@@ -865,6 +865,7 @@ const _en = <String, String>{
   '다음 장': "Next page",
   '새 장': "New page",
   '노트 쓰기': "New note",
+  '글쓰기': "Write",
   '✓ 목록': "Tick list",
   '별 목록': "Star list",
   '들여쓰기': "Indent",
