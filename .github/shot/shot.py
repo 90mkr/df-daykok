@@ -55,6 +55,13 @@ with sync_playwright() as p:
     shot(b, "phone_n_보내기", 390, 844, "note=share")
     shot(b, "phone_n_일정넣기", 390, 844, "note=plan")
     shot(b, "tablet_n_노트", 1180, 820, "note=bg")
+    shot(b, "fold_n_글꼴", 830, 920, "note=text")
+    shot(b, "fold_n_배경", 830, 920, "note=bg")
+    shot(b, "fold_n_스티커", 830, 920, "note=sticker")
+    shot(b, "fold_n_목록", 830, 920, "note=list")
+    shot(b, "fold_n_더보기", 830, 920, "note=more")
+    shot(b, "fold_n_보내기", 830, 920, "note=share")
+    shot(b, "fold_n_일정넣기", 830, 920, "note=plan")
     shot(b, "phone_n_목록화면", 390, 844, "all=1&tab=memo")
     if "[노트만]" in os.environ.get("MSG", ""):  # 글 노트만 빨리 볼 때
         b.close()
