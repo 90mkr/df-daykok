@@ -865,6 +865,7 @@ const _en = <String, String>{
   '다음 장': "Next page",
   '새 장': "New page",
   '노트 쓰기': "New note",
+  '체크 줄 {0}개 · 할 일 목록에도 넣을까요?': "{0} checklist items · add to To-do too?",
   '휴지통': "Trash",
   '모두 비우기': "Empty all",
   '휴지통을 비울까요?\n비우면 되살릴 수 없어요.': "Empty the trash?\nThis can not be undone.",

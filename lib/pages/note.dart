@@ -77,6 +77,7 @@ class _NotePageState extends State<NotePage> {
   Memo get m => widget.m;
   late final _title = TextEditingController(text: m.name);
   late final _body = RichCtl(text: m.text, runs: m.rich);
+  bool _todoHintOff = false; // 「할 일로도 보낼까요?」 한 줄을 닫았거나 보냄 (대표님 12-13 밤)
   double _kbH = 290; // 키보드 높이 — 도구 판을 그 자리에 같은 높이로
   final _undo = UndoHistoryController();
   final _bodyFocus = FocusNode();
@@ -554,6 +555,40 @@ class _NotePageState extends State<NotePage> {
   }
 
   /// 할 일에 넣기: 체크 목록(☐)이 있으면 한 줄씩 모두, 없으면 제목 한 줄
+  /// 노트 안 체크 줄(☐)이 둘 넘으면 「할 일로도 보낼까요?」 한 줄 — 체크리스트(노트 안)와 할 일(따로 목록)의 차이를 자연스럽게 알림
+  Widget _todoHint() => ListenableBuilder(
+        listenable: _body,
+        builder: (context, _) {
+          if (_todoHintOff) return const SizedBox.shrink();
+          final n = _body.text.split('\n').where((l0) {
+            final l = l0.replaceAll(_ind, '');
+            return l.startsWith('☐ ') && l.substring(2).trim().isNotEmpty;
+          }).length;
+          if (n < 2) return const SizedBox.shrink();
+          return Container(
+            margin: const EdgeInsets.fromLTRB(kPad, 0, kPadR, 6),
+            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+            decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(child: Text(tr('체크 줄 {0}개 · 할 일 목록에도 넣을까요?', [n]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: kSub))),
+              GestureDetector(
+                onTap: () {
+                  _toTodo();
+                  setState(() => _todoHintOff = true);
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), child: Text(tr('넣기'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kInk))),
+              ),
+              GestureDetector(
+                onTap: () => setState(() => _todoHintOff = true),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close_rounded, size: 15, color: kMute)),
+              ),
+            ]),
+          );
+        },
+      );
+
   void _toTodo() {
     if (!_hasText()) return;
     final items = [
@@ -746,6 +781,7 @@ class _NotePageState extends State<NotePage> {
               }),
             ),
             if (_tool == 'list') _listRow(),
+            _todoHint(),
             _toolbar(kb, panel: _panelOn(kb)),
             if (_panelOn(kb)) SizedBox(height: _kbH + MediaQuery.paddingOf(context).bottom, child: _toolPanel()),
           ]),
