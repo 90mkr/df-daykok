@@ -626,17 +626,20 @@ class _NotePageState extends State<NotePage> {
               child: LayoutBuilder(builder: (c, box) {
                 final w = box.maxWidth;
                 return Stack(children: [
-                  Positioned.fill(child: CustomPaint(painter: _BgPainter(_kind, _bgColor, _scroll))),
+                  Positioned.fill(child: ColoredBox(color: _bgColor)),
                   GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: () => setState(() => _selStk = null),
                     child: SingleChildScrollView(
                       controller: _scroll,
-                      padding: EdgeInsets.fromLTRB(kPad, 6, kPadR, 120),
+                      padding: EdgeInsets.zero,
                       child: RepaintBoundary(
                         key: _shotKey,
-                        child: Container(
+                        // 배경 무늬는 글 종이 안에 깔아 글과 함께 움직임 (대표님 12-13: 바깥 여백에만 깔렸음)
+                        child: _NotePaper(
+                        kind: _kind,
                         color: _bgColor,
+                        minH: box.maxHeight,
                         child: Stack(clipBehavior: Clip.none, children: [
                         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
@@ -1082,4 +1085,22 @@ class _BgPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BgPainter o) => o.kind != kind || o.color != color;
+}
+
+
+/// 노트 종이: 배경 색 + 무늬를 화면 폭 끝까지 깔고, 그 안에 글을 여백 두고 놓음 (그림으로 보내기에도 그대로 찍힘)
+class _NotePaper extends StatelessWidget {
+  final String kind;
+  final Color color;
+  final double minH;
+  final Widget child;
+  const _NotePaper({required this.kind, required this.color, required this.minH, required this.child});
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minH),
+        child: CustomPaint(
+          painter: _BgPainter(kind, color, null),
+          child: Padding(padding: const EdgeInsets.fromLTRB(kPad, 6, kPadR, 120), child: child),
+        ),
+      );
 }
