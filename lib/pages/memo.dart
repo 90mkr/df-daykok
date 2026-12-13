@@ -141,30 +141,34 @@ class MemoPage extends StatelessWidget {
           // 노트 쓰기 단추가 늘 떠 있음 (대표님 12-12: 노트 쓰기가 중심 기능 — 작은 「필기로」 단추만으로는 못 찾음)
           return Stack(children: [
             Positioned.fill(child: ListView(
-            padding: const EdgeInsets.fromLTRB(kPad, 26, kPadR, 40),
+            padding: const EdgeInsets.fromLTRB(kPad, 4, kPadR, 40),
             children: [
-              // 오늘 날짜: 큰 숫자 + 작은 글 (크기 차이를 크게)
+              // 대표님 12-13 밤: 날짜는 작게, 메모 수는 빼고 그 자리에 「줄로 보기」 — 위 공간을 줄임
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 62, fontWeight: FontWeight.w700, height: 0.95, letterSpacing: -3, color: headInk(context))),
-                const SizedBox(width: 12),
+                Text('${now.day}', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1, letterSpacing: -1.2, color: headInk(context))),
+                const SizedBox(width: 9),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
+                  padding: const EdgeInsets.only(bottom: 3),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w300, color: headSub(context), height: 1.2)),
-                    const SizedBox(height: 2),
-                    Text(wkLong(now), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: headInk(context), height: 1.2, letterSpacing: -0.4)),
+                    Text('${now.year}. ${now.month}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w300, color: headSub(context), height: 1.2)),
+                    Text(wkLong(now), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: headInk(context), height: 1.25, letterSpacing: -0.3)),
                   ]),
                 ),
                 const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Text.rich(TextSpan(children: [
-                    TextSpan(text: tr('메모 '), style: TextStyle(fontWeight: FontWeight.w300, color: headSub(context))),
-                    TextSpan(text: '${store.memos.length}', style: TextStyle(fontWeight: FontWeight.w700, color: headInk(context))),
-                  ]), style: const TextStyle(fontSize: 12.5)),
+                GestureDetector(
+                  onTap: () => store.setMemoGrid(!store.memoGrid),
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 2, 4),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(store.memoGrid ? Icons.view_agenda_outlined : Icons.grid_view_rounded, size: 15, color: kSub),
+                      const SizedBox(width: 4),
+                      Text(store.memoGrid ? tr('줄로 보기') : tr('쪽지로 보기'), style: TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
+                    ]),
+                  ),
                 ),
               ]),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               // 대표님 12-13: 사진 단추는 적는 칸 안으로, 칸 테두리는 없앰
               QuickInput(
                 hint: tr('떠오른 것 적기'),
@@ -177,26 +181,7 @@ class MemoPage extends StatelessWidget {
                   child: SizedBox(width: 34, height: 34, child: Icon(Icons.photo_camera_outlined, size: 22, color: kSecInk)),
                 ),
               ),
-              // 글 말고: 손으로 쓰기 · 사진으로 남기기
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  // 보기 모양: 쪽지 ↔ 줄 (좁은 화면에서는 글자를 줄여 한 줄에 맞춘다)
-                  Expanded(child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: GestureDetector(
-                    onTap: () => store.setMemoGrid(!store.memoGrid),
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(store.memoGrid ? Icons.view_agenda_outlined : Icons.grid_view_rounded, size: 15, color: kSub),
-                        const SizedBox(width: 4),
-                        Text(store.memoGrid ? tr('줄로 보기') : tr('쪽지로 보기'), style: TextStyle(fontSize: 12, color: kSub, letterSpacing: -0.2)),
-                      ]),
-                    ),
-                  )))),
-                ]),
-              ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 6),
               if (rows.isEmpty) Empty(tr('아직 적은 것이 없어요.\n위 칸에 한 줄 적어 보세요.')),
               ...rows,
             ],

@@ -493,7 +493,7 @@ class Store extends ChangeNotifier {
   void Function()? onChanged;
   SharedPreferences? _sp;
   int _seq = 0;
-  String skin = 'note'; // 테마 (skin.dart 의 id)
+  String skin = 'gray'; // 테마 (skin.dart 의 id)
 
   void setSkin(String v) {
     skin = v;
@@ -632,7 +632,12 @@ class Store extends ChangeNotifier {
       lang = langOverride ?? _sp!.getString('dk_lang') ?? 'auto';
       gCur = curOf(curCode);
       gLang = resolveLang(lang); // 처음 넣는 안내 글도 이 언어로 들어간다
-      skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'note'; // 처음 쓰는 사람은 남색 노트 (대표님 12-01)
+      // 대표님 12-13 밤: 기본은 회색(꾸밈 없음) — 예전에 고른 테마도 한 번은 기본으로 돌림
+      if ((_sp!.getInt('dk_skinv') ?? 1) < 2) {
+        _sp!.setString('dk_skin', 'gray');
+        _sp!.setInt('dk_skinv', 2);
+      }
+      skin = skinOverride ?? _sp!.getString('dk_skin') ?? 'gray';
       gSkin = skinOf(skin);
       font = _sp!.getDouble('dk_font') ?? 1.0;
       // 기본 배율을 1.4 → 1.12 로 낮췄으니, 전에 정해 둔 크기는 화면에서 그대로 보이도록 한 번만 바꿔 적는다

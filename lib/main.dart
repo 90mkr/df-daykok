@@ -321,12 +321,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
               bottom: false,
               child: Column(children: [
                 SizedBox(
-                  height: 40,
+                  height: 50,
                   child: Row(children: [
                     const Spacer(),
                     IconButton(
                       onPressed: () => _scaf.currentState?.openEndDrawer(),
-                      icon: Icon(Icons.menu_rounded, size: 27, color: kInk),
+                      icon: Icon(Icons.menu_rounded, size: 38, color: kInk),
                       tooltip: tr('메뉴'),
                     ),
                     const SizedBox(width: 6),
@@ -369,9 +369,9 @@ class _Bar extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               // 대표님 12-13: 안 고른 칸이 너무 옅어 한 단계 진하게 (kMute → kSub 쪽)
-              DkIcon(id, size: 29, color: on ? kInk : Color.lerp(kSub, kInk, 0.15)!, fallback: fb),
+              DkIcon(id, size: 35, color: on ? kInk : Color.lerp(kSub, kInk, 0.15)!, fallback: fb),
               const SizedBox(height: 3),
-              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
+              Text(name, maxLines: 1, overflow: TextOverflow.clip, textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: on ? kInk : Color.lerp(kSub, kInk, 0.15), letterSpacing: -0.3)),
             ]),
           ),
         );
@@ -390,7 +390,7 @@ class _Bar extends StatelessWidget {
     // 가운데 「＋」: 흰 원 + 옅은 테두리, 막대 위로 살짝만 솟음 (대표님 12-13 밤: 예전 myDF 모바일 막대처럼)
     const lift = 12.0;
     return SizedBox(
-      height: 66 + bottom,
+      height: 72 + bottom,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: Container(

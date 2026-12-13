@@ -141,6 +141,29 @@ class Skin {
 }
 
 const kSkins = <Skin>[
+  // 기본 회색 (대표님 12-13 밤: 먼저 꾸밈 없는 기본을 잡고, 꾸미기는 테마로 나중에) — 목록 맨 앞, 처음 쓰는 사람·기존 사람 모두 이것으로
+  Skin(
+    id: 'gray',
+    name: '기본',
+    ink: Color(0xFF1E2228),
+    sub: Color(0xFF6C717A),
+    mute: Color(0xFFA6ABB3),
+    line: Color(0xFFE4E6EA),
+    lineDark: Color(0xFFD2D5DB),
+    accent: Color(0xFF3E4654),
+    red: Color(0xFFD9534F),
+    paper: Color(0xFFF7F7F8),
+    field: Color(0xFFFFFFFF),
+    soft: Color(0xFFECEDF0),
+    off: Color(0xFFD4D7DC),
+    cover: Color(0xFFF7F7F8),
+    tab: Color(0xFFEEEFF2),
+    tabFg: Color(0xFF3E4654),
+    tabOn: Color(0xFF3E4654),
+    tabOnFg: Color(0xFFFFFFFF),
+    shadow: Color(0xFF1E2228),
+    paperR: 0,
+  ),
   // 처음 쓰는 사람의 기본 테마 (대표님 12-01) — 목록 맨 앞
   // 남색 스프링 노트 (대표님 11-29 그림 기준): 남색 가죽 겉장 + 흰 바느질 + 파스텔 탭 (스프링 고리·만년필·빨간 책갈피는 대표님이 뺌)
   Skin(
